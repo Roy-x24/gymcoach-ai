@@ -25,6 +25,22 @@ const ETIQUETAS = {
   peso_corporal: 'Peso corporal',
 };
 const DIAS_JS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+const DIAS_SEMANA = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+const LETRAS_DIA = { lunes: 'L', martes: 'M', miercoles: 'X', jueves: 'J', viernes: 'V', sabado: 'S', domingo: 'D' };
+
+const diaDeHoy = () => DIAS_JS[new Date().getDay()];
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const totalSeries = (dia) => dia.ejercicios.reduce((suma, e) => suma + e.series, 0);
+
+/** Próximo día de entrenamiento después de `hoy` (cíclico), o null. */
+function proximoEntreno(dias, hoy) {
+  const orden = DIAS_SEMANA.indexOf(hoy);
+  for (let paso = 1; paso <= 7; paso += 1) {
+    const dia = DIAS_SEMANA[(orden + paso) % 7];
+    if (dias.some((d) => d.dia === dia)) return dia;
+  }
+  return null;
+}
 
 function etiqueta(valor) {
   if (ETIQUETAS[valor]) return ETIQUETAS[valor];
@@ -144,6 +160,62 @@ function mostrarApp(socio) {
   agregarMensaje('coach', `¡Hola, ${socio.nombre}! Soy tu entrenador virtual. Puedo generar tu rutina semanal, ` +
     'registrar tu progreso y resumir tu avance. ¿Por dónde empezamos?');
   cambiarPanel('chat');
+  mostrarHoy();
+}
+
+// ------------------------------------------------------------ tarjeta «Hoy»
+function botonAccion(texto, tipo, accion) {
+  const boton = el('button', { type: 'button', class: `boton ${tipo} compacto` }, texto);
+  boton.addEventListener('click', () => accion(boton));
+  return boton;
+}
+
+/** Resumen del día bajo el saludo del chat: entreno de hoy, descanso o rutina pendiente. */
+function tarjetaHoy(dias) {
+  const hoy = diaDeHoy();
+  const sesion = dias.find((d) => d.dia === hoy);
+  const cabecera = (titulo, detalle) => el('div', { class: 'hoy-cabecera' },
+    el('span', { class: 'hoy-etiqueta' }, `Hoy · ${etiqueta(hoy)}`),
+    el('h3', {}, titulo), el('p', { class: 'suave' }, detalle));
+
+  let cuerpo;
+  let acciones;
+  if (!dias.length) {
+    cuerpo = cabecera('Aún no tienes rutina', 'Créala en un clic según tu nivel, objetivo, días y equipo.');
+    acciones = [botonAccion('Generar mi rutina', 'primario', async (boton) => {
+      const nueva = await conBoton(boton, () => api('/rutina/generar', { metodo: 'POST' }));
+      if (nueva) { avisar('Rutina generada y guardada.'); mostrarHoy(); }
+    })];
+  } else if (!sesion) {
+    const proximo = proximoEntreno(dias, hoy);
+    cuerpo = cabecera('Día de descanso', proximo
+      ? `Recupera energía: tu próximo entreno es el ${etiqueta(proximo).toLowerCase()}.`
+      : 'Recupera energía para tu próximo entreno.');
+    acciones = [botonAccion('Ver mi rutina', 'secundario', () => cambiarPanel('rutina'))];
+  } else {
+    cuerpo = [
+      cabecera('Toca entrenar', `${plural(sesion.ejercicios.length, 'ejercicio', 'ejercicios')} · ` +
+        `${plural(totalSeries(sesion), 'serie', 'series')}`),
+      el('ul', { class: 'hoy-lista' }, sesion.ejercicios.map((e) => el('li', { class: `g-${e.grupo_muscular}` },
+        el('span', { class: 'hoy-ejercicio' }, e.nombre), el('span', { class: 'ejercicio-volumen' }, volumen(e))))),
+    ];
+    acciones = [
+      botonAccion('Registrar mi día', 'primario', () => cambiarPanel('progreso')),
+      botonAccion('Ver rutina completa', 'secundario', () => cambiarPanel('rutina')),
+    ];
+  }
+  return el('section', { class: 'resumen-hoy', id: 'tarjeta-hoy', 'aria-label': 'Tu día de hoy' },
+    cuerpo, el('div', { class: 'hoy-acciones' }, acciones));
+}
+
+async function mostrarHoy() {
+  let dias;
+  try { ({ dias } = await api('/rutina')); } catch { return; } // es un extra: el chat funciona sin ella
+  const tarjeta = tarjetaHoy(dias);
+  const anterior = $('#tarjeta-hoy');
+  if (anterior) { anterior.replaceWith(tarjeta); return; }
+  const saludo = $('#mensajes').firstElementChild;
+  if (saludo) saludo.after(tarjeta);
 }
 
 function cambiarPanel(nombre) {
@@ -255,16 +327,41 @@ function volumen(ejercicio) {
 }
 
 function tarjetaDia(dia, hoy) {
-  const lista = el('ul', { class: 'ejercicios' }, dia.ejercicios.map((e) => el('li', {},
+  const lista = el('ul', { class: 'ejercicios' }, dia.ejercicios.map((e) => el('li', { class: `g-${e.grupo_muscular}` },
     el('span', { class: 'ejercicio-nombre' }, e.nombre),
     el('span', { class: 'ejercicio-volumen' }, volumen(e)),
     el('span', { class: 'ejercicio-grupo' }, etiqueta(e.grupo_muscular)))));
-  const n = dia.ejercicios.length;
-  return el('article', { class: dia.dia === hoy ? 'dia hoy' : 'dia' },
+  const grupos = [...new Set(dia.ejercicios.map((e) => e.grupo_muscular))];
+  return el('article', { class: dia.dia === hoy ? 'dia hoy' : 'dia', id: `dia-${dia.dia}` },
     el('div', { class: 'dia-titulo' },
-      el('div', {}, el('h3', {}, etiqueta(dia.dia)),
-        el('span', { class: 'dia-meta' }, `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`)),
+      el('div', {},
+        el('h3', {}, etiqueta(dia.dia)),
+        el('span', { class: 'dia-meta' }, `${plural(dia.ejercicios.length, 'ejercicio', 'ejercicios')} · ` +
+          `${plural(totalSeries(dia), 'serie', 'series')}`),
+        el('div', { class: 'dia-grupos' }, grupos.map((g) => el('span', { class: `grupo g-${g}` }, etiqueta(g))))),
       dia.dia === hoy ? el('span', { class: 'insignia' }, 'Hoy') : ''), lista);
+}
+
+/** Franja L–D (entreno / descanso / hoy) y totales de la semana. */
+function resumenSemana(dias, hoy) {
+  const porDia = new Map(dias.map((d) => [d.dia, d]));
+  const tira = el('div', { class: 'semana', role: 'group', 'aria-label': 'Tu semana' }, DIAS_SEMANA.map((dia) => {
+    const sesion = porDia.get(dia);
+    const clase = ['dia-chip', sesion ? 'entrena' : 'descanso', dia === hoy ? 'hoy' : ''].join(' ').trim();
+    const descripcion = `${etiqueta(dia)}: ${sesion ? plural(sesion.ejercicios.length, 'ejercicio', 'ejercicios') : 'descanso'}`;
+    const contenido = [el('span', { class: 'dia-letra' }, LETRAS_DIA[dia]),
+      el('span', { class: 'dia-estado' }, sesion ? String(sesion.ejercicios.length) : '·')];
+    if (!sesion) return el('span', { class: clase, title: descripcion, 'aria-label': descripcion }, contenido);
+    const boton = el('button', { type: 'button', class: clase, title: descripcion, 'aria-label': descripcion }, contenido);
+    boton.addEventListener('click', () => $(`#dia-${dia}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    return boton;
+  }));
+  const dato = (valor, rotulo) => el('div', {}, el('b', {}, String(valor)), el('span', {}, rotulo));
+  const ejercicios = dias.reduce((suma, d) => suma + d.ejercicios.length, 0);
+  const series = dias.reduce((suma, d) => suma + totalSeries(d), 0);
+  return [tira, el('div', { class: 'semana-datos' },
+    dato(dias.length, dias.length === 1 ? 'día de entreno' : 'días de entreno'),
+    dato(ejercicios, 'ejercicios'), dato(series, 'series totales'))];
 }
 
 function iconoCalendario() {
@@ -283,9 +380,11 @@ async function cargarRutina() {
     el('span', { class: 'pastilla' }, `${dias} ${dias === 1 ? 'día' : 'días'} por semana`));
   try {
     const { dias } = await api('/rutina');
-    const hoy = DIAS_JS[new Date().getDay()];
+    const hoy = diaDeHoy();
     const contenido = $('#rutina-contenido');
     $('#boton-generar').textContent = dias.length ? 'Regenerar mi rutina' : 'Generar mi rutina';
+    $('#rutina-semana').hidden = !dias.length;
+    $('#rutina-semana').replaceChildren(...(dias.length ? resumenSemana(dias, hoy) : []));
     if (!dias.length) {
       contenido.replaceChildren(el('div', { class: 'vacio' }, iconoCalendario(),
         el('p', {}, 'Aún no tienes una rutina. Pulsa «Generar mi rutina» para crear una con tu nivel, objetivo, días y equipo.')));
@@ -297,7 +396,7 @@ async function cargarRutina() {
 
 async function generarRutina() {
   const nueva = await conBoton($('#boton-generar'), () => api('/rutina/generar', { metodo: 'POST' }));
-  if (nueva) { avisar('Rutina generada y guardada.'); cargarRutina(); }
+  if (nueva) { avisar('Rutina generada y guardada.'); cargarRutina(); mostrarHoy(); }
 }
 
 // ---------------------------------------------------------------------- progreso
@@ -305,7 +404,15 @@ const ICONOS_ESTADISTICA = {
   registros: 'M8 4h8M8 4a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6a2 2 0 0 0-2-2M9 10h6M9 14h4',
   entrenos: 'M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11',
   peso: 'M4 19V5M4 19h16M7.5 15l4-4.5 3 3L20 7',
+  bascula: 'M5 20h14a1 1 0 0 0 1-1.1l-1.4-9.2A2 2 0 0 0 16.6 8H7.4a2 2 0 0 0-2 1.7L4 18.9A1 1 0 0 0 5 20ZM12 12l2-2M9.5 8a2.5 2.5 0 0 1 5 0',
 };
+
+/** ¿La variación de peso va a favor del objetivo del socio? → 'bien' / 'alerta' / ''. */
+function tonoVariacion(variacion, objetivo) {
+  if (variacion == null || variacion === 0 || objetivo === 'mantenimiento') return '';
+  const aFavor = objetivo === 'ganar_musculo' ? variacion > 0 : variacion < 0;
+  return aFavor ? 'bien' : 'alerta';
+}
 
 function estadistica(valor, rotulo, icono, clase = '') {
   const dibujo = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
@@ -318,11 +425,12 @@ function estadistica(valor, rotulo, icono, clase = '') {
 function resumenProgreso(r) {
   const v = r.variacion_peso_kg;
   const variacion = v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)} kg`;
-  const clase = v == null || v === 0 ? '' : (v < 0 ? 'baja' : 'sube');
+  const actual = r.registros[0]?.peso_kg ?? estado.socio.peso_kg;
   $('#prog-resumen').replaceChildren(
-    estadistica(r.total_registros, 'Registros', 'registros'),
-    estadistica(r.entrenamientos_completados, 'Entrenamientos completados', 'entrenos'),
-    estadistica(variacion, 'Variación de peso', 'peso', clase));
+    estadistica(`${actual.toFixed(1)} kg`, r.registros.length ? 'Peso actual' : 'Peso del perfil', 'bascula'),
+    estadistica(variacion, 'Variación de peso', 'peso', tonoVariacion(v, estado.socio.objetivo)),
+    estadistica(r.entrenamientos_completados, 'Entrenos completados', 'entrenos'),
+    estadistica(r.total_registros, 'Días registrados', 'registros'));
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -337,7 +445,12 @@ function graficoPeso(registros) {
   const contenedor = $('#prog-grafico');
   const puntos = [...registros].reverse();
   if (puntos.length < 2) {
-    contenedor.replaceChildren(el('p', { class: 'suave' }, 'Registra al menos dos días para ver la evolución.'));
+    const dibujo = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    dibujo.append(svg('path', { d: ICONOS_ESTADISTICA.peso }));
+    contenedor.replaceChildren(el('div', { class: 'vacio compacto' }, dibujo,
+      el('p', {}, puntos.length
+        ? 'Registra un día más y aquí verás la curva de tu peso.'
+        : 'Registra tu peso y aquí verás cómo evoluciona semana a semana.')));
     return;
   }
   const ancho = 560, alto = 190, margen = { x: 40, arriba: 14, abajo: 24 };
@@ -368,6 +481,7 @@ function graficoPeso(registros) {
 
 function tablaProgreso(registros) {
   $('#prog-vacio').hidden = registros.length > 0;
+  $('#prog-tabla').hidden = registros.length === 0;
   $('#prog-tabla tbody').replaceChildren(...registros.map((r) => el('tr', {},
     el('td', {}, r.fecha), el('td', {}, `${r.peso_kg.toFixed(1)} kg`),
     el('td', { class: r.entrenamiento_completado ? 'si' : 'no' }, r.entrenamiento_completado ? '✓ Sí' : '—'),
