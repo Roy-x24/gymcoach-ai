@@ -21,6 +21,12 @@ MENSAJE_ERROR_INESPERADO = "Hubo un problema al ejecutar la acción. Inténtalo 
 MAX_RESULTADO = 8000
 
 
+def _firma(llamada: ToolCall) -> str:
+    """Identidad de una llamada. `socio_id` se ignora: el scope lo impone el servidor."""
+    argumentos = {k: v for k, v in llamada.arguments.items() if k != "socio_id"}
+    return llamada.name + json.dumps(argumentos, sort_keys=True, ensure_ascii=False, default=str)
+
+
 class Puerta(Protocol):
     """Puerta MCP con lista blanca (ver `McpGateway`)."""
 
@@ -100,17 +106,32 @@ class GymCoachAgent:
 
     async def _turno(self) -> str:
         """Itera LLM ↔ tools hasta obtener texto final o agotar los pasos."""
+        ejecutadas: set[str] = set()
         for _ in range(MAX_PASOS):
             respuesta = await self._llm.chat(self._prompt, self._mensajes, self._herramientas())
+            if respuesta.tool_calls and all(_firma(c) in ejecutadas for c in respuesta.tool_calls):
+                # Los modelos locales pequeños repiten en bucle una llamada ya resuelta (y, si
+                # escribe, la repetirían): no se re-ejecuta y se pide la respuesta con lo que hay.
+                return await self._respuesta_final()
             self._mensajes.append(Message("assistant", respuesta.text, respuesta.tool_calls))
             if not respuesta.tool_calls:
                 return respuesta.text
             for llamada in respuesta.tool_calls:
                 contenido = await self._ejecutar(llamada)
+                ejecutadas.add(_firma(llamada))
                 self._mensajes.append(
                     Message("tool", contenido, tool_call_id=llamada.id, tool_name=llamada.name)
                 )
-        return MENSAJE_SIN_RESPUESTA
+        return await self._respuesta_final()
+
+    async def _respuesta_final(self) -> str:
+        """Pide al LLM la respuesta al socio sin permitirle más tools."""
+        respuesta = await self._llm.chat(
+            self._prompt, self._mensajes, self._herramientas(), solo_texto=True
+        )
+        if respuesta.text:
+            self._mensajes.append(Message("assistant", respuesta.text))
+        return respuesta.text
 
     async def responder(self, texto: str) -> str:
         """Procesa un mensaje del socio y devuelve la respuesta final."""

@@ -54,7 +54,15 @@ class LLMClient(Protocol):
     """Contrato que implementan todos los proveedores."""
 
     async def chat(
-        self, system: str, messages: Sequence[Message], tools: Sequence[ToolSpec]
+        self,
+        system: str,
+        messages: Sequence[Message],
+        tools: Sequence[ToolSpec],
+        *,
+        solo_texto: bool = False,
     ) -> LLMResponse:
-        """Envía la conversación y devuelve la siguiente respuesta del modelo."""
+        """Envía la conversación y devuelve la siguiente respuesta del modelo.
+
+        Con `solo_texto=True` el modelo no puede pedir más tools: debe responder con texto.
+        """
         ...

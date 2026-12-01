@@ -232,6 +232,32 @@ async def test_generar_rutina_extremo_a_extremo(abrir, repo_dos_socios) -> None:
     assert any(m.role == "tool" for m in llm.llamadas[1][1])
 
 
+async def test_llamada_repetida_no_se_reejecuta_y_fuerza_respuesta(abrir, repo_dos_socios) -> None:  # type: ignore[no-untyped-def]
+    """Modelos locales pequeños repiten la misma tool en bucle (y generar_rutina escribe)."""
+    _, a, _ = repo_dos_socios
+    guion = [
+        llamar("obtener_rutina", "c1"),
+        llamar("obtener_rutina", "c2", socio_id=a),  # misma llamada: socio_id no cuenta
+        texto("Esta es tu rutina."),
+    ]
+    async with abrir(a, guion) as (agente, llm):
+        respuesta = await agente.responder("muéstrame mi rutina")
+    assert respuesta == "Esta es tu rutina."
+    assert [m.role for m in agente.historial].count("tool") == 1  # ejecutada una sola vez
+    assert llm.solo_texto == [False, False, True]
+
+
+async def test_al_agotar_los_pasos_pide_respuesta_sin_tools(abrir, repo_dos_socios) -> None:  # type: ignore[no-untyped-def]
+    from agent.policy import MAX_PASOS
+
+    _, a, _ = repo_dos_socios
+    guion = [llamar("listar_ejercicios", f"c{i}", nivel=f"n{i}") for i in range(MAX_PASOS)]
+    async with abrir(a, guion + [texto("Resumen final.")]) as (agente, llm):
+        respuesta = await agente.responder("dame ejercicios")
+    assert respuesta == "Resumen final."
+    assert llm.solo_texto == [False] * MAX_PASOS + [True]
+
+
 async def test_error_del_llm_no_deja_el_historial_a_medias(abrir, repo_dos_socios) -> None:  # type: ignore[no-untyped-def]
     from agent.llm.base import LLMError
 

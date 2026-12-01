@@ -28,7 +28,7 @@ n8n ──HTTP + X-API-Key──> api (GET /recordatorios/hoy) ─────�
 | `api/` | FastAPI: `GET /recordatorios/hoy` (n8n) y montaje de la web |
 | `web/` | Interfaz web: rutas `/api/*`, sesiones, límites, cabeceras de seguridad y `static/` (HTML/CSS/JS sin frameworks) |
 | `n8n/` | `recordatorios.json` (workflow importable) |
-| `tests/` | Suite pytest (214 pruebas, sin red ni LLM real) |
+| `tests/` | Suite pytest (217 pruebas, sin red ni LLM real) |
 | `docs/` | [`proceso-ia.md`](docs/proceso-ia.md), [`seguridad.md`](docs/seguridad.md), [`antipatrones.md`](docs/antipatrones.md) |
 
 ## Requisitos

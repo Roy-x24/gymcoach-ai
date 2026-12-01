@@ -53,7 +53,12 @@ class AnthropicClient:
         self._http = http or httpx.AsyncClient(timeout=TIMEOUT_SEGUNDOS)
 
     async def chat(
-        self, system: str, messages: Sequence[Message], tools: Sequence[ToolSpec]
+        self,
+        system: str,
+        messages: Sequence[Message],
+        tools: Sequence[ToolSpec],
+        *,
+        solo_texto: bool = False,
     ) -> LLMResponse:
         """Envía la conversación a Anthropic y normaliza la respuesta."""
         cuerpo: dict[str, Any] = {
@@ -67,6 +72,9 @@ class AnthropicClient:
                 {"name": t.name, "description": t.description, "input_schema": t.parameters}
                 for t in tools
             ]
+            if solo_texto:
+                # La API exige declarar las tools si el historial las usa; "none" impide pedir más.
+                cuerpo["tool_choice"] = {"type": "none"}
         cabeceras = {
             "x-api-key": self._api_key,
             "anthropic-version": API_VERSION,

@@ -73,6 +73,19 @@ async def test_ollama_envia_peticion_y_parsea_respuesta() -> None:
     assert cuerpo["messages"][-1]["role"] == "tool" and cuerpo["tools"][0]["type"] == "function"
 
 
+async def test_solo_texto_impide_pedir_tools_en_ambos_proveedores() -> None:
+    capturas: list[httpx.Request] = []
+    ollama = OllamaClient("http://h", "m", _http({"message": {"content": "listo"}}, capturas=capturas))
+    await ollama.chat("S", CONVERSACION, [HERRAMIENTA], solo_texto=True)
+    assert "tools" not in json.loads(capturas[-1].content)
+
+    nube = AnthropicClient("k", "m", _http({"content": [{"type": "text", "text": "listo"}]}, capturas=capturas))
+    await nube.chat("S", CONVERSACION, [HERRAMIENTA], solo_texto=True)
+    cuerpo = json.loads(capturas[-1].content)
+    # Anthropic exige declarar las tools si el historial las usa; tool_choice "none" impide usarlas.
+    assert cuerpo["tools"] and cuerpo["tool_choice"] == {"type": "none"}
+
+
 @pytest.mark.parametrize("clase,args", [(AnthropicClient, ("k", "m")), (OllamaClient, ("http://h", "m"))])
 async def test_errores_http_no_filtran_detalles(clase: Any, args: tuple[str, ...]) -> None:
     cliente = clase(*args, _http({"error": "sk-secreto-en-el-cuerpo"}, status=500))

@@ -39,7 +39,12 @@ class OllamaClient:
         self._http = http or httpx.AsyncClient(timeout=TIMEOUT_SEGUNDOS)
 
     async def chat(
-        self, system: str, messages: Sequence[Message], tools: Sequence[ToolSpec]
+        self,
+        system: str,
+        messages: Sequence[Message],
+        tools: Sequence[ToolSpec],
+        *,
+        solo_texto: bool = False,
     ) -> LLMResponse:
         """Envía la conversación a Ollama y normaliza la respuesta."""
         cuerpo: dict[str, Any] = {
@@ -51,7 +56,7 @@ class OllamaClient:
             "think": False,
             "options": {"temperature": TEMPERATURA},
         }
-        if tools:
+        if tools and not solo_texto:  # Ollama acepta historial con tools sin declararlas
             cuerpo["tools"] = [
                 {"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.parameters}}
                 for t in tools
