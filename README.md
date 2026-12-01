@@ -28,7 +28,7 @@ n8n ──HTTP + X-API-Key──> api (GET /recordatorios/hoy) ─────�
 | `api/` | FastAPI: `GET /recordatorios/hoy` (n8n) y montaje de la web |
 | `web/` | Interfaz web: landing (`/`), app (`/app`), rutas `/api/*`, sesiones, límites, cabeceras de seguridad y `static/` (HTML/CSS/JS sin frameworks) |
 | `n8n/` | `recordatorios.json` (workflow importable) |
-| `tests/` | Suite pytest (248 pruebas, sin red ni LLM real) |
+| `tests/` | Suite pytest (257 pruebas, sin red ni LLM real) |
 | `docs/` | [`proceso-ia.md`](docs/proceso-ia.md), [`seguridad.md`](docs/seguridad.md), [`antipatrones.md`](docs/antipatrones.md) |
 
 ## Requisitos
@@ -109,9 +109,12 @@ uvicorn api.main:create_app --factory --host 127.0.0.1 --port 8000
 Abre **http://127.0.0.1:8000** en el navegador: verás la landing de presentación. Sus botones llevan a la app en **http://127.0.0.1:8000/app** (*Crear mi cuenta* abre directamente el registro; si ya tienes sesión, dicen *Ir a mi panel*).
 
 - **Entrar / Registrarme:** con tu ID de socio, o creando la cuenta con el formulario (se te muestra tu ID).
-- **Chat:** conversa con el mismo agente de la consola (con sugerencias rápidas).
-- **Mi rutina:** botón *Generar mi rutina* (usa el planner determinista: **no necesita LLM**).
-- **Mi progreso:** formulario del día (fecha, peso, ¿entrenaste?, notas), resumen, gráfico de peso e historial.
+- **Chat:** conversa con el mismo agente de la consola (con sugerencias rápidas). Bajo el saludo, la tarjeta **Hoy** muestra el entreno del día.
+- **Entreno guiado:** *▶ Empezar entreno* (en la tarjeta Hoy o en cada día de la rutina) abre una pantalla paso a paso: serie actual, temporizador de descanso (±15 s), series por tiempo con cuenta regresiva y, al terminar, guarda el día en tu progreso.
+- **Fichas con demo animada:** toca cualquier ejercicio (▶) para ver una **animación en bucle** del movimiento (figura articulada con cinemática inversa, con pausa y velocidad 0.5×), un breve *Qué es*, músculos, pasos y consejos de técnica. Las 38 demos están en `web/static/animaciones.js` (sin videos externos: funciona sin internet) y los textos en `web/static/fichas.json`.
+- **Mi rutina:** franja semanal, colores por grupo muscular y botón *Generar mi rutina* (usa el planner determinista: **no necesita LLM**).
+- **Mi progreso:** racha de días de entreno, calendario de las últimas 12 semanas, **logros** (primer entreno, rachas, semana perfecta, objetivo de peso…), formulario del día, resumen, gráfico de peso e historial.
+- **Mi perfil:** toca tu nombre arriba a la derecha para cambiar tus datos; si cambias nivel, objetivo, días o equipo, la rutina se recalcula (`PUT /api/perfil`).
 
 Notas:
 - Escucha solo en `127.0.0.1` (uso local). No lo expongas a internet: el acceso es por ID de socio, sin contraseña (ver `docs/seguridad.md`).

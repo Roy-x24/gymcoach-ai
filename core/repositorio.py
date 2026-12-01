@@ -109,6 +109,27 @@ class Repositorio:
             fila = c.execute("SELECT * FROM socios WHERE id = ?", (socio_id,)).fetchone()
         return _a_socio(fila) if fila else None
 
+    def actualizar_socio(self, socio_id: int, datos: SocioIn) -> Socio | None:
+        """Reemplaza el perfil del socio. Devuelve el socio actualizado o `None` si no existe."""
+        with transaccion(self._ruta) as c:
+            cursor = c.execute(
+                "UPDATE socios SET nombre = ?, edad = ?, peso_kg = ?, altura_cm = ?, nivel = ?, "
+                "objetivo = ?, dias_disponibles = ?, equipo = ?, telegram_chat_id = ? WHERE id = ?",
+                (
+                    datos.nombre,
+                    datos.edad,
+                    datos.peso_kg,
+                    datos.altura_cm,
+                    datos.nivel.value,
+                    datos.objetivo.value,
+                    json.dumps([d.value for d in datos.dias_disponibles]),
+                    json.dumps([e.value for e in datos.equipo]),
+                    datos.telegram_chat_id,
+                    socio_id,
+                ),
+            )
+        return Socio(id=socio_id, **datos.model_dump()) if cursor.rowcount == 1 else None
+
     def actualizar_telegram(self, socio_id: int, chat_id: str | None) -> bool:
         """Vincula (o desvincula con `None`) el chat de Telegram del socio. Devuelve si existía."""
         with transaccion(self._ruta) as c:

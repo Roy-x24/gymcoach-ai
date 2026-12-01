@@ -171,7 +171,7 @@ function botonAccion(texto, tipo, accion) {
 }
 
 /** Resumen del día bajo el saludo del chat: entreno de hoy, descanso o rutina pendiente. */
-function tarjetaHoy(dias) {
+function tarjetaHoy(dias, hechoHoy = false) {
   const hoy = diaDeHoy();
   const sesion = dias.find((d) => d.dia === hoy);
   const cabecera = (titulo, detalle) => el('div', { class: 'hoy-cabecera' },
@@ -193,16 +193,19 @@ function tarjetaHoy(dias) {
       : 'Recupera energía para tu próximo entreno.');
     acciones = [botonAccion('Ver mi rutina', 'secundario', () => cambiarPanel('rutina'))];
   } else {
+    const resumen = `${plural(sesion.ejercicios.length, 'ejercicio', 'ejercicios')} · ` +
+      `${plural(totalSeries(sesion), 'serie', 'series')}`;
     cuerpo = [
-      cabecera('Toca entrenar', `${plural(sesion.ejercicios.length, 'ejercicio', 'ejercicios')} · ` +
-        `${plural(totalSeries(sesion), 'serie', 'series')}`),
+      hechoHoy ? cabecera('¡Entreno de hoy completado! ✅', `${resumen}. Buen trabajo: mira tu racha en Mi progreso.`)
+        : cabecera('Toca entrenar', `${resumen}. Toca un ejercicio para ver cómo se hace.`),
       el('ul', { class: 'hoy-lista' }, sesion.ejercicios.map((e) => el('li', { class: `g-${e.grupo_muscular}` },
-        el('span', { class: 'hoy-ejercicio' }, e.nombre), el('span', { class: 'ejercicio-volumen' }, volumen(e))))),
+        botonEjercicio(e, 'hoy-ejercicio'), el('span', { class: 'ejercicio-volumen' }, volumen(e))))),
     ];
-    acciones = [
-      botonAccion('Registrar mi día', 'primario', () => cambiarPanel('progreso')),
-      botonAccion('Ver rutina completa', 'secundario', () => cambiarPanel('rutina')),
-    ];
+    acciones = hechoHoy
+      ? [botonAccion('Ver mi progreso', 'primario', () => cambiarPanel('progreso')),
+        botonAccion('Repetir entreno', 'secundario', () => iniciarEntreno(sesion))]
+      : [botonAccion('▶ Empezar entreno', 'primario', () => iniciarEntreno(sesion)),
+        botonAccion('Ver rutina completa', 'secundario', () => cambiarPanel('rutina'))];
   }
   return el('section', { class: 'resumen-hoy', id: 'tarjeta-hoy', 'aria-label': 'Tu día de hoy' },
     cuerpo, el('div', { class: 'hoy-acciones' }, acciones));
@@ -210,8 +213,13 @@ function tarjetaHoy(dias) {
 
 async function mostrarHoy() {
   let dias;
+  let hechoHoy = false;
   try { ({ dias } = await api('/rutina')); } catch { return; } // es un extra: el chat funciona sin ella
-  const tarjeta = tarjetaHoy(dias);
+  try {
+    const { registros } = await api('/progreso?limite=1');
+    hechoHoy = registros[0]?.fecha === hoyISO() && registros[0].entrenamiento_completado;
+  } catch { /* sin progreso: se muestra como pendiente */ }
+  const tarjeta = tarjetaHoy(dias, hechoHoy);
   const anterior = $('#tarjeta-hoy');
   if (anterior) { anterior.replaceWith(tarjeta); return; }
   const saludo = $('#mensajes').firstElementChild;
@@ -328,10 +336,13 @@ function volumen(ejercicio) {
 
 function tarjetaDia(dia, hoy) {
   const lista = el('ul', { class: 'ejercicios' }, dia.ejercicios.map((e) => el('li', { class: `g-${e.grupo_muscular}` },
-    el('span', { class: 'ejercicio-nombre' }, e.nombre),
+    botonEjercicio(e),
     el('span', { class: 'ejercicio-volumen' }, volumen(e)),
     el('span', { class: 'ejercicio-grupo' }, etiqueta(e.grupo_muscular)))));
   const grupos = [...new Set(dia.ejercicios.map((e) => e.grupo_muscular))];
+  const entrenar = el('button', { type: 'button', class: `boton ${dia.dia === hoy ? 'primario' : 'secundario'} compacto ancho dia-entrenar` },
+    '▶ Entrenar este día');
+  entrenar.addEventListener('click', () => iniciarEntreno(dia));
   return el('article', { class: dia.dia === hoy ? 'dia hoy' : 'dia', id: `dia-${dia.dia}` },
     el('div', { class: 'dia-titulo' },
       el('div', {},
@@ -339,7 +350,7 @@ function tarjetaDia(dia, hoy) {
         el('span', { class: 'dia-meta' }, `${plural(dia.ejercicios.length, 'ejercicio', 'ejercicios')} · ` +
           `${plural(totalSeries(dia), 'serie', 'series')}`),
         el('div', { class: 'dia-grupos' }, grupos.map((g) => el('span', { class: `grupo g-${g}` }, etiqueta(g))))),
-      dia.dia === hoy ? el('span', { class: 'insignia' }, 'Hoy') : ''), lista);
+      dia.dia === hoy ? el('span', { class: 'insignia' }, 'Hoy') : ''), lista, entrenar);
 }
 
 /** Franja L–D (entreno / descanso / hoy) y totales de la semana. */
@@ -488,12 +499,17 @@ function tablaProgreso(registros) {
     el('td', { class: 'notas' }, r.notas ?? ''))));
 }
 
+const DIAS_HISTORIAL = 120; // suficiente para el calendario de 12 semanas y las rachas
+const DIAS_VISIBLES = 30; // gráfico e historial
+
 async function cargarProgreso() {
   try {
-    const datos = await api('/progreso');
-    resumenProgreso(datos);
-    graficoPeso(datos.registros);
-    tablaProgreso(datos.registros);
+    const datos = await api(`/progreso?limite=${DIAS_HISTORIAL}`);
+    const recientes = datos.registros.slice(0, DIAS_VISIBLES);
+    resumenProgreso({ ...datos, registros: recientes });
+    graficoPeso(recientes);
+    tablaProgreso(recientes);
+    pintarLogros(datos.registros);
     const ultimo = datos.registros[0]?.peso_kg ?? estado.socio.peso_kg;
     if (!$('#prog-peso').value) $('#prog-peso').value = ultimo;
   } catch (error) { manejarError(error); }
@@ -513,7 +529,57 @@ async function guardarProgreso() {
     avisar('Registro guardado.');
     $('#prog-notas').value = '';
     cargarProgreso();
+    mostrarHoy();
   }
+}
+
+// ------------------------------------------------------------------------ perfil
+function marcarChips(contenedor, valores) {
+  for (const casilla of $$('input', contenedor)) casilla.checked = valores.includes(casilla.value);
+}
+
+function abrirPerfil() {
+  const s = estado.socio;
+  $('#perfil-nombre').value = s.nombre;
+  $('#perfil-edad').value = s.edad;
+  $('#perfil-peso').value = s.peso_kg;
+  $('#perfil-altura').value = s.altura_cm;
+  $('#perfil-nivel').value = s.nivel;
+  $('#perfil-objetivo').value = s.objetivo;
+  marcarChips($('#perfil-dias'), s.dias_disponibles);
+  marcarChips($('#perfil-equipo'), s.equipo);
+  $('#perfil-telegram').value = s.telegram_chat_id ?? '';
+  abrirDialogo($('#dialogo-perfil'));
+}
+
+function datosPerfil() {
+  const telegram = $('#perfil-telegram').value.trim();
+  const datos = {
+    nombre: $('#perfil-nombre').value.trim(),
+    edad: Number($('#perfil-edad').value),
+    peso_kg: Number($('#perfil-peso').value),
+    altura_cm: Number($('#perfil-altura').value),
+    nivel: $('#perfil-nivel').value,
+    objetivo: $('#perfil-objetivo').value,
+    dias_disponibles: marcados($('#perfil-dias')),
+    equipo: marcados($('#perfil-equipo')),
+  };
+  if (telegram) datos.telegram_chat_id = telegram;
+  return datos;
+}
+
+async function guardarPerfil() {
+  const boton = $('#form-perfil button[type=submit]');
+  const r = await conBoton(boton, () => api('/perfil', { metodo: 'PUT', cuerpo: datosPerfil() }));
+  if (!r) return;
+  estado.socio = r.socio;
+  $('#usuario-nombre').textContent = r.socio.nombre;
+  $('#usuario-avatar').textContent = iniciales(r.socio.nombre);
+  $('#dialogo-perfil').close();
+  avisar(r.rutina_regenerada ? 'Perfil guardado. Recalculamos tu rutina con tus nuevos datos.' : 'Perfil guardado.');
+  const activo = $('.pestanas button[aria-selected="true"]')?.dataset.panel ?? 'chat';
+  if (activo !== 'chat') cambiarPanel(activo);
+  mostrarHoy();
 }
 
 function manejarError(error) {
@@ -537,6 +603,8 @@ function conectarEventos() {
     try { await api('/salir', { metodo: 'POST' }); } finally { mostrarAcceso(); }
   });
   $('#boton-generar').addEventListener('click', generarRutina);
+  $('#boton-perfil').addEventListener('click', abrirPerfil);
+  $('#form-perfil').addEventListener('submit', (e) => { e.preventDefault(); guardarPerfil(); });
   $('#form-progreso').addEventListener('submit', (e) => { e.preventDefault(); guardarProgreso(); });
   $('#form-chat').addEventListener('submit', (e) => { e.preventDefault(); enviarMensaje($('#entrada-chat').value); });
   $('#entrada-chat').addEventListener('input', ajustarAltura);
@@ -554,6 +622,10 @@ async function iniciar() {
     llenarSelect($('#reg-objetivo'), estado.opciones.objetivos);
     crearChips($('#reg-dias'), 'dias', estado.opciones.dias);
     crearChips($('#reg-equipo'), 'equipo', estado.opciones.equipo.filter((e) => e !== 'peso_corporal'));
+    llenarSelect($('#perfil-nivel'), estado.opciones.niveles);
+    llenarSelect($('#perfil-objetivo'), estado.opciones.objetivos);
+    crearChips($('#perfil-dias'), 'perfil-dias', estado.opciones.dias);
+    crearChips($('#perfil-equipo'), 'perfil-equipo', estado.opciones.equipo.filter((e) => e !== 'peso_corporal'));
     mostrarApp(await api('/yo'));
   } catch (error) {
     mostrarAcceso();

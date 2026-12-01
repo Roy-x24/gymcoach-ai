@@ -213,12 +213,27 @@ def _rutas_datos(router: APIRouter, ctx: Contexto) -> None:
     def rutina(sesion: Sesion) -> dict[str, Any]:
         return ctx.servicio(sesion).obtener_rutina(sesion.socio_id)
 
+    def regenerar(servicio: GymService, socio_id: int) -> dict[str, Any]:
+        socio = Socio(**servicio.obtener_socio(socio_id))
+        return servicio.guardar_rutina(socio_id, construir_rutina(socio, ctx.repo.listar_ejercicios()))
+
     @router.post("/rutina/generar", dependencies=anti_csrf)
     def generar(sesion: Sesion) -> dict[str, Any]:
+        return regenerar(ctx.servicio(sesion), sesion.socio_id)
+
+    @router.put("/perfil", dependencies=anti_csrf)
+    def actualizar_perfil(datos: SocioIn, sesion: Sesion) -> dict[str, Any]:
+        """Reemplaza el perfil. Si cambian los datos que definen la rutina, se regenera
+        (una rutina con días o equipo que ya no tiene dejaría de ser válida)."""
         servicio = ctx.servicio(sesion)
-        socio = Socio(**servicio.obtener_socio(sesion.socio_id))
-        dias = construir_rutina(socio, ctx.repo.listar_ejercicios())
-        return servicio.guardar_rutina(sesion.socio_id, dias)
+        antes = Socio(**servicio.obtener_socio(sesion.socio_id))
+        socio = servicio.actualizar_socio(sesion.socio_id, datos)
+        campos_rutina = ("nivel", "objetivo", "dias_disponibles", "equipo")
+        cambio = any(getattr(antes, c) != getattr(datos, c) for c in campos_rutina)
+        tenia_rutina = bool(servicio.obtener_rutina(sesion.socio_id)["dias"])
+        if cambio and tenia_rutina:
+            regenerar(servicio, sesion.socio_id)
+        return {"socio": socio, "rutina_regenerada": cambio and tenia_rutina}
 
     @router.get("/progreso")
     def progreso(

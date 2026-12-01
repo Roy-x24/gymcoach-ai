@@ -388,8 +388,197 @@ td.notas { overflow-wrap: anywhere; color: var(--suave); }
 .aviso.error { border-left-color: var(--peligro); }
 @keyframes subir { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
+/* ---------- Botón de perfil y nombres de ejercicio pulsables ---------- */
+.boton-perfil {
+  display: flex; align-items: center; gap: .6rem; font: inherit; color: var(--texto); background: transparent;
+  border: 1px solid transparent; border-radius: 999px; padding: .2rem .7rem .2rem .2rem; cursor: pointer; transition: background .15s, border-color .15s;
+}
+.boton-perfil:hover { background: var(--panel-2); border-color: var(--borde-suave); }
+.enlace-ficha {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: left; cursor: pointer;
+  text-decoration: underline dotted color-mix(in srgb, var(--suave) 60%, transparent); text-underline-offset: 3px;
+}
+.enlace-ficha:hover { color: var(--acento); text-decoration-color: var(--acento); }
+.ejercicios .enlace-ficha { font-weight: 600; font-size: .93rem; }
+.dia-entrenar { margin-top: .8rem; }
+
+/* ---------- Diálogos ---------- */
+.dialogo {
+  width: min(560px, 100% - 1.5rem); max-height: calc(100vh - 2rem); padding: 1.3rem; overflow-y: auto;
+  color: var(--texto); background: var(--panel); border: 1px solid var(--borde); border-radius: 20px; box-shadow: var(--sombra);
+}
+.dialogo[open] { animation: aparecer .2s ease-out; }
+.dialogo::backdrop { background: rgba(4, 7, 12, .7); backdrop-filter: blur(4px); }
+.dialogo-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
+.dialogo-cabecera h2 { margin-top: .35rem; font-size: 1.3rem; }
+.dialogo-acciones { display: flex; justify-content: flex-end; gap: .6rem; margin-top: .3rem; }
+.boton-cerrar {
+  flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; cursor: pointer;
+  font: inherit; font-size: 1rem; color: var(--suave); background: var(--panel-2); border: 1px solid var(--borde-suave);
+}
+.boton-cerrar:hover { color: var(--texto); border-color: var(--borde); }
+
+/* Ficha */
+.ficha-cuerpo { display: grid; gap: 1.1rem; }
+.ficha-cuerpo h3 { margin-bottom: .5rem; font-size: .9rem; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
+.ficha-volumen { margin: 0; padding: .6rem .8rem; border-radius: 10px; background: var(--acento-suave); }
+.ficha-volumen b { color: var(--acento); }
+.ficha-pasos { margin: 0; padding: 0; list-style: none; counter-reset: paso; display: grid; gap: .55rem; }
+.ficha-pasos li { counter-increment: paso; display: grid; grid-template-columns: 26px 1fr; gap: .6rem; line-height: 1.5; }
+.ficha-pasos li::before {
+  content: counter(paso); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px;
+  font-size: .78rem; font-weight: 800; color: var(--sobre-acento); background: var(--acento);
+}
+.ficha-consejos ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; color: var(--suave); }
+.ficha-cuerpo .nota { text-align: left; }
+
+/* ---------- Demo animada del ejercicio ---------- */
+.dialogo-ficha { width: min(600px, 100% - 1.5rem); }
+.ejercicios .enlace-ficha::after, .hoy-lista .enlace-ficha::after {
+  content: "▶"; display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: .4rem; vertical-align: 1px;
+  font-size: .5rem; border-radius: 50%; color: var(--sobre-acento); background: var(--acento); text-decoration: none;
+}
+.demo { margin: 0; display: grid; gap: .5rem; }
+.demo-pantalla {
+  position: relative; border-radius: 16px; overflow: hidden; aspect-ratio: 200 / 130;
+  background:
+    radial-gradient(120% 90% at 50% 100%, color-mix(in srgb, var(--acento) 16%, transparent), transparent 60%),
+    linear-gradient(180deg, #070b12, #0d1420);
+  border: 1px solid color-mix(in srgb, var(--acento) 25%, var(--borde));
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, .55);
+}
+.demo-pantalla::after { /* líneas de barrido tipo holograma */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px);
+}
+.demo-svg { display: block; width: 100%; height: 100%; }
+.demo-rejilla line { stroke: color-mix(in srgb, var(--acento) 9%, transparent); stroke-width: .5; }
+.demo-suelo { stroke: color-mix(in srgb, var(--acento) 45%, transparent); stroke-width: 1.2; }
+.demo-figura { filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--acento) 75%, transparent)); }
+.demo-figura .miembro, .demo-figura .tronco { stroke: var(--acento); stroke-linecap: round; fill: none; }
+.demo-figura .miembro { stroke-width: 4.6; }
+.demo-figura .tronco { stroke-width: 6.5; }
+.demo-figura .tronco.fino { stroke-width: 3.5; }
+.demo-figura .atras { opacity: .38; }
+.demo-figura .cabeza { fill: #0b111b; stroke: var(--acento); stroke-width: 2.6; }
+.demo-figura .articulacion { fill: #0b111b; stroke: var(--acento); stroke-width: 1.4; }
+.demo-figura .prop { stroke: #cfe3ff; fill: none; stroke-width: 2; stroke-linecap: round; }
+.demo-figura .prop.atras { opacity: .38; }
+.demo-figura .mancuerna rect, .demo-figura .kettlebell circle { fill: #9fb4d4; stroke: #e5efff; stroke-width: 1; }
+.demo-figura .mancuerna .eje { stroke-width: 2.4; }
+.demo-figura .disco circle { fill: rgba(207, 227, 255, .12); stroke: #cfe3ff; stroke-width: 2.2; }
+.demo-figura .disco .centro { fill: #cfe3ff; }
+.demo-figura .cable line { stroke: #8fa6c4; stroke-width: 1.1; stroke-dasharray: 2 2; }
+.demo-figura .cable .polea { fill: #0b111b; stroke: #cfe3ff; stroke-width: 1.4; }
+.demo-figura .banda { stroke: #f472b6; stroke-width: 1.6; stroke-dasharray: 3 2; }
+.demo-figura .estructura { stroke: #51617c; stroke-width: 2.2; fill: rgba(81, 97, 124, .35); }
+.demo-etiqueta, .demo-contador {
+  position: absolute; top: .6rem; display: inline-flex; align-items: center; gap: .4rem; padding: .22rem .6rem;
+  font-size: .7rem; font-weight: 700; letter-spacing: .04em; border-radius: 999px; color: #e8f6c8;
+  background: rgba(7, 11, 18, .7); border: 1px solid color-mix(in srgb, var(--acento) 35%, transparent);
+}
+.demo-etiqueta { left: .6rem; text-transform: uppercase; }
+.demo-etiqueta i { width: 7px; height: 7px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 6px #ff4d4d; animation: latido-rec 1.4s infinite; }
+@keyframes latido-rec { 50% { opacity: .3; } }
+.demo-contador { right: .6rem; font-variant-numeric: tabular-nums; }
+.demo-controles { display: flex; align-items: center; gap: .45rem; }
+.demo-boton {
+  min-width: 42px; height: 32px; padding: 0 .6rem; border-radius: 9px; cursor: pointer; font: inherit; font-weight: 700; font-size: .82rem;
+  color: var(--texto); background: var(--panel-2); border: 1px solid var(--borde-suave);
+}
+.demo-boton:hover { border-color: var(--acento); color: var(--acento); }
+.demo-ayuda { margin-left: auto; font-size: .76rem; color: var(--tenue); }
+.ficha-que-es p { margin: 0; line-height: 1.55; }
+
+/* ---------- Entreno guiado ---------- */
+.dialogo-entreno { width: min(520px, 100% - 1.5rem); display: none; }
+.dialogo-entreno[open] { display: grid; gap: 1rem; }
+.entreno-cabecera { display: flex; align-items: center; gap: .8rem; }
+.entreno-cabecera > div { flex: 1; }
+.entreno-cabecera h2 { font-size: 1.15rem; margin-top: .15rem; }
+.entreno-reloj { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--suave); background: var(--panel-2); padding: .3rem .6rem; border-radius: 8px; }
+.entreno-avance, .logro progress {
+  appearance: none; width: 100%; height: 8px; border: 0; border-radius: 999px; overflow: hidden; background: var(--panel-3);
+}
+.entreno-avance::-webkit-progress-bar, .logro progress::-webkit-progress-bar { background: var(--panel-3); }
+.entreno-avance::-webkit-progress-value, .logro progress::-webkit-progress-value { background: linear-gradient(90deg, var(--acento-2), var(--acento)); border-radius: 999px; transition: width .3s; }
+.entreno-avance::-moz-progress-bar, .logro progress::-moz-progress-bar { background: var(--acento); border-radius: 999px; }
+.entreno-cuerpo { display: grid; gap: 1.1rem; min-height: 330px; align-content: center; }
+.entreno-ejercicio {
+  display: grid; justify-items: center; gap: .5rem; text-align: center; padding: 1.4rem 1rem; border-radius: 18px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--g, var(--acento)) 12%, var(--panel-2)), var(--panel-2) 70%);
+  border: 1px solid color-mix(in srgb, var(--g, var(--acento)) 30%, var(--borde-suave));
+}
+.entreno-nombre { font-family: var(--fuente-titulo); font-size: 1.45rem; font-weight: 750; text-align: center; }
+.entreno-serie { margin: 0; color: var(--suave); font-weight: 600; }
+.entreno-puntos { display: flex; gap: .4rem; }
+.entreno-puntos i { width: 10px; height: 10px; border-radius: 50%; background: var(--panel-3); }
+.entreno-puntos i.hecho { background: var(--acento); }
+.entreno-puntos i.actual { background: var(--texto); box-shadow: 0 0 0 3px color-mix(in srgb, var(--texto) 20%, transparent); }
+.entreno-objetivo { display: grid; justify-items: center; margin-top: .3rem; }
+.entreno-objetivo b { font-family: var(--fuente-titulo); font-size: 3.4rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--acento); }
+.entreno-objetivo span { color: var(--suave); font-size: .9rem; }
+.entreno-acciones { display: grid; gap: .55rem; }
+.entreno-acciones.compactas { grid-template-columns: auto 1fr auto; width: 100%; }
+.entreno-siguiente { margin: 0; text-align: center; font-size: .86rem; color: var(--tenue); }
+.entreno-descanso { display: grid; justify-items: center; gap: 1rem; }
+.anillo-envoltorio { position: relative; width: 190px; height: 190px; display: grid; place-items: center; }
+.anillo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.anillo-fondo { fill: none; stroke: var(--panel-3); stroke-width: 9; }
+.anillo-arco { fill: none; stroke: var(--acento); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.anillo-cifra { position: relative; font-family: var(--fuente-titulo); font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.entreno-fin { display: grid; justify-items: center; gap: .9rem; text-align: center; }
+.entreno-fin .campo { width: 100%; text-align: left; }
+.entreno-trofeo { font-size: 3.2rem; line-height: 1; }
+.entreno-resumen { justify-content: center; }
+
+/* ---------- Racha, calendario y logros ---------- */
+.logros { display: grid; gap: 1.1rem; }
+.logros > h3 { margin: 0; }
+.logros-cabecera { display: grid; grid-template-columns: minmax(220px, .8fr) 1.6fr; gap: 1.5rem; align-items: center; }
+.racha { display: flex; align-items: center; gap: 1rem; }
+.racha-fuego { font-size: 3rem; line-height: 1; filter: grayscale(1); opacity: .45; }
+.racha-fuego.activa { filter: none; opacity: 1; animation: latir 2.2s ease-in-out infinite; }
+@keyframes latir { 50% { transform: scale(1.08); } }
+.racha-cifra { display: block; font-family: var(--fuente-titulo); font-size: 2.6rem; font-weight: 800; line-height: 1; color: var(--acento); }
+.racha-rotulo { font-weight: 650; }
+.racha .suave { font-size: .85rem; }
+.racha-semana { margin: .3rem 0 0; font-size: .85rem; color: var(--suave); }
+.racha-semana b { color: var(--texto); }
+.calendario-envoltorio h3 { margin-bottom: .6rem; font-size: .9rem; color: var(--suave); }
+.calendario { display: flex; gap: .4rem; }
+.cal-etiquetas { display: grid; grid-template-rows: repeat(7, var(--celda)); gap: 4px; font-size: .62rem; line-height: var(--celda); color: var(--tenue); font-weight: 700; }
+.cal-etiquetas .oculto { visibility: hidden; }
+.calendario { --celda: 15px; overflow-x: auto; }
+.cal-rejilla { display: grid; grid-template-rows: repeat(7, var(--celda)); grid-auto-flow: column; grid-auto-columns: var(--celda); gap: 4px; }
+.celda { display: block; width: var(--celda, 11px); height: var(--celda, 11px); border-radius: 3px; background: var(--panel-3); }
+.celda.hecho { background: var(--acento); }
+.celda.registro { background: color-mix(in srgb, var(--acento) 35%, var(--panel-3)); }
+.celda.pendiente { background: color-mix(in srgb, var(--alerta) 45%, var(--panel-3)); }
+.celda.pendiente-hoy { background: var(--panel-3); box-shadow: inset 0 0 0 1.5px var(--alerta); }
+.celda.descanso { background: var(--panel-2); }
+.celda.antes { background: color-mix(in srgb, var(--panel-2) 55%, transparent); }
+.celda.futuro { background: transparent; box-shadow: inset 0 0 0 1px var(--borde-suave); }
+.celda.es-hoy { outline: 2px solid var(--texto); outline-offset: 1px; }
+.leyenda { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .6rem; font-size: .74rem; color: var(--suave); }
+.leyenda span { display: inline-flex; align-items: center; gap: .35rem; }
+.leyenda .celda { --celda: 11px; }
+.lista-logros { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.logro { display: flex; gap: .75rem; align-items: flex-start; padding: .8rem; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--borde-suave); }
+.logro-icono { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 12px; font-size: 1.4rem; background: var(--panel-2); }
+.logro-texto { display: grid; gap: .2rem; flex: 1; min-width: 0; }
+.logro-texto b { font-size: .92rem; }
+.logro-texto span { font-size: .78rem; color: var(--suave); }
+.logro-texto small { font-size: .72rem; font-weight: 700; color: var(--tenue); }
+.logro progress { height: 5px; margin-top: .2rem; }
+.logro.conseguido { border-color: color-mix(in srgb, var(--acento) 40%, var(--borde-suave)); background: color-mix(in srgb, var(--acento) 6%, var(--bg-2)); }
+.logro.conseguido .logro-icono { background: var(--acento-suave); }
+.logro.conseguido small { color: var(--acento); }
+.logro.bloqueado .logro-icono { filter: grayscale(1); opacity: .55; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
+  .logros-cabecera { grid-template-columns: 1fr; }
   .acceso { grid-template-columns: 1fr; justify-items: center; }
   .acceso-hero, .tarjeta-acceso { justify-self: center; }
   .acceso-hero { max-width: 480px; gap: 1rem; }
@@ -408,6 +597,10 @@ td.notas { overflow-wrap: anywhere; color: var(--suave); }
   .estadistica-icono { width: 36px; height: 36px; }
   .estadistica b { font-size: 1.2rem; }
   .resumen-hoy { margin-left: 0; max-width: 100%; }
+  .boton-perfil { padding: .2rem; }
+  .dialogo { padding: 1rem; }
+  .entreno-objetivo b { font-size: 2.8rem; }
+  .fila.tres { grid-template-columns: 1fr 1fr; }
   .semana { width: 100%; justify-content: space-between; gap: .3rem; }
   .dia-chip { width: auto; flex: 1; }
   .semana-datos { width: 100%; justify-content: space-between; gap: 1rem; }

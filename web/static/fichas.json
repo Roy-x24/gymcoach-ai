@@ -1,0 +1,676 @@
+{
+  "Flexiones de brazos": {
+    "que_es": "El clásico empuje con tu propio peso: fortalece pecho, hombros y tríceps mientras el abdomen mantiene el cuerpo recto.",
+    "musculos": [
+      "Pectoral",
+      "Tríceps",
+      "Hombro anterior",
+      "Core"
+    ],
+    "pasos": [
+      "Apoya las manos un poco más abiertas que los hombros y extiende las piernas.",
+      "Mantén el cuerpo en línea recta de la cabeza a los talones.",
+      "Baja el pecho hasta casi tocar el suelo con los codos a unos 45°.",
+      "Empuja el suelo hasta extender los brazos."
+    ],
+    "consejos": [
+      "Si te cuesta, apoya las rodillas o las manos en un banco.",
+      "No dejes caer la cadera ni la levantes."
+    ]
+  },
+  "Press de pecho en máquina": {
+    "que_es": "Empuje de pecho guiado por la máquina: ideal para aprender el movimiento con seguridad y controlar bien el peso.",
+    "musculos": [
+      "Pectoral",
+      "Tríceps",
+      "Hombro anterior"
+    ],
+    "pasos": [
+      "Ajusta el asiento para que las asas queden a la altura del pecho.",
+      "Apoya la espalda en el respaldo y sujeta las asas.",
+      "Empuja hacia delante hasta casi extender los brazos.",
+      "Vuelve despacio controlando el peso."
+    ],
+    "consejos": [
+      "No bloquees los codos al final.",
+      "Mantén los omóplatos juntos y apoyados."
+    ]
+  },
+  "Press con mancuernas en banco": {
+    "que_es": "Press de pecho tumbado con una mancuerna en cada mano; permite más recorrido y trabaja cada lado por separado.",
+    "musculos": [
+      "Pectoral",
+      "Tríceps",
+      "Hombro anterior"
+    ],
+    "pasos": [
+      "Túmbate en el banco con una mancuerna en cada mano a la altura del pecho.",
+      "Apoya bien los pies en el suelo.",
+      "Empuja las mancuernas hacia arriba hasta extender los brazos.",
+      "Baja de forma controlada hasta sentir el estiramiento del pecho."
+    ],
+    "consejos": [
+      "Baja más lento de lo que subes.",
+      "Las muñecas, firmes y alineadas con los antebrazos."
+    ]
+  },
+  "Press de banca con barra": {
+    "que_es": "El ejercicio rey del tren superior: empujas una barra desde el pecho para ganar fuerza en pectoral, hombros y tríceps.",
+    "musculos": [
+      "Pectoral",
+      "Tríceps",
+      "Hombro anterior"
+    ],
+    "pasos": [
+      "Túmbate con los ojos bajo la barra y los pies firmes en el suelo.",
+      "Agarra la barra algo más abierta que los hombros.",
+      "Baja la barra hasta rozar la parte media del pecho.",
+      "Empújala hacia arriba en una línea suave."
+    ],
+    "consejos": [
+      "Entrena con alguien que te asista cuando subas de peso.",
+      "Junta los omóplatos antes de empezar."
+    ]
+  },
+  "Cruce de poleas": {
+    "que_es": "Con dos poleas altas juntas las manos delante del cuerpo; aísla el pecho y lo trabaja en su máximo acortamiento.",
+    "musculos": [
+      "Pectoral",
+      "Hombro anterior"
+    ],
+    "pasos": [
+      "Coloca las poleas en posición alta y sujeta un agarre en cada mano.",
+      "Da un paso al frente con el torso ligeramente inclinado.",
+      "Junta las manos delante del pecho describiendo un arco.",
+      "Abre los brazos despacio hasta sentir el estiramiento."
+    ],
+    "consejos": [
+      "Mantén los codos ligeramente flexionados todo el recorrido.",
+      "Aprieta el pecho un segundo al juntar las manos."
+    ]
+  },
+  "Superman en el suelo": {
+    "que_es": "Boca abajo elevas brazos y piernas a la vez; fortalece la zona lumbar y los glúteos sin material.",
+    "musculos": [
+      "Lumbares",
+      "Glúteos",
+      "Espalda alta"
+    ],
+    "pasos": [
+      "Túmbate boca abajo con los brazos extendidos al frente.",
+      "Eleva a la vez brazos, pecho y piernas unos centímetros.",
+      "Mantén la posición el tiempo indicado.",
+      "Baja con control y respira de forma constante."
+    ],
+    "consejos": [
+      "Mira al suelo para no forzar el cuello.",
+      "La elevación es pequeña: no hace falta subir mucho."
+    ]
+  },
+  "Jalón al pecho en polea": {
+    "que_es": "Sentado, tiras de una barra desde arriba hacia el pecho; desarrolla la espalda ancha y prepara para las dominadas.",
+    "musculos": [
+      "Dorsal ancho",
+      "Bíceps",
+      "Espalda alta"
+    ],
+    "pasos": [
+      "Siéntate y ajusta el soporte de las rodillas.",
+      "Agarra la barra algo más abierta que los hombros.",
+      "Tira de la barra hacia la parte alta del pecho llevando los codos hacia abajo.",
+      "Sube despacio hasta extender los brazos."
+    ],
+    "consejos": [
+      "No te balancees hacia atrás para tirar.",
+      "Piensa en bajar los codos, no en tirar con las manos."
+    ]
+  },
+  "Remo con mancuerna a una mano": {
+    "que_es": "Con apoyo en un banco tiras de una mancuerna hacia la cadera; trabaja la espalda lado a lado.",
+    "musculos": [
+      "Dorsal ancho",
+      "Espalda media",
+      "Bíceps"
+    ],
+    "pasos": [
+      "Apoya una rodilla y una mano en el banco, espalda recta.",
+      "Sujeta la mancuerna con el brazo libre estirado.",
+      "Lleva el codo hacia atrás pegado al cuerpo hasta la cadera.",
+      "Baja despacio y repite; luego cambia de lado."
+    ],
+    "consejos": [
+      "No gires el torso para subir el peso.",
+      "Mantén la espalda plana como una mesa."
+    ]
+  },
+  "Remo con banda elástica": {
+    "que_es": "Sentado en el suelo tiras de una banda hacia ti; un remo suave para la espalda media que puedes hacer en casa.",
+    "musculos": [
+      "Espalda media",
+      "Dorsal ancho",
+      "Bíceps"
+    ],
+    "pasos": [
+      "Sujeta la banda a un punto fijo a la altura del pecho o pásala por los pies sentado.",
+      "Agarra los extremos con los brazos estirados.",
+      "Tira llevando los codos hacia atrás y junta los omóplatos.",
+      "Vuelve despacio sin soltar la tensión."
+    ],
+    "consejos": [
+      "Aléjate un poco más del anclaje para aumentar la dificultad.",
+      "Pecho arriba y hombros lejos de las orejas."
+    ]
+  },
+  "Remo con barra": {
+    "que_es": "Con el torso inclinado llevas la barra al abdomen; construye una espalda gruesa y fuerte.",
+    "musculos": [
+      "Espalda media",
+      "Dorsal ancho",
+      "Lumbares",
+      "Bíceps"
+    ],
+    "pasos": [
+      "De pie, inclina el torso hacia delante con la espalda recta y rodillas un poco flexionadas.",
+      "Agarra la barra con los brazos estirados.",
+      "Llévala hacia la parte baja del abdomen.",
+      "Bájala con control sin redondear la espalda."
+    ],
+    "consejos": [
+      "Empieza con poco peso hasta dominar la postura.",
+      "Mantén el abdomen firme durante todo el ejercicio."
+    ]
+  },
+  "Dominadas": {
+    "que_es": "Colgado de una barra subes tu cuerpo hasta pasar la barbilla; uno de los mejores ejercicios de espalda con tu propio peso.",
+    "musculos": [
+      "Dorsal ancho",
+      "Bíceps",
+      "Espalda alta",
+      "Core"
+    ],
+    "pasos": [
+      "Cuélgate de la barra con las palmas hacia delante, algo más abiertas que los hombros.",
+      "Activa la espalda bajando los hombros.",
+      "Sube hasta que la barbilla pase la barra.",
+      "Baja de forma controlada hasta extender los brazos."
+    ],
+    "consejos": [
+      "Si aún no puedes, usa una banda elástica de asistencia.",
+      "Evita balancearte para subir."
+    ]
+  },
+  "Sentadilla con peso corporal": {
+    "que_es": "Flexionas cadera y rodillas como si te sentaras; la base para piernas y glúteos fuertes, sin material.",
+    "musculos": [
+      "Cuádriceps",
+      "Glúteos",
+      "Isquiotibiales"
+    ],
+    "pasos": [
+      "Pies a la anchura de los hombros, puntas un poco hacia fuera.",
+      "Lleva la cadera hacia atrás y abajo como si te sentaras.",
+      "Baja hasta que los muslos queden paralelos al suelo o lo que te sea cómodo.",
+      "Sube empujando el suelo con todo el pie."
+    ],
+    "consejos": [
+      "Las rodillas siguen la dirección de las puntas de los pies.",
+      "Pecho arriba y talones apoyados."
+    ]
+  },
+  "Prensa de piernas": {
+    "que_es": "Empujas una plataforma con los pies desde una máquina; trabaja piernas con la espalda apoyada.",
+    "musculos": [
+      "Cuádriceps",
+      "Glúteos",
+      "Isquiotibiales"
+    ],
+    "pasos": [
+      "Siéntate con la espalda apoyada y los pies a la anchura de la cadera en la plataforma.",
+      "Quita los seguros y flexiona las rodillas acercándolas al pecho.",
+      "Empuja la plataforma hasta casi estirar las piernas.",
+      "Vuelve despacio."
+    ],
+    "consejos": [
+      "No bloquees las rodillas al final.",
+      "La zona lumbar siempre pegada al respaldo."
+    ]
+  },
+  "Sentadilla goblet con kettlebell": {
+    "que_es": "Sentadilla sujetando una kettlebell en el pecho; ese contrapeso ayuda a bajar con el torso erguido.",
+    "musculos": [
+      "Cuádriceps",
+      "Glúteos",
+      "Core"
+    ],
+    "pasos": [
+      "Sujeta la kettlebell por las asas pegada al pecho.",
+      "Pies algo más abiertos que los hombros.",
+      "Baja con el torso erguido entre las rodillas.",
+      "Sube empujando con los talones."
+    ],
+    "consejos": [
+      "Los codos pueden rozar el interior de las rodillas abajo.",
+      "Mantén la kettlebell cerca del cuerpo."
+    ]
+  },
+  "Zancadas con mancuernas": {
+    "que_es": "Das un paso largo y bajas la rodilla de atrás; trabaja cada pierna por separado y mejora el equilibrio.",
+    "musculos": [
+      "Cuádriceps",
+      "Glúteos",
+      "Isquiotibiales"
+    ],
+    "pasos": [
+      "De pie con una mancuerna en cada mano.",
+      "Da un paso largo al frente.",
+      "Baja hasta que ambas rodillas formen unos 90°.",
+      "Empuja con la pierna delantera para volver y alterna."
+    ],
+    "consejos": [
+      "El torso, recto; la mirada al frente.",
+      "La rodilla trasera baja hacia el suelo sin golpearlo."
+    ]
+  },
+  "Sentadilla con barra": {
+    "que_es": "Sentadilla con la barra apoyada en la espalda alta; el ejercicio más completo para la fuerza de piernas.",
+    "musculos": [
+      "Cuádriceps",
+      "Glúteos",
+      "Isquiotibiales",
+      "Core"
+    ],
+    "pasos": [
+      "Apoya la barra sobre la parte alta de la espalda, no sobre el cuello.",
+      "Pies a la anchura de los hombros.",
+      "Baja llevando la cadera atrás con el pecho arriba.",
+      "Sube empujando el suelo y manteniendo la espalda neutra."
+    ],
+    "consejos": [
+      "Usa los soportes de seguridad del rack.",
+      "Aprende la técnica con poco peso antes de progresar."
+    ]
+  },
+  "Peso muerto rumano con barra": {
+    "que_es": "Llevas la cadera atrás bajando la barra pegada a las piernas; fortalece glúteos e isquiotibiales.",
+    "musculos": [
+      "Isquiotibiales",
+      "Glúteos",
+      "Lumbares"
+    ],
+    "pasos": [
+      "De pie con la barra delante de los muslos y rodillas un poco flexionadas.",
+      "Lleva la cadera hacia atrás deslizando la barra pegada a las piernas.",
+      "Baja hasta notar el estiramiento detrás de los muslos.",
+      "Sube empujando la cadera hacia delante."
+    ],
+    "consejos": [
+      "La espalda nunca se redondea.",
+      "El movimiento sale de la cadera, no de las rodillas."
+    ]
+  },
+  "Puente de glúteos": {
+    "que_es": "Tumbado boca arriba elevas la cadera apretando los glúteos; activa la cadena posterior sin material.",
+    "musculos": [
+      "Glúteos",
+      "Isquiotibiales",
+      "Core"
+    ],
+    "pasos": [
+      "Túmbate boca arriba con las rodillas flexionadas y pies apoyados.",
+      "Eleva la cadera apretando los glúteos.",
+      "Forma una línea recta de rodillas a hombros.",
+      "Baja despacio sin apoyar del todo y repite."
+    ],
+    "consejos": [
+      "Empuja con los talones.",
+      "Haz una pausa de un segundo arriba."
+    ]
+  },
+  "Patada de glúteo en polea": {
+    "que_es": "Con la tobillera en la polea llevas la pierna hacia atrás; aísla el glúteo de cada lado.",
+    "musculos": [
+      "Glúteos",
+      "Isquiotibiales"
+    ],
+    "pasos": [
+      "Coloca la tobillera en la polea baja.",
+      "Sujétate a la máquina con el torso un poco inclinado.",
+      "Lleva la pierna hacia atrás con la rodilla casi estirada.",
+      "Vuelve despacio y cambia de pierna al terminar."
+    ],
+    "consejos": [
+      "No arquees la zona lumbar para subir más.",
+      "Movimiento controlado, sin impulso."
+    ]
+  },
+  "Hip thrust con barra": {
+    "que_es": "Con la espalda en un banco y la barra en la cadera, empujas hacia arriba; el ejercicio más directo para glúteos.",
+    "musculos": [
+      "Glúteos",
+      "Isquiotibiales"
+    ],
+    "pasos": [
+      "Apoya la parte alta de la espalda en un banco y coloca la barra sobre la cadera.",
+      "Pies apoyados y rodillas flexionadas.",
+      "Eleva la cadera hasta alinear tronco y muslos.",
+      "Baja con control."
+    ],
+    "consejos": [
+      "Usa un protector acolchado en la barra.",
+      "Mira al frente, no al techo."
+    ]
+  },
+  "Press de hombros en máquina": {
+    "que_es": "Empuje por encima de la cabeza guiado por la máquina; fortalece los hombros con un recorrido seguro.",
+    "musculos": [
+      "Deltoides",
+      "Tríceps"
+    ],
+    "pasos": [
+      "Ajusta el asiento para que las asas queden a la altura de los hombros.",
+      "Espalda apoyada en el respaldo.",
+      "Empuja las asas hacia arriba.",
+      "Baja despacio hasta la altura inicial."
+    ],
+    "consejos": [
+      "No arquees la espalda al empujar.",
+      "Codos ligeramente por delante del cuerpo."
+    ]
+  },
+  "Elevaciones laterales con mancuernas": {
+    "que_es": "Subes los brazos hacia los lados hasta la altura de los hombros; da anchura a los deltoides.",
+    "musculos": [
+      "Deltoides lateral"
+    ],
+    "pasos": [
+      "De pie con una mancuerna en cada mano a los lados.",
+      "Eleva los brazos hacia los lados con los codos un poco flexionados.",
+      "Sube hasta la altura de los hombros.",
+      "Baja lentamente."
+    ],
+    "consejos": [
+      "Usa poco peso: es un músculo pequeño.",
+      "No encojas los hombros hacia las orejas."
+    ]
+  },
+  "Press militar con mancuernas": {
+    "que_es": "Empujas las mancuernas desde los hombros hasta arriba; fuerza de hombros y estabilidad del tronco.",
+    "musculos": [
+      "Deltoides",
+      "Tríceps",
+      "Core"
+    ],
+    "pasos": [
+      "De pie o sentado, mancuernas a la altura de los hombros.",
+      "Abdomen firme.",
+      "Empuja hacia arriba hasta casi juntar las mancuernas.",
+      "Baja de forma controlada."
+    ],
+    "consejos": [
+      "No arquees la zona lumbar.",
+      "Exhala al empujar."
+    ]
+  },
+  "Flexiones pike": {
+    "que_es": "Flexiones con la cadera alta en forma de V; desplazan el trabajo a los hombros sin material.",
+    "musculos": [
+      "Deltoides",
+      "Tríceps",
+      "Espalda alta"
+    ],
+    "pasos": [
+      "Desde posición de flexión, eleva la cadera formando una V invertida.",
+      "Flexiona los codos y lleva la cabeza hacia el suelo entre las manos.",
+      "Empuja hasta extender los brazos.",
+      "Mantén la cadera alta todo el tiempo."
+    ],
+    "consejos": [
+      "Acerca los pies a las manos para hacerlo más difícil.",
+      "Baja despacio y con control."
+    ]
+  },
+  "Curl de bíceps con mancuernas": {
+    "que_es": "Flexionas los codos subiendo las mancuernas; el ejercicio básico para los bíceps.",
+    "musculos": [
+      "Bíceps",
+      "Antebrazo"
+    ],
+    "pasos": [
+      "De pie con una mancuerna en cada mano y palmas al frente.",
+      "Codos pegados al cuerpo.",
+      "Sube las mancuernas flexionando los codos.",
+      "Baja despacio hasta estirar los brazos."
+    ],
+    "consejos": [
+      "No balancees el cuerpo.",
+      "Puedes alternar los brazos."
+    ]
+  },
+  "Curl de bíceps con banda elástica": {
+    "que_es": "Curl de bíceps pisando una banda; la tensión aumenta al subir y puedes hacerlo en cualquier lugar.",
+    "musculos": [
+      "Bíceps",
+      "Antebrazo"
+    ],
+    "pasos": [
+      "Pisa la banda con ambos pies y sujeta los extremos.",
+      "Codos pegados al cuerpo y palmas al frente.",
+      "Flexiona los codos llevando las manos hacia los hombros.",
+      "Baja controlando la tensión de la banda."
+    ],
+    "consejos": [
+      "Separa más los pies para aumentar la tensión.",
+      "Aprieta el bíceps arriba un segundo."
+    ]
+  },
+  "Curl de bíceps con barra": {
+    "que_es": "Curl con ambas manos en una barra; permite mover más peso y trabajar los dos bíceps a la vez.",
+    "musculos": [
+      "Bíceps",
+      "Antebrazo"
+    ],
+    "pasos": [
+      "De pie, barra agarrada con las palmas hacia delante a la anchura de los hombros.",
+      "Codos fijos a los lados.",
+      "Sube la barra hasta la altura del pecho.",
+      "Baja despacio."
+    ],
+    "consejos": [
+      "Si necesitas balancearte, reduce el peso.",
+      "Muñecas firmes."
+    ]
+  },
+  "Fondos en banco": {
+    "que_es": "Con las manos en un banco detrás de ti bajas y subes el cuerpo; fortalece los tríceps con tu propio peso.",
+    "musculos": [
+      "Tríceps",
+      "Hombro anterior",
+      "Pectoral"
+    ],
+    "pasos": [
+      "Apoya las manos en el borde de un banco detrás de ti.",
+      "Estira las piernas al frente o flexiónalas para hacerlo más fácil.",
+      "Baja flexionando los codos hasta unos 90°.",
+      "Empuja para subir."
+    ],
+    "consejos": [
+      "Mantén la espalda cerca del banco.",
+      "No bajes más de lo que te resulte cómodo para los hombros."
+    ]
+  },
+  "Extensión de tríceps en polea": {
+    "que_es": "Con los codos fijos extiendes los brazos hacia abajo; aísla los tríceps con tensión constante.",
+    "musculos": [
+      "Tríceps"
+    ],
+    "pasos": [
+      "De pie frente a la polea alta con la cuerda o barra.",
+      "Codos pegados al cuerpo.",
+      "Extiende los brazos hacia abajo.",
+      "Vuelve despacio hasta que los antebrazos queden paralelos al suelo."
+    ],
+    "consejos": [
+      "Solo se mueven los antebrazos.",
+      "Abre la cuerda al final para apretar más el tríceps."
+    ]
+  },
+  "Press francés con barra": {
+    "que_es": "Tumbado bajas la barra hacia la frente doblando solo los codos; trabaja a fondo los tríceps.",
+    "musculos": [
+      "Tríceps"
+    ],
+    "pasos": [
+      "Túmbate en el banco con la barra sobre el pecho y brazos extendidos.",
+      "Flexiona los codos bajando la barra hacia la frente.",
+      "Mantén los codos apuntando al techo.",
+      "Extiende los brazos para volver."
+    ],
+    "consejos": [
+      "Usa una barra EZ si te resulta más cómoda.",
+      "Baja despacio y con control."
+    ]
+  },
+  "Plancha frontal": {
+    "que_es": "Mantienes el cuerpo recto apoyado en antebrazos y pies; fortalece todo el core sin moverte.",
+    "musculos": [
+      "Core",
+      "Hombros",
+      "Glúteos"
+    ],
+    "pasos": [
+      "Apoya antebrazos y puntas de los pies en el suelo.",
+      "Codos bajo los hombros.",
+      "Forma una línea recta de la cabeza a los talones.",
+      "Mantén la posición el tiempo indicado respirando normal."
+    ],
+    "consejos": [
+      "Aprieta glúteos y abdomen.",
+      "Si pierdes la postura, descansa y vuelve a empezar."
+    ]
+  },
+  "Crunch abdominal": {
+    "que_es": "Desde el suelo elevas los hombros contrayendo el abdomen; el ejercicio básico de abdominales.",
+    "musculos": [
+      "Recto abdominal"
+    ],
+    "pasos": [
+      "Túmbate boca arriba con las rodillas flexionadas.",
+      "Manos en el pecho o detrás de la cabeza sin tirar del cuello.",
+      "Eleva los hombros del suelo contrayendo el abdomen.",
+      "Baja despacio."
+    ],
+    "consejos": [
+      "El recorrido es corto: no hace falta sentarse.",
+      "Exhala al subir."
+    ]
+  },
+  "Elevación de piernas tumbado": {
+    "que_es": "Boca arriba subes las piernas estiradas; trabaja la parte baja del abdomen.",
+    "musculos": [
+      "Abdomen inferior",
+      "Flexores de cadera"
+    ],
+    "pasos": [
+      "Túmbate boca arriba con las piernas estiradas y manos bajo la cadera.",
+      "Eleva las piernas juntas hasta la vertical.",
+      "Baja despacio sin tocar el suelo.",
+      "Repite manteniendo la zona lumbar apoyada."
+    ],
+    "consejos": [
+      "Flexiona un poco las rodillas si te cuesta.",
+      "Controla la bajada: ahí está el trabajo."
+    ]
+  },
+  "Giro ruso con kettlebell": {
+    "que_es": "Sentado e inclinado atrás giras el torso de lado a lado con la kettlebell; fortalece los oblicuos.",
+    "musculos": [
+      "Oblicuos",
+      "Core"
+    ],
+    "pasos": [
+      "Siéntate con las rodillas flexionadas y el torso inclinado hacia atrás.",
+      "Sujeta la kettlebell frente al pecho.",
+      "Gira el torso llevando la kettlebell a un lado de la cadera.",
+      "Pasa al otro lado de forma controlada."
+    ],
+    "consejos": [
+      "Gira con el torso, no solo con los brazos.",
+      "Levanta los pies para aumentar la dificultad."
+    ]
+  },
+  "Saltos de tijera": {
+    "que_es": "Saltas abriendo piernas y brazos a la vez; un cardio sencillo para subir pulsaciones.",
+    "musculos": [
+      "Cardio",
+      "Piernas",
+      "Hombros"
+    ],
+    "pasos": [
+      "De pie, piernas juntas y brazos a los lados.",
+      "Salta abriendo las piernas y subiendo los brazos sobre la cabeza.",
+      "Salta de nuevo volviendo a la posición inicial.",
+      "Mantén un ritmo constante el tiempo indicado."
+    ],
+    "consejos": [
+      "Aterriza suave sobre la parte delantera del pie.",
+      "Puedes hacerlo sin salto, paso a paso, para bajar la intensidad."
+    ]
+  },
+  "Escaladores (mountain climbers)": {
+    "que_es": "En posición de flexión llevas las rodillas al pecho alternando rápido; cardio y core en uno.",
+    "musculos": [
+      "Cardio",
+      "Core",
+      "Hombros",
+      "Piernas"
+    ],
+    "pasos": [
+      "Colócate en posición de flexión con los brazos extendidos.",
+      "Lleva una rodilla hacia el pecho.",
+      "Cambia de pierna rápidamente, como si corrieras.",
+      "Mantén la cadera baja y estable."
+    ],
+    "consejos": [
+      "Las manos, justo debajo de los hombros.",
+      "Empieza despacio y aumenta el ritmo."
+    ]
+  },
+  "Swing con kettlebell": {
+    "que_es": "Impulsas la kettlebell con un golpe de cadera; potencia de glúteos y cardio a la vez.",
+    "musculos": [
+      "Glúteos",
+      "Isquiotibiales",
+      "Core",
+      "Cardio"
+    ],
+    "pasos": [
+      "Pies algo más abiertos que los hombros, kettlebell en el suelo delante de ti.",
+      "Agárrala con ambas manos y llévala hacia atrás entre las piernas flexionando la cadera.",
+      "Empuja la cadera hacia delante con fuerza para impulsarla hasta la altura del pecho.",
+      "Deja que baje y encadena la siguiente repetición."
+    ],
+    "consejos": [
+      "La fuerza sale de la cadera, no de los brazos.",
+      "Espalda recta en todo momento."
+    ]
+  },
+  "Burpees": {
+    "que_es": "Bajas, llevas los pies atrás, vuelves y saltas; un ejercicio de cuerpo completo muy exigente.",
+    "musculos": [
+      "Cardio",
+      "Piernas",
+      "Pectoral",
+      "Core"
+    ],
+    "pasos": [
+      "De pie, baja a cuclillas y apoya las manos en el suelo.",
+      "Lleva los pies atrás de un salto hasta la posición de flexión.",
+      "Vuelve a llevar los pies hacia las manos.",
+      "Ponte de pie y termina con un pequeño salto con los brazos arriba."
+    ],
+    "consejos": [
+      "Puedes quitar el salto o dar los pasos de uno en uno.",
+      "Mantén el abdomen firme al llevar los pies atrás."
+    ]
+  }
+}

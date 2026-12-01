@@ -15,6 +15,7 @@ from agent.delimitadores import ABRE
 from agent.guardrails import RESPUESTAS, Veredicto
 from api.main import create_app
 from core.errors import ReglaDeNegocioError
+from core.catalogo import CATALOGO_SEMILLA
 from core.models import ProgresoIn, SocioIn
 from core.repositorio import Repositorio
 from tests.conftest import datos_socio
@@ -72,8 +73,33 @@ def test_landing_y_app_se_sirven_con_cabeceras_de_seguridad(entorno: Entorno, ru
 
 
 def test_los_estaticos_existen(entorno: Entorno) -> None:
-    for archivo in ("app.js", "styles.css", "favicon.svg", "landing.css", "landing.js"):
+    for archivo in ("app.js", "animaciones.js", "entreno.js", "logros.js", "styles.css", "favicon.svg", "fichas.json", "landing.css", "landing.js"):
         assert entorno.cliente.get(f"/static/{archivo}").status_code == 200, archivo
+
+
+def test_cada_ejercicio_del_catalogo_tiene_ficha_completa() -> None:
+    fichas = json.loads((RAIZ_WEB / "fichas.json").read_text(encoding="utf-8"))
+    assert set(fichas) == {nombre for nombre, *_ in CATALOGO_SEMILLA}
+    for nombre, ficha in fichas.items():
+        assert ficha["musculos"] and len(ficha["pasos"]) >= 3 and ficha["consejos"], nombre
+        assert 30 <= len(ficha["que_es"]) <= 200, nombre
+
+
+def test_cada_ejercicio_del_catalogo_tiene_demo_animada() -> None:
+    codigo = (RAIZ_WEB / "animaciones.js").read_text(encoding="utf-8")
+    bloque = codigo[codigo.index("const DEMOS = {"):]
+    bloque = bloque[: bloque.index("};")]
+    demos = dict(re.findall(r"'([^']+)': \['(\w+)'", bloque))
+    assert set(demos) == {nombre for nombre, *_ in CATALOGO_SEMILLA}
+    for nombre, movimiento in demos.items():  # cada demo apunta a un movimiento definido
+        assert re.search(rf"\b{movimiento}\(t", codigo) or f"MOVIMIENTOS.{movimiento} =" in codigo, nombre
+
+
+def test_la_app_carga_los_scripts_nuevos() -> None:
+    html = (RAIZ_WEB / "index.html").read_text(encoding="utf-8")
+    for script in ("app.js", "animaciones.js", "entreno.js", "logros.js"):
+        assert f'src="/static/{script}"' in html
+    assert html.index("app.js") < html.index("entreno.js")  # usan utilidades de app.js
 
 
 def test_la_landing_lleva_a_la_app() -> None:
@@ -89,7 +115,7 @@ def test_el_html_no_tiene_scripts_ni_estilos_en_linea(pagina: str) -> None:
     assert "<style" not in html
 
 
-@pytest.mark.parametrize("script", ["app.js", "landing.js"])
+@pytest.mark.parametrize("script", sorted(p.name for p in RAIZ_WEB.glob("*.js")))
 def test_el_frontend_no_usa_apis_peligrosas(script: str) -> None:
     codigo = (RAIZ_WEB / script).read_text(encoding="utf-8")
     for prohibido in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
@@ -204,6 +230,38 @@ def test_generar_rutina_funciona_sin_llm(entorno: Entorno) -> None:
     assert dias == ["lunes", "miercoles", "viernes"]
     assert entorno.cliente.get("/api/rutina").json()["dias"] == r.json()["dias"]
     assert entorno.llm.llamadas == []
+
+
+def test_editar_perfil_sin_cambiar_rutina_no_la_regenera(entorno: Entorno) -> None:
+    entorno.entrar(entorno.a)
+    entorno.post("/api/rutina/generar")
+    antes = entorno.cliente.get("/api/rutina").json()
+    datos = datos_socio(nombre="Ana P. López", peso_kg=64.0, telegram_chat_id="12345")
+    r = entorno.cliente.put("/api/perfil", json=datos, headers=CSRF)
+    assert r.status_code == 200, r.text
+    assert r.json()["socio"]["nombre"] == "Ana P. López" and r.json()["rutina_regenerada"] is False
+    assert entorno.cliente.get("/api/yo").json()["telegram_chat_id"] == "12345"
+    assert entorno.cliente.get("/api/rutina").json() == antes
+
+
+def test_cambiar_dias_regenera_la_rutina_con_los_nuevos_dias(entorno: Entorno) -> None:
+    entorno.entrar(entorno.a)
+    entorno.post("/api/rutina/generar")
+    datos = datos_socio(dias_disponibles=["martes", "jueves"])
+    r = entorno.cliente.put("/api/perfil", json=datos, headers=CSRF)
+    assert r.status_code == 200 and r.json()["rutina_regenerada"] is True
+    assert [d["dia"] for d in entorno.cliente.get("/api/rutina").json()["dias"]] == ["martes", "jueves"]
+
+
+def test_editar_perfil_valida_exige_csrf_y_solo_toca_el_propio(entorno: Entorno) -> None:
+    entorno.entrar(entorno.a)
+    assert entorno.cliente.put("/api/perfil", json=datos_socio(edad=5), headers=CSRF).status_code == 422
+    assert entorno.cliente.put("/api/perfil", json=datos_socio(dias_disponibles=[]), headers=CSRF).status_code == 422
+    assert entorno.cliente.put("/api/perfil", json=datos_socio()).status_code == 403  # sin cabecera anti-CSRF
+    entorno.cliente.put("/api/perfil", json=datos_socio(nombre="Cambiado"), headers=CSRF)
+    assert entorno.repo.obtener_socio(entorno.b).nombre == "Beto Gómez"  # el otro socio no se toca
+    entorno.post("/api/salir")
+    assert entorno.cliente.put("/api/perfil", json=datos_socio(), headers=CSRF).status_code == 401
 
 
 def test_progreso_registra_actualiza_y_resume(entorno: Entorno) -> None:

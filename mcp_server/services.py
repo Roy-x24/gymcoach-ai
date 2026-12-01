@@ -68,6 +68,14 @@ class GymService:
         """Devuelve el perfil del socio."""
         return self._socio(socio_id).model_dump(mode="json")
 
+    def actualizar_socio(self, socio_id: int, datos: SocioIn) -> Json:
+        """Reemplaza el perfil del socio (solo el suyo, si hay scope)."""
+        self._socio(socio_id)
+        socio = self._repo.actualizar_socio(socio_id, datos)
+        if socio is None:  # pragma: no cover - _socio ya comprobó que existe
+            raise NoEncontradoError(f"No existe el socio {socio_id}.")
+        return socio.model_dump(mode="json")
+
     # ----------------------------- ejercicios ---------------------------- #
 
     def listar_ejercicios(

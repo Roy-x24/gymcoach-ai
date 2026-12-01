@@ -99,8 +99,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7.5 15l4-4.5 3 3L20 7"/></svg><span>Mi progreso</span></button>
       </nav>
       <div class="usuario">
-        <span id="usuario-avatar" class="avatar" aria-hidden="true"></span>
-        <span id="usuario-nombre" class="nombre-usuario"></span>
+        <button id="boton-perfil" type="button" class="boton-perfil" aria-label="Mi perfil" title="Mi perfil">
+          <span id="usuario-avatar" class="avatar" aria-hidden="true"></span>
+          <span id="usuario-nombre" class="nombre-usuario"></span>
+        </button>
         <button id="boton-salir" type="button" class="boton secundario compacto" aria-label="Salir">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg><span>Salir</span></button>
       </div>
@@ -155,6 +157,23 @@
           </div>
         </div>
         <div id="prog-resumen" class="estadisticas"></div>
+        <section id="prog-logros" class="tarjeta logros" aria-labelledby="titulo-logros">
+          <div class="logros-cabecera">
+            <div id="racha" class="racha"></div>
+            <div class="calendario-envoltorio">
+              <h3 id="titulo-logros">Tus últimas 12 semanas</h3>
+              <div id="calendario" class="calendario" role="img" aria-label="Calendario de asistencia"></div>
+              <div class="leyenda" aria-hidden="true">
+                <span><i class="celda hecho"></i>Entrenado</span>
+                <span><i class="celda pendiente"></i>Tocaba y no fue</span>
+                <span><i class="celda registro"></i>Solo registro</span>
+                <span><i class="celda descanso"></i>Descanso</span>
+              </div>
+            </div>
+          </div>
+          <h3>Logros</h3>
+          <ul id="lista-logros" class="lista-logros"></ul>
+        </section>
         <div class="columnas">
           <form id="form-progreso" class="tarjeta formulario" novalidate>
             <h3>Registrar el día</h3>
@@ -184,8 +203,69 @@
         </div>
       </section>
     </main>
+
+    <!-- ===================== Entreno guiado ===================== -->
+    <dialog id="dialogo-entreno" class="dialogo dialogo-entreno" aria-labelledby="entreno-titulo">
+      <div class="entreno-cabecera">
+        <div>
+          <span class="hoy-etiqueta" id="entreno-dia"></span>
+          <h2 id="entreno-titulo">Entreno guiado</h2>
+        </div>
+        <span id="entreno-reloj" class="entreno-reloj" title="Tiempo total">00:00</span>
+        <button type="button" class="boton-cerrar" data-cerrar aria-label="Salir del entreno">✕</button>
+      </div>
+      <progress id="entreno-avance" class="entreno-avance" max="1" value="0"></progress>
+      <div id="entreno-cuerpo" class="entreno-cuerpo"></div>
+    </dialog>
+
+    <!-- ===================== Ficha de ejercicio ===================== -->
+    <dialog id="dialogo-ficha" class="dialogo dialogo-ficha" aria-labelledby="ficha-titulo">
+      <div class="dialogo-cabecera">
+        <div>
+          <span id="ficha-grupo" class="grupo"></span>
+          <h2 id="ficha-titulo"></h2>
+        </div>
+        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <div id="ficha-cuerpo" class="ficha-cuerpo"></div>
+    </dialog>
+
+    <!-- ===================== Perfil ===================== -->
+    <dialog id="dialogo-perfil" class="dialogo dialogo-perfil" aria-labelledby="perfil-titulo">
+      <form id="form-perfil" class="formulario" novalidate>
+        <div class="dialogo-cabecera">
+          <div>
+            <h2 id="perfil-titulo">Mi perfil</h2>
+            <p class="suave">Si cambias nivel, objetivo, días o equipo, recalculamos tu rutina.</p>
+          </div>
+          <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+        </div>
+        <label class="campo"><span>Nombre</span>
+          <input id="perfil-nombre" name="nombre" type="text" maxlength="80" required autocomplete="name"></label>
+        <div class="fila tres">
+          <label class="campo"><span>Edad</span><input id="perfil-edad" name="edad" type="number" min="14" max="90" step="1" required></label>
+          <label class="campo"><span>Peso (kg)</span><input id="perfil-peso" name="peso_kg" type="number" min="30" max="300" step="0.1" required></label>
+          <label class="campo"><span>Altura (cm)</span><input id="perfil-altura" name="altura_cm" type="number" min="120" max="230" step="1" required></label>
+        </div>
+        <div class="fila dos">
+          <label class="campo"><span>Nivel</span><select id="perfil-nivel" name="nivel" required></select></label>
+          <label class="campo"><span>Objetivo</span><select id="perfil-objetivo" name="objetivo" required></select></label>
+        </div>
+        <fieldset class="campo"><legend>Días disponibles</legend><div id="perfil-dias" class="chips"></div></fieldset>
+        <fieldset class="campo"><legend>Equipo <em>(peso corporal siempre incluido)</em></legend><div id="perfil-equipo" class="chips"></div></fieldset>
+        <label class="campo"><span>Telegram chat id <em>(opcional, para recordatorios)</em></span>
+          <input id="perfil-telegram" name="telegram_chat_id" type="text" inputmode="numeric" autocomplete="off"></label>
+        <div class="dialogo-acciones">
+          <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+          <button type="submit" class="boton primario">Guardar cambios</button>
+        </div>
+      </form>
+    </dialog>
   </div>
 
   <script src="/static/app.js" defer></script>
+  <script src="/static/animaciones.js" defer></script>
+  <script src="/static/entreno.js" defer></script>
+  <script src="/static/logros.js" defer></script>
 </body>
 </html>
