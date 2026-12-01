@@ -1,0 +1,28 @@
+# n8n local para los recordatorios de GymCoach AI.
+#   docker compose up -d      → abre http://localhost:5678
+# Docker Compose lee el .env de esta carpeta solo para sustituir ${...}:
+# al contenedor llegan únicamente las variables listadas abajo (no la clave de Anthropic).
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: gymcoach-n8n
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      GENERIC_TIMEZONE: America/Panama
+      TZ: America/Panama
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      GYMCOACH_API_URL: http://host.docker.internal:8000
+      GYMCOACH_API_KEY: ${API_KEY:?Define API_KEY en .env}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Define TELEGRAM_BOT_TOKEN en .env}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n:/workflows:ro
+
+volumes:
+  n8n_data:

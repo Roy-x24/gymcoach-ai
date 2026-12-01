@@ -1,0 +1,48 @@
+"""Configuración de la aplicación, leída de variables de entorno / `.env`."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+RAIZ_PROYECTO = Path(__file__).resolve().parent.parent
+
+
+class ModoLLM(StrEnum):
+    """Dónde se ejecuta el modelo de lenguaje."""
+
+    NUBE = "nube"
+    LOCAL = "local"
+
+
+class Settings(BaseSettings):
+    """Ajustes del proyecto. Los secretos se declaran como `SecretStr`."""
+
+    model_config = SettingsConfigDict(
+        env_file=RAIZ_PROYECTO / ".env", env_file_encoding="utf-8", extra="ignore"
+    )
+
+    llm_mode: ModoLLM = ModoLLM.LOCAL
+    anthropic_api_key: SecretStr | None = None
+    anthropic_model: str = "claude-haiku-5-5"
+    ollama_host: str = "http://localhost:11434"
+    ollama_model: str = "llama3.1:8b"
+    gymcoach_db_path: Path = Path("data/gymcoach.db")
+    api_key: SecretStr | None = None
+    telegram_bot_token: SecretStr | None = None
+
+    @property
+    def db_path(self) -> Path:
+        """Ruta absoluta de la base de datos (relativa a la raíz del proyecto)."""
+        ruta = self.gymcoach_db_path
+        return ruta if ruta.is_absolute() else RAIZ_PROYECTO / ruta
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Devuelve los ajustes (cacheados) del proceso."""
+    return Settings()
