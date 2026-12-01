@@ -3,7 +3,7 @@
 Este módulo NO usa `from __future__ import annotations`: FastMCP necesita
 las anotaciones reales para generar el esquema JSON de cada tool.
 
-Superficie expuesta: exactamente las 7 tools de `TOOLS_EXPUESTAS`. No hay
+Superficie expuesta: exactamente las 8 tools de `TOOLS_EXPUESTAS`. No hay
 tools de ejecución de comandos ni de acceso a archivos.
 """
 
@@ -12,10 +12,10 @@ import logging
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 from mcp.server.fastmcp import FastMCP
-from pydantic import ValidationError
+from pydantic import StringConstraints, ValidationError
 
 from core.errors import GymCoachError, ReglaDeNegocioError
 from core.models import (
@@ -39,6 +39,8 @@ from core.models import (
 from core.repositorio import Repositorio
 from mcp_server.services import GymService, Json
 
+NombreBusqueda = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+
 LOG = logging.getLogger("gymcoach.mcp")
 
 TOOLS_EXPUESTAS = (
@@ -49,6 +51,7 @@ TOOLS_EXPUESTAS = (
     "obtener_rutina",
     "registrar_progreso",
     "consultar_progreso",
+    "consultar_cargas",
 )
 MENSAJE_ERROR_INTERNO = "Ocurrió un error interno. Inténtalo de nuevo más tarde."
 
@@ -178,6 +181,16 @@ def _registrar_progreso(mcp: FastMCP, servicio: GymService) -> None:
         limite: LimiteRegistros = 30,
     ) -> Json:
         return servicio.consultar_progreso(socio_id, desde, hasta, limite)
+
+    @mcp.tool(
+        description=(
+            "Récords personales, historial de cargas y la carga sugerida para la próxima sesión "
+            "(sobrecarga progresiva) de cada ejercicio. Filtro opcional por parte del nombre."
+        )
+    )
+    @_seguro
+    def consultar_cargas(socio_id: SocioId, ejercicio: NombreBusqueda | None = None) -> Json:
+        return servicio.consultar_cargas(socio_id, ejercicio)
 
 
 def create_server(db_path: Path | str, scope_socio_id: int | None = None) -> FastMCP:

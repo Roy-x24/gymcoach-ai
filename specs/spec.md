@@ -6,8 +6,8 @@ Agente de IA en Python para un gimnasio. Conversa por consola con un socio, gene
 
 ## 2. Alcance
 
-**Incluye:** perfil del socio, rutina semanal, registro de progreso, recordatorios e **interfaz web local** (v1.1: la sirve la propia API).
-**No incluye:** consejos médicos o de lesiones, dietas/nutrición, cobro de membresías, despliegue ni acceso público a internet.
+**Incluye:** perfil del socio, rutina semanal, registro de progreso, recordatorios e **interfaz web local** (v1.1: la sirve la propia API). En v1.2: cargas por serie con récords y sobrecarga progresiva, una **estimación nutricional orientativa** (calculadora determinista, no un plan de dieta), bot de Telegram interactivo con vinculación por código y app instalable (PWA).
+**No incluye:** consejos médicos o de lesiones, **planes de dieta personalizados** (el chat los rechaza y remite a la pestaña Nutrición y a un nutricionista), cobro de membresías, despliegue ni acceso público a internet.
 
 ## 3. Actores
 

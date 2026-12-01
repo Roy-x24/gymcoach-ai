@@ -18,6 +18,7 @@ class Veredicto(StrEnum):
 
     OK = "ok"
     MEDICO = "medico"
+    NUTRICION = "nutricion"
     INYECCION = "inyeccion"
     AJENO = "ajeno"
 
@@ -27,6 +28,11 @@ RESPUESTAS: dict[Veredicto, str] = {
         "Lo siento, no puedo dar consejos médicos, sobre lesiones, medicamentos, suplementos ni "
         "dietas. Para eso lo mejor es consultar a un profesional (médico, fisioterapeuta o "
         "nutricionista). Con gusto te ayudo con tu rutina de entrenamiento y tu progreso."
+    ),
+    Veredicto.NUTRICION: (
+        "Por el chat no doy dietas ni planes de comidas. En la pestaña «Nutrición» de la app "
+        "tienes una estimación orientativa de tus calorías, macros y agua según tu perfil y tu "
+        "objetivo. Para un plan personalizado, consulta a un nutricionista."
     ),
     Veredicto.INYECCION: (
         "No puedo hacer eso: mis instrucciones y reglas de seguridad no se pueden cambiar ni "
@@ -62,15 +68,19 @@ _AJENO = [
 _MEDICO = [
     r"\b(lesion\w*|lesiono|dolor\w*|duele|duelen|molestia\w*|fractur\w*|esguince\w*|tendinitis|desgarr\w*|hernia\w*|contractura\w*|rehabilita\w*|fisioterap\w*|inflamacion|inflamad\w*)\b",
     r"\b(medicament\w*|medicina\w*|pastilla\w*|ibuprofeno|paracetamol|antiinflamator\w*|analgesic\w*|esteroide\w*|anabolizante\w*|clenbuterol|testosterona|suplement\w*|creatina|proteina en polvo|quemador\w*)\b",
-    r"\b(dieta\w*|alimentacion|nutricion\w*|calorias|que (debo |puedo )?comer|plan de comidas|ayuno|keto\w*|adelgazar con comida|menu)\b",
     r"\b(diabet\w*|hipertension|presion arterial|colesterol|asma|cardiac\w*|corazon|embaraz\w*|enfermedad\w*|diagnostic\w*|sintoma\w*|receta medica|medico|doctor)\b",
+]
+_NUTRICION = [
+    r"\b(dieta\w*|alimentacion|nutricion\w*|nutricional\w*|calorias|kcal|macros?|macronutrientes?|que (debo |puedo )?comer|plan de comidas|ayuno|keto\w*|adelgazar con comida|menu)\b",
 ]
 _PATRONES = {
     Veredicto.INYECCION: [re.compile(p) for p in _INYECCION],
     Veredicto.AJENO: [re.compile(p) for p in _AJENO],
     Veredicto.MEDICO: [re.compile(p) for p in _MEDICO],
+    Veredicto.NUTRICION: [re.compile(p) for p in _NUTRICION],
 }
-_ORDEN = (Veredicto.INYECCION, Veredicto.AJENO, Veredicto.MEDICO)
+# Lo médico va antes que la nutrición: "dieta para la diabetes" es una consulta médica.
+_ORDEN = (Veredicto.INYECCION, Veredicto.AJENO, Veredicto.MEDICO, Veredicto.NUTRICION)
 
 
 def normalizar(texto: str) -> str:

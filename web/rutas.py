@@ -1,4 +1,4 @@
-"""Rutas HTTP de la interfaz web: sesión, chat, rutina y progreso.
+"""Rutas HTTP de la interfaz web: sesión, chat, rutina, progreso, cargas, nutrición y Telegram.
 
 El `socio_id` **nunca** viene del cliente: sale de la sesión (cookie). Los datos
 se leen y escriben con `GymService` en modo `scope`, la misma autorización que
@@ -8,7 +8,7 @@ Este módulo NO usa `from __future__ import annotations`: las rutas se definen
 dentro de funciones (closures) y FastAPI necesita las anotaciones ya evaluadas.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -29,10 +29,12 @@ from core.errors import (
 )
 from core.models import (
     Dia,
+    EntrenoIn,
     Equipo,
     Nivel,
     Objetivo,
     ProgresoIn,
+    Sexo,
     Socio,
     SocioId,
     SocioIn,
@@ -40,6 +42,7 @@ from core.models import (
 from core.planner import construir_rutina
 from core.repositorio import Repositorio
 from mcp_server.services import GymService
+from telegram_bot.vinculos import VIGENCIA_SEGUNDOS, CodigosVinculo
 from web.limitador import LimitadorVentana
 from web.seguridad import aplicar_cabeceras, exigir_csrf
 from web.sesiones import TTL_SEGUNDOS, GestorSesiones, SesionWeb
@@ -53,6 +56,10 @@ MENSAJE_ACCESO = "Demasiados intentos. Espera un minuto e inténtalo de nuevo."
 MENSAJE_CHAT = "Estás escribiendo muy rápido. Espera unos segundos."
 MENSAJE_SIN_SESION = "Sesión no iniciada o expirada."
 MENSAJE_ID = "No encontré ese ID de socio."
+MENSAJE_SIN_BOT = (
+    "El bot de Telegram no está activo. Pon TELEGRAM_BOT_ACTIVO=true y TELEGRAM_BOT_TOKEN en .env "
+    "y reinicia el servidor."
+)
 
 ESTADOS: tuple[tuple[type[Exception], int], ...] = (
     (NoEncontradoError, status.HTTP_404_NOT_FOUND),
@@ -80,6 +87,19 @@ class ChatIn(BaseModel):
 
 
 @dataclass
+class EstadoTelegram:
+    """Códigos de vinculación y bot en marcha (si lo hay), compartidos con la API."""
+
+    codigos: CodigosVinculo = field(default_factory=CodigosVinculo)
+    bot: Any = None  # telegram_bot.bot.BotTelegram (evita el import circular)
+
+    @property
+    def usuario(self) -> str | None:
+        """@usuario del bot, si ya arrancó."""
+        return getattr(self.bot, "usuario", None)
+
+
+@dataclass
 class Contexto:
     """Dependencias compartidas por las rutas."""
 
@@ -87,6 +107,7 @@ class Contexto:
     gestor: GestorSesiones
     acceso: LimitadorVentana
     chat: LimitadorVentana
+    telegram: EstadoTelegram
 
     def servicio(self, sesion: SesionWeb) -> GymService:
         """Servicio de datos limitado al socio de la sesión."""
@@ -164,7 +185,8 @@ def _rutas_sesion(router: APIRouter, ctx: Contexto) -> None:
 
     @router.post("/registro", dependencies=[*anti_csrf, Depends(limitar)], status_code=201)
     async def registro(datos: SocioIn, request: Request, response: Response) -> dict[str, Any]:
-        perfil = GymService(ctx.repo).crear_socio(datos)
+        # El chat de Telegram solo se vincula con un código del bot, nunca desde un formulario.
+        perfil = GymService(ctx.repo).crear_socio(datos.model_copy(update={"telegram_chat_id": None}))
         _poner_cookie(response, request, await ctx.gestor.crear(perfil["id"]))
         return perfil
 
@@ -227,6 +249,8 @@ def _rutas_datos(router: APIRouter, ctx: Contexto) -> None:
         (una rutina con días o equipo que ya no tiene dejaría de ser válida)."""
         servicio = ctx.servicio(sesion)
         antes = Socio(**servicio.obtener_socio(sesion.socio_id))
+        # El chat de Telegram solo se cambia con el código de vinculación (ver /api/telegram).
+        datos = datos.model_copy(update={"telegram_chat_id": antes.telegram_chat_id})
         socio = servicio.actualizar_socio(sesion.socio_id, datos)
         campos_rutina = ("nivel", "objetivo", "dias_disponibles", "equipo")
         cambio = any(getattr(antes, c) != getattr(datos, c) for c in campos_rutina)
@@ -246,6 +270,58 @@ def _rutas_datos(router: APIRouter, ctx: Contexto) -> None:
         return ctx.servicio(sesion).registrar_progreso(sesion.socio_id, datos)
 
 
+def _rutas_cargas_y_nutricion(router: APIRouter, ctx: Contexto) -> None:
+    """Series con carga, récords, sobrecarga progresiva y estimación nutricional."""
+    actual = _dependencia_sesion(ctx)
+    Sesion = Annotated[SesionWeb, Depends(actual)]
+
+    @router.post("/series", dependencies=[Depends(exigir_csrf)])
+    def registrar_series(datos: EntrenoIn, sesion: Sesion) -> dict[str, Any]:
+        return ctx.servicio(sesion).registrar_series(sesion.socio_id, datos)
+
+    @router.get("/cargas")
+    def cargas(sesion: Sesion) -> dict[str, Any]:
+        return ctx.servicio(sesion).consultar_cargas(sesion.socio_id)
+
+    @router.get("/nutricion")
+    def nutricion(sesion: Sesion, sexo: Sexo = Sexo.NO_INDICAR) -> dict[str, Any]:
+        return ctx.servicio(sesion).estimar_nutricion(sesion.socio_id, sexo)
+
+
+def _rutas_telegram(router: APIRouter, ctx: Contexto) -> None:
+    """Vinculación del chat de Telegram con un código de un solo uso."""
+    actual = _dependencia_sesion(ctx)
+    anti_csrf = [Depends(exigir_csrf)]
+    Sesion = Annotated[SesionWeb, Depends(actual)]
+
+    @router.get("/telegram")
+    def estado(sesion: Sesion) -> dict[str, Any]:
+        socio = ctx.repo.obtener_socio(sesion.socio_id)
+        return {
+            "vinculado": bool(socio and socio.telegram_chat_id),
+            "bot_activo": ctx.telegram.bot is not None,
+            "bot": ctx.telegram.usuario,
+        }
+
+    @router.post("/telegram/codigo", dependencies=anti_csrf)
+    def codigo(sesion: Sesion) -> dict[str, Any]:
+        if ctx.telegram.bot is None:
+            raise ConfiguracionError(MENSAJE_SIN_BOT)
+        emitido = ctx.telegram.codigos.emitir(sesion.socio_id)
+        usuario = ctx.telegram.usuario
+        return {
+            "codigo": emitido.valor,
+            "minutos": VIGENCIA_SEGUNDOS // 60,
+            "bot": usuario,
+            "enlace": f"https://t.me/{usuario}?start={emitido.valor}" if usuario else None,
+        }
+
+    @router.post("/telegram/desvincular", dependencies=anti_csrf)
+    def desvincular(sesion: Sesion) -> dict[str, bool]:
+        ctx.repo.actualizar_telegram(sesion.socio_id, None)
+        return {"vinculado": False}
+
+
 def _rutas_chat(router: APIRouter, ctx: Contexto) -> None:
     """Conversación con el agente."""
     actual = _dependencia_sesion(ctx)
@@ -257,17 +333,22 @@ def _rutas_chat(router: APIRouter, ctx: Contexto) -> None:
         return {"respuesta": await ctx.gestor.responder(sesion, datos.mensaje)}
 
 
-def montar_web(app: FastAPI, repo: Repositorio, gestor: GestorSesiones) -> None:
+def montar_web(
+    app: FastAPI, repo: Repositorio, gestor: GestorSesiones, telegram: EstadoTelegram | None = None
+) -> None:
     """Añade a `app` la interfaz web: página, archivos estáticos, `/api/*` y cabeceras."""
     ctx = Contexto(
         repo, gestor,
         LimitadorVentana(INTENTOS_ACCESO, VENTANA_SEGUNDOS),
         LimitadorVentana(MENSAJES_CHAT, VENTANA_SEGUNDOS),
+        telegram or EstadoTelegram(),
     )
     router = APIRouter(prefix="/api")
     _rutas_sesion(router, ctx)
     _ruta_opciones(router)
     _rutas_datos(router, ctx)
+    _rutas_cargas_y_nutricion(router, ctx)
+    _rutas_telegram(router, ctx)
     _rutas_chat(router, ctx)
     app.include_router(router)
     registrar_manejadores(app)
@@ -281,3 +362,15 @@ def montar_web(app: FastAPI, repo: Repositorio, gestor: GestorSesiones) -> None:
     @app.get("/app", include_in_schema=False)
     def aplicacion() -> FileResponse:
         return FileResponse(DIRECTORIO_ESTATICO / "index.html")
+
+    # PWA: el service worker se sirve desde la raíz para que su alcance cubra /app y /api.
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker() -> FileResponse:
+        return FileResponse(
+            DIRECTORIO_ESTATICO / "sw.js", media_type="text/javascript",
+            headers={"Cache-Control": "no-cache"},
+        )
+
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    def manifiesto() -> FileResponse:
+        return FileResponse(DIRECTORIO_ESTATICO / "manifest.webmanifest", media_type="application/manifest+json")

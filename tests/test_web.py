@@ -73,7 +73,9 @@ def test_landing_y_app_se_sirven_con_cabeceras_de_seguridad(entorno: Entorno, ru
 
 
 def test_los_estaticos_existen(entorno: Entorno) -> None:
-    for archivo in ("app.js", "animaciones.js", "entreno.js", "logros.js", "styles.css", "favicon.svg", "fichas.json", "landing.css", "landing.js"):
+    for archivo in ("app.js", "animaciones.js", "entreno.js", "logros.js", "fuerza.js", "nutricion.js", "telegram.js",
+                    "pwa.js", "styles.css", "favicon.svg", "fichas.json", "landing.css", "landing.js",
+                    "icono-180.png", "icono-192.png", "icono-512.png", "icono-maskable-512.png"):
         assert entorno.cliente.get(f"/static/{archivo}").status_code == 200, archivo
 
 
@@ -97,9 +99,10 @@ def test_cada_ejercicio_del_catalogo_tiene_demo_animada() -> None:
 
 def test_la_app_carga_los_scripts_nuevos() -> None:
     html = (RAIZ_WEB / "index.html").read_text(encoding="utf-8")
-    for script in ("app.js", "animaciones.js", "entreno.js", "logros.js"):
+    for script in ("app.js", "animaciones.js", "entreno.js", "logros.js", "fuerza.js", "nutricion.js", "telegram.js", "pwa.js"):
         assert f'src="/static/{script}"' in html
-    assert html.index("app.js") < html.index("entreno.js")  # usan utilidades de app.js
+    for despues in ("entreno.js", "fuerza.js", "nutricion.js", "telegram.js", "pwa.js"):
+        assert html.index("app.js") < html.index(despues)  # usan utilidades de app.js
 
 
 def test_la_landing_lleva_a_la_app() -> None:
@@ -240,7 +243,8 @@ def test_editar_perfil_sin_cambiar_rutina_no_la_regenera(entorno: Entorno) -> No
     r = entorno.cliente.put("/api/perfil", json=datos, headers=CSRF)
     assert r.status_code == 200, r.text
     assert r.json()["socio"]["nombre"] == "Ana P. López" and r.json()["rutina_regenerada"] is False
-    assert entorno.cliente.get("/api/yo").json()["telegram_chat_id"] == "12345"
+    # El chat de Telegram solo se vincula con un código del bot, nunca editando el perfil.
+    assert entorno.cliente.get("/api/yo").json()["telegram_chat_id"] is None
     assert entorno.cliente.get("/api/rutina").json() == antes
 
 
@@ -435,3 +439,120 @@ def test_limitador_de_ventana_deslizante() -> None:
     assert limitador.permitir("a")
     limitador.olvidar("a")
     assert limitador.permitir("a") and limitador.permitir("a")
+
+
+# ------------------------------------------------------------------ cargas y récords
+
+
+def _ejercicio(entorno: Entorno, nombre: str) -> int:
+    return next(e.id for e in entorno.repo.listar_ejercicios() if e.nombre == nombre)
+
+
+def test_series_cargas_y_records_por_la_web(entorno: Entorno) -> None:
+    entorno.entrar(entorno.a)
+    ej = _ejercicio(entorno, "Press con mancuernas en banco")
+    ayer = (date.today() - timedelta(days=7)).isoformat()
+    cuerpo = {"fecha": ayer, "series": [{"ejercicio_id": ej, "serie": 1, "repeticiones": 10, "carga_kg": 10}]}
+    assert entorno.post("/api/series", json=cuerpo).json() == {"guardadas": 1, "records_nuevos": []}
+    hoy = {"fecha": date.today().isoformat(), "series": [{"ejercicio_id": ej, "serie": 1, "repeticiones": 10, "carga_kg": 12}]}
+    r = entorno.post("/api/series", json=hoy)
+    assert r.status_code == 200 and len(r.json()["records_nuevos"]) == 1
+    cargas = entorno.cliente.get("/api/cargas").json()["ejercicios"]
+    assert cargas[0]["nombre"] == "Press con mancuernas en banco" and cargas[0]["records"]["carga"]["valor"] == 12
+    assert cargas[0]["sugerencia"]["accion"] in {"subir", "mantener", "bajar", "empezar"}
+
+
+def test_las_cargas_de_un_socio_no_las_ve_otro(entorno: Entorno) -> None:
+    entorno.entrar(entorno.b)
+    ej = _ejercicio(entorno, "Press con mancuernas en banco")
+    entorno.post("/api/series", json={"fecha": date.today().isoformat(),
+                                      "series": [{"ejercicio_id": ej, "serie": 1, "repeticiones": 8, "carga_kg": 99}]})
+    entorno.entrar(entorno.a)
+    assert entorno.cliente.get("/api/cargas").json()["ejercicios"] == []
+
+
+@pytest.mark.parametrize("serie", [
+    {"ejercicio_id": 1, "serie": 1, "repeticiones": 8, "carga_kg": -1},
+    {"ejercicio_id": 1, "serie": 1, "repeticiones": 0},
+    {"ejercicio_id": 1, "serie": 9, "repeticiones": 8},
+    {"ejercicio_id": 1, "serie": 1, "repeticiones": 8, "socio_id": 2},  # campos desconocidos
+    {"ejercicio_id": 99999, "serie": 1, "repeticiones": 8},
+])
+def test_series_invalidas_se_rechazan(entorno: Entorno, serie: dict) -> None:
+    entorno.entrar(entorno.a)
+    r = entorno.post("/api/series", json={"fecha": date.today().isoformat(), "series": [serie]})
+    assert r.status_code == 422
+
+
+def test_cargas_y_series_exigen_sesion_y_csrf(entorno: Entorno) -> None:
+    assert entorno.cliente.get("/api/cargas").status_code == 401
+    assert entorno.cliente.get("/api/nutricion").status_code == 401
+    assert entorno.post("/api/series", json={"fecha": date.today().isoformat(), "series": []}).status_code == 401
+    entorno.entrar(entorno.a)
+    sin_csrf = entorno.cliente.post("/api/series", json={"fecha": date.today().isoformat(), "series": []})
+    assert sin_csrf.status_code == 403
+
+
+# ---------------------------------------------------------------------- nutrición
+
+
+def test_nutricion_por_la_web(entorno: Entorno) -> None:
+    entorno.entrar(entorno.a)
+    r = entorno.cliente.get("/api/nutricion?sexo=mujer")
+    datos = r.json()
+    assert r.status_code == 200 and datos["sexo"] == "mujer" and datos["calorias_objetivo"] >= 1200
+    assert any("nutricionista" in n for n in datos["notas"]) and len(datos["comidas"]) == 4
+    assert entorno.cliente.get("/api/nutricion").json()["sexo"] == "no_indicar"
+    assert entorno.cliente.get("/api/nutricion?sexo=otro").status_code == 422
+
+
+def test_el_chat_remite_las_preguntas_de_dieta_a_la_pestana_nutricion(entorno: Entorno) -> None:
+    entorno.entrar(entorno.a)
+    r = entorno.post("/api/chat", json={"mensaje": "Dame una dieta de 1500 calorías"})
+    assert r.json()["respuesta"] == RESPUESTAS[Veredicto.NUTRICION] and "Nutrición" in r.json()["respuesta"]
+    assert entorno.llm.llamadas == []  # sin llamar al LLM
+
+
+# ----------------------------------------------------------------------------- PWA
+
+
+def test_manifiesto_y_service_worker_se_sirven_con_los_tipos_correctos(entorno: Entorno) -> None:
+    m = entorno.cliente.get("/manifest.webmanifest")
+    assert m.status_code == 200 and m.headers["content-type"].startswith("application/manifest+json")
+    datos = m.json()
+    assert datos["start_url"] == "/app" and datos["display"] == "standalone"
+    tamanos = {i["sizes"] for i in datos["icons"]}
+    assert {"192x192", "512x512"} <= tamanos
+    for icono in datos["icons"]:
+        assert entorno.cliente.get(icono["src"]).status_code == 200
+    sw = entorno.cliente.get("/sw.js")
+    assert sw.status_code == 200 and "javascript" in sw.headers["content-type"] and sw.headers["cache-control"] == "no-cache"
+
+
+def test_la_csp_permite_el_manifiesto_y_el_service_worker_sin_abrir_nada_mas(entorno: Entorno) -> None:
+    csp = entorno.cliente.get("/app").headers["content-security-policy"]
+    assert "manifest-src 'self'" in csp and "worker-src 'self'" in csp
+    assert "'unsafe-inline'" not in csp and "'unsafe-eval'" not in csp and "default-src 'none'" in csp
+
+
+@pytest.mark.parametrize("pagina", ["index.html", "landing.html"])
+def test_las_paginas_enlazan_el_manifiesto(pagina: str) -> None:
+    html = (RAIZ_WEB / pagina).read_text(encoding="utf-8")
+    assert 'rel="manifest" href="/manifest.webmanifest"' in html and 'src="/static/pwa.js"' in html
+
+
+def test_el_service_worker_no_intercepta_escrituras_ni_el_chat() -> None:
+    sw = (RAIZ_WEB / "sw.js").read_text(encoding="utf-8")
+    assert "peticion.method !== 'GET'" in sw and "/api/chat" not in sw
+    assert "'/api/telegram" not in sw  # nada que sirva códigos de vinculación desde la caché
+    assert "limpiarDatosLocales" in (RAIZ_WEB / "pwa.js").read_text(encoding="utf-8")
+
+
+def test_el_registro_ignora_el_chat_de_telegram_enviado_por_el_cliente(entorno: Entorno) -> None:
+    r = entorno.cliente.post("/api/registro", json=datos_socio(telegram_chat_id="123456"), headers=CSRF)
+    assert r.status_code == 201 and r.json()["telegram_chat_id"] is None
+
+
+def test_los_estaticos_se_revalidan_para_ver_las_actualizaciones(entorno: Entorno) -> None:
+    for ruta in ("/app", "/static/app.js", "/static/styles.css"):
+        assert entorno.cliente.get(ruta).headers["cache-control"] == "no-cache", ruta

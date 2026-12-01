@@ -6,7 +6,10 @@
   <meta name="color-scheme" content="dark light">
   <meta name="description" content="GymCoach AI: tu entrenador de gimnasio con inteligencia artificial. Rutina semanal a tu medida, progreso a la vista y recordatorios por Telegram.">
   <title>GymCoach AI · Tu entrenador con IA</title>
+  <meta name="theme-color" content="#090d14">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/icono-180.png">
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/landing.css">
 </head>
@@ -22,6 +25,7 @@
       <a href="#funciones">Funciones</a>
       <a href="#seguridad">Seguridad</a>
     </nav>
+    <button type="button" class="boton secundario compacto" data-instalar hidden>Instalar app</button>
     <a class="boton secundario compacto" href="/app" data-cta="entrar">Entrar</a>
   </header>
 
@@ -172,5 +176,6 @@
   </footer>
 
   <script src="/static/landing.js" defer></script>
+  <script src="/static/pwa.js" defer></script>
 </body>
 </html>

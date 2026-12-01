@@ -27,8 +27,9 @@ n8n ──HTTP + X-API-Key──> api (GET /recordatorios/hoy) ─────�
 | `skills/` | `generar-rutina/`, `registrar-progreso/`, `reglas-de-seguridad/` (cada una con `SKILL.md`) |
 | `api/` | FastAPI: `GET /recordatorios/hoy` (n8n) y montaje de la web |
 | `web/` | Interfaz web: landing (`/`), app (`/app`), rutas `/api/*`, sesiones, límites, cabeceras de seguridad y `static/` (HTML/CSS/JS sin frameworks) |
-| `n8n/` | `recordatorios.json` (workflow importable) |
-| `tests/` | Suite pytest (257 pruebas, sin red ni LLM real) |
+| `n8n/` | `recordatorios.json` y `resumen_semanal.json` (workflows importables) |
+| `telegram_bot/` | Bot de Telegram interactivo (long polling dentro de la API) y códigos de vinculación |
+| `tests/` | Suite pytest (más de 330 pruebas, sin red ni LLM real) |
 | `docs/` | [`proceso-ia.md`](docs/proceso-ia.md), [`seguridad.md`](docs/seguridad.md), [`antipatrones.md`](docs/antipatrones.md) |
 
 ## Requisitos
@@ -111,6 +112,10 @@ Abre **http://127.0.0.1:8000** en el navegador: verás la landing de presentaci�
 - **Entrar / Registrarme:** con tu ID de socio, o creando la cuenta con el formulario (se te muestra tu ID).
 - **Chat:** conversa con el mismo agente de la consola (con sugerencias rápidas). Bajo el saludo, la tarjeta **Hoy** muestra el entreno del día.
 - **Entreno guiado:** *▶ Empezar entreno* (en la tarjeta Hoy o en cada día de la rutina) abre una pantalla paso a paso: serie actual, temporizador de descanso (±15 s), series por tiempo con cuenta regresiva y, al terminar, guarda el día en tu progreso.
+- **Cargas y récords:** en el entreno guiado anotas peso y repeticiones de cada serie. La app guarda tus récords (carga, 1RM estimado) y aplica **sobrecarga progresiva** (sube, mantiene o descarga según lo que completaste). Se ve en *Mi progreso → Fuerza y récords*.
+- **Nutrición orientativa:** pestaña con calorías (Mifflin-St Jeor), macros, agua y reparto por comidas según tu perfil. No es un plan de dieta: tiene topes de seguridad (sin déficit a menores de 18, mínimo 1 200 kcal) y remite a un nutricionista. El chat sigue sin dar dietas y te manda a esa pestaña.
+- **Bot de Telegram interactivo:** con `TELEGRAM_BOT_ACTIVO=true` la API atiende el bot (`/hoy`, `/rutina`, `/hecho`, `/peso 72.5`, `/racha`, `/records`, `/semana` y texto libre con el coach). Se vincula desde *Perfil → Vincular Telegram* con un código de un solo uso. Resumen semanal automático con `n8n/resumen_semanal.json` (domingos 19:00).
+- **App instalable (PWA):** botón *Instalar* (Chrome/Edge) y modo sin conexión para ver rutina, progreso y demos. En el celular requiere HTTPS (p. ej. un túnel como Tailscale Serve o Cloudflare Tunnel); en `localhost` funciona en el PC.
 - **Fichas con demo animada:** toca cualquier ejercicio (▶) para ver una **animación en bucle** del movimiento (figura articulada con cinemática inversa, con pausa y velocidad 0.5×), un breve *Qué es*, músculos, pasos y consejos de técnica. Las 38 demos están en `web/static/animaciones.js` (sin videos externos: funciona sin internet) y los textos en `web/static/fichas.json`.
 - **Mi rutina:** franja semanal, colores por grupo muscular y botón *Generar mi rutina* (usa el planner determinista: **no necesita LLM**).
 - **Mi progreso:** racha de días de entreno, calendario de las últimas 12 semanas, **logros** (primer entreno, rachas, semana perfecta, objetivo de peso…), formulario del día, resumen, gráfico de peso e historial.
@@ -197,6 +202,7 @@ Requisitos: Docker Desktop y un bot de Telegram.
 
    ```powershell
    docker exec gymcoach-n8n n8n import:workflow --input=/workflows/recordatorios.json
+   docker exec gymcoach-n8n n8n import:workflow --input=/workflows/resumen_semanal.json
    ```
 
 5. Abre http://localhost:5678, crea la cuenta de propietario (local) y abre *GymCoach AI - Recordatorios diarios*:

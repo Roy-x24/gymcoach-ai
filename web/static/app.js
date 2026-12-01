@@ -15,7 +15,10 @@ function el(etiqueta, atributos = {}, ...hijos) {
     if (clave === 'class') nodo.className = valor;
     else nodo.setAttribute(clave, valor === true ? '' : valor);
   }
-  for (const hijo of hijos.flat()) nodo.append(hijo instanceof Node ? hijo : String(hijo));
+  for (const hijo of hijos.flat()) {
+    if (hijo == null || hijo === false) continue; // permite `condicion ? nodo : null`
+    nodo.append(hijo instanceof Node ? hijo : String(hijo));
+  }
   return nodo;
 }
 
@@ -116,7 +119,6 @@ function cambiarModo(modo) {
 }
 
 function datosRegistro() {
-  const telegram = $('#reg-telegram').value.trim();
   const datos = {
     nombre: $('#reg-nombre').value.trim(),
     edad: Number($('#reg-edad').value),
@@ -127,7 +129,6 @@ function datosRegistro() {
     dias_disponibles: marcados($('#reg-dias')),
     equipo: marcados($('#reg-equipo')),
   };
-  if (telegram) datos.telegram_chat_id = telegram;
   return datos;
 }
 
@@ -140,6 +141,7 @@ async function iniciarSesion(ruta, cuerpo) {
 // ------------------------------------------------------------------------ vistas
 function mostrarAcceso() {
   estado.socio = null;
+  limpiarDatosLocales();
   $('#vista-app').hidden = true;
   $('#vista-acceso').hidden = false;
 }
@@ -233,6 +235,7 @@ function cambiarPanel(nombre) {
   for (const panel of $$('.panel')) panel.hidden = panel.id !== `panel-${nombre}`;
   if (nombre === 'rutina') cargarRutina();
   if (nombre === 'progreso') cargarProgreso();
+  if (nombre === 'nutricion') cargarNutricion();
 }
 
 // -------------------------------------------------------------------------- chat
@@ -510,6 +513,7 @@ async function cargarProgreso() {
     graficoPeso(recientes);
     tablaProgreso(recientes);
     pintarLogros(datos.registros);
+    pintarFuerza();
     const ultimo = datos.registros[0]?.peso_kg ?? estado.socio.peso_kg;
     if (!$('#prog-peso').value) $('#prog-peso').value = ultimo;
   } catch (error) { manejarError(error); }
@@ -548,12 +552,11 @@ function abrirPerfil() {
   $('#perfil-objetivo').value = s.objetivo;
   marcarChips($('#perfil-dias'), s.dias_disponibles);
   marcarChips($('#perfil-equipo'), s.equipo);
-  $('#perfil-telegram').value = s.telegram_chat_id ?? '';
+  pintarTelegram();
   abrirDialogo($('#dialogo-perfil'));
 }
 
 function datosPerfil() {
-  const telegram = $('#perfil-telegram').value.trim();
   const datos = {
     nombre: $('#perfil-nombre').value.trim(),
     edad: Number($('#perfil-edad').value),
@@ -564,7 +567,6 @@ function datosPerfil() {
     dias_disponibles: marcados($('#perfil-dias')),
     equipo: marcados($('#perfil-equipo')),
   };
-  if (telegram) datos.telegram_chat_id = telegram;
   return datos;
 }
 

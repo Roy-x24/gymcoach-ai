@@ -9,9 +9,10 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from core.errors import AccesoDenegadoError, NoEncontradoError
+from core.errors import AccesoDenegadoError, NoEncontradoError, ReglaDeNegocioError
 from core.models import (
     DiaRutina,
+    EntrenoIn,
     Equipo,
     GrupoMuscular,
     Nivel,
@@ -19,8 +20,11 @@ from core.models import (
     RegistroProgreso,
     ResumenProgreso,
     Socio,
+    Sexo,
     SocioIn,
 )
+from core.nutricion import estimar
+from core.progresion import ProgresionEjercicio, calcular_progresion, records_nuevos
 from core.repositorio import Repositorio
 from core.validacion import validar_rutina
 
@@ -119,6 +123,46 @@ class GymService:
         self._socio(socio_id)
         registros = self._repo.listar_progreso(socio_id, desde, hasta, limite)
         return _resumir(registros).model_dump(mode="json")
+
+    # --------------------------- cargas y récords ------------------------- #
+
+    def _progresion(self, socio_id: int) -> list[ProgresionEjercicio]:
+        catalogo = {e.id: e for e in self._repo.listar_ejercicios()}
+        objetivos = {
+            e.ejercicio_id: (e.series, e.repeticiones)
+            for d in self._repo.obtener_rutina(socio_id)
+            for e in d.ejercicios
+        }
+        return calcular_progresion(self._repo.listar_series(socio_id), catalogo, objetivos)
+
+    def registrar_series(self, socio_id: int, datos: EntrenoIn) -> Json:
+        """Guarda las series de un entreno y devuelve los récords batidos."""
+        self._socio(socio_id)
+        validos = {e.id for e in self._repo.listar_ejercicios()}
+        if any(s.ejercicio_id not in validos for s in datos.series):
+            raise ReglaDeNegocioError("Hay ejercicios que no existen en el catálogo.")
+        antes = {p.ejercicio_id: p.records for p in self._progresion(socio_id)}
+        self._repo.guardar_series(socio_id, datos.fecha, datos.series)
+        nuevos = records_nuevos(antes, self._progresion(socio_id))
+        return {
+            "guardadas": len(datos.series),
+            "records_nuevos": [r.model_dump(mode="json") for r in nuevos],
+        }
+
+    def consultar_cargas(self, socio_id: int, ejercicio: str | None = None) -> Json:
+        """Récords, historial y carga sugerida por ejercicio (filtro opcional por nombre)."""
+        self._socio(socio_id)
+        progresion = self._progresion(socio_id)
+        if ejercicio:
+            buscado = ejercicio.casefold()
+            progresion = [p for p in progresion if buscado in p.nombre.casefold()]
+        return {"ejercicios": [p.model_dump(mode="json") for p in progresion]}
+
+    # ------------------------------ nutrición ----------------------------- #
+
+    def estimar_nutricion(self, socio_id: int, sexo: Sexo = Sexo.NO_INDICAR) -> Json:
+        """Estimación orientativa de calorías y macros del socio."""
+        return estimar(self._socio(socio_id), sexo).model_dump(mode="json")
 
 
 def _resumir(registros: list[RegistroProgreso]) -> ResumenProgreso:

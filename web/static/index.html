@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>GymCoach AI</title>
+  <meta name="theme-color" content="#090d14">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/icono-180.png">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+  <div id="sin-conexion" class="sin-conexion" role="status" hidden>Sin conexión: ves los últimos datos guardados. El chat y los registros vuelven al reconectar.</div>
 
   <!-- ===================== Acceso ===================== -->
   <main id="vista-acceso" class="acceso" hidden>
@@ -76,8 +80,7 @@
         </div>
         <fieldset class="campo"><legend>Días disponibles</legend><div id="reg-dias" class="chips"></div></fieldset>
         <fieldset class="campo"><legend>Equipo <em>(peso corporal siempre incluido)</em></legend><div id="reg-equipo" class="chips"></div></fieldset>
-        <label class="campo"><span>Telegram chat id <em>(opcional, para recordatorios)</em></span>
-          <input id="reg-telegram" name="telegram_chat_id" type="text" inputmode="numeric" autocomplete="off"></label>
+        <p class="ayuda">Podrás vincular Telegram después, desde tu perfil.</p>
         <button class="boton primario ancho grande" type="submit">Crear mi cuenta</button>
       </form>
     </section>
@@ -97,8 +100,12 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Mi rutina</span></button>
         <button type="button" role="tab" id="tab-progreso" aria-selected="false" aria-controls="panel-progreso" data-panel="progreso">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7.5 15l4-4.5 3 3L20 7"/></svg><span>Mi progreso</span></button>
+        <button type="button" role="tab" id="tab-nutricion" aria-selected="false" aria-controls="panel-nutricion" data-panel="nutricion">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2-3-7-2-7 3 0 4 3 9 7 9s7-5 7-9c0-5-5-6-7-3ZM12 7c0-2 1-3 3-4"/></svg><span>Nutrición</span></button>
       </nav>
       <div class="usuario">
+        <button id="boton-instalar" type="button" class="boton secundario compacto" hidden title="Instalar GymCoach AI como app">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19h14"/></svg><span>Instalar</span></button>
         <button id="boton-perfil" type="button" class="boton-perfil" aria-label="Mi perfil" title="Mi perfil">
           <span id="usuario-avatar" class="avatar" aria-hidden="true"></span>
           <span id="usuario-nombre" class="nombre-usuario"></span>
@@ -131,7 +138,7 @@
             <button id="enviar-chat" class="boton primario enviar" type="submit" aria-label="Enviar">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span>Enviar</span></button>
           </form>
-          <p class="nota">GymCoach no da consejos médicos, de lesiones ni dietas: para eso consulta a un profesional.</p>
+          <p class="nota">GymCoach no da consejos médicos, de lesiones ni dietas. Para calorías y macros orientativos mira la pestaña Nutrición.</p>
         </div>
       </section>
 
@@ -174,6 +181,15 @@
           <h3>Logros</h3>
           <ul id="lista-logros" class="lista-logros"></ul>
         </section>
+        <section id="prog-fuerza" class="tarjeta fuerza" aria-labelledby="titulo-fuerza">
+          <div class="fuerza-cabecera">
+            <div>
+              <h3 id="titulo-fuerza">Fuerza y récords</h3>
+              <p class="suave">Anota el peso de cada serie en el entreno guiado y aquí verás tu progresión.</p>
+            </div>
+          </div>
+          <div id="fuerza-lista" class="fuerza-lista"></div>
+        </section>
         <div class="columnas">
           <form id="form-progreso" class="tarjeta formulario" novalidate>
             <h3>Registrar el día</h3>
@@ -201,6 +217,22 @@
           </table></div>
           <p id="prog-vacio" class="suave vacio-texto" hidden>Aún no tienes registros. ¡Guarda el primero!</p>
         </div>
+      </section>
+
+      <!-- Nutrición -->
+      <section id="panel-nutricion" class="panel" role="tabpanel" aria-labelledby="tab-nutricion" hidden>
+        <div class="encabezado-panel">
+          <div>
+            <h2 class="titulo-panel">Tu nutrición</h2>
+            <p class="suave">Estimación orientativa según tu perfil y tu objetivo.</p>
+          </div>
+          <div id="nutri-sexo" class="segmento compacto" role="group" aria-label="Sexo para el cálculo">
+            <button type="button" data-sexo="hombre" aria-pressed="false">Hombre</button>
+            <button type="button" data-sexo="mujer" aria-pressed="false">Mujer</button>
+            <button type="button" data-sexo="no_indicar" aria-pressed="true">Prefiero no decir</button>
+          </div>
+        </div>
+        <div id="nutri-contenido" class="nutri"></div>
       </section>
     </main>
 
@@ -253,8 +285,9 @@
         </div>
         <fieldset class="campo"><legend>Días disponibles</legend><div id="perfil-dias" class="chips"></div></fieldset>
         <fieldset class="campo"><legend>Equipo <em>(peso corporal siempre incluido)</em></legend><div id="perfil-equipo" class="chips"></div></fieldset>
-        <label class="campo"><span>Telegram chat id <em>(opcional, para recordatorios)</em></span>
-          <input id="perfil-telegram" name="telegram_chat_id" type="text" inputmode="numeric" autocomplete="off"></label>
+        <fieldset class="campo telegram-caja"><legend>Telegram</legend>
+          <div id="perfil-telegram" class="telegram-estado"></div>
+        </fieldset>
         <div class="dialogo-acciones">
           <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
           <button type="submit" class="boton primario">Guardar cambios</button>
@@ -267,5 +300,9 @@
   <script src="/static/animaciones.js" defer></script>
   <script src="/static/entreno.js" defer></script>
   <script src="/static/logros.js" defer></script>
+  <script src="/static/fuerza.js" defer></script>
+  <script src="/static/nutricion.js" defer></script>
+  <script src="/static/telegram.js" defer></script>
+  <script src="/static/pwa.js" defer></script>
 </body>
 </html>

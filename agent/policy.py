@@ -15,6 +15,7 @@ HERRAMIENTAS_LLM = frozenset(
         "obtener_rutina",
         "registrar_progreso",
         "consultar_progreso",
+        "consultar_cargas",
     }
 )
 # Herramientas MCP que usa el CLI durante el alta / inicio de sesión (nunca el LLM).

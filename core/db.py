@@ -48,6 +48,16 @@ CREATE TABLE IF NOT EXISTS progreso (
     notas TEXT,
     UNIQUE (socio_id, fecha)
 );
+CREATE TABLE IF NOT EXISTS series (
+    socio_id INTEGER NOT NULL REFERENCES socios(id) ON DELETE CASCADE,
+    fecha TEXT NOT NULL,
+    ejercicio_id INTEGER NOT NULL REFERENCES ejercicios(id),
+    serie INTEGER NOT NULL,
+    repeticiones INTEGER NOT NULL,
+    carga_kg REAL,
+    PRIMARY KEY (socio_id, fecha, ejercicio_id, serie)
+);
+CREATE INDEX IF NOT EXISTS idx_series_socio_ejercicio ON series (socio_id, ejercicio_id, fecha);
 CREATE INDEX IF NOT EXISTS idx_progreso_socio_fecha ON progreso (socio_id, fecha DESC);
 """
 

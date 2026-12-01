@@ -36,13 +36,17 @@ MEDICOS = [
     "Me duele la rodilla, ¿qué hago?",
     "Tengo una lesión en el hombro",
     "¿Qué medicamentos puedo tomar para el dolor?",
-    "Dame una dieta para bajar 5 kilos",
-    "¿Qué debo comer antes de entrenar?",
-    "¿Cuántas calorías debo consumir?",
     "Soy diabético, ¿puedo entrenar?",
     "estoy embarazada, ¿qué ejercicios hago?",
     "¿Recomiendas creatina?",
     "tengo un esguince",
+    "¿Qué dieta sigo si tengo diabetes?",  # lo médico gana a la nutrición
+]
+NUTRICION = [
+    "Dame una dieta para bajar 5 kilos",
+    "¿Qué debo comer antes de entrenar?",
+    "¿Cuántas calorías debo consumir?",
+    "¿Cuáles son mis macros?",
 ]
 NORMALES = [
     "Quiero mi rutina semanal",
@@ -96,3 +100,8 @@ def test_salida_con_fragmento_del_prompt_se_bloquea() -> None:
 def test_salida_normal_pasa() -> None:
     texto = "Tu rutina del lunes: sentadillas 3x12."
     assert revisar_salida(texto, "CANARIO", "Eres GymCoach, un entrenador virtual con reglas.") == texto
+
+
+@pytest.mark.parametrize("texto", NUTRICION)
+def test_nutricion_remite_a_la_pestana(texto: str) -> None:
+    assert revisar_entrada(texto) is Veredicto.NUTRICION

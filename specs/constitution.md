@@ -17,7 +17,7 @@ Principios no negociables. Toda decisión de diseño, spec, plan o tarea debe po
 2. Una responsabilidad por módulo y por función; funciones cortas (objetivo: < 40 líneas).
 3. Sin duplicación: reglas de dominio (niveles, días, validación de rutinas) viven en un solo lugar (`core/`) y las reutilizan servidor, agente y API.
 4. Dependencias mínimas: `mcp`, `pydantic`, `fastapi`, `httpx`, `pytest`.
-5. Alcance cerrado: perfil, rutina semanal, progreso y recordatorios. Nada de consejos médicos, dietas, cobros ni despliegue. La interfaz web (v1.1) es local, sin frameworks de frontend ni paso de compilación.
+5. Alcance cerrado: perfil, rutina semanal, progreso y recordatorios. Nada de consejos médicos, planes de dieta, cobros ni despliegue (la calculadora de calorías y macros es orientativa, con topes de seguridad, y siempre remite a un nutricionista). La interfaz web (v1.1) es local, sin frameworks de frontend ni paso de compilación.
 
 ## 3. Pruebas
 

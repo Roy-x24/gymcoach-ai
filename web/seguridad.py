@@ -12,7 +12,8 @@ VALOR_CSRF = "gymcoach"
 
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
-    "img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; "
+    "img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; "
+    "base-uri 'none'; form-action 'self'; "
     "frame-ancestors 'none'"
 )
 CABECERAS_SEGURAS = {
@@ -48,4 +49,7 @@ def aplicar_cabeceras(app: FastAPI) -> None:
         respuesta.headers.update(CABECERAS_SEGURAS)
         if request.url.path.startswith(PREFIJO_API):
             respuesta.headers["Cache-Control"] = "no-store"
+        elif "cache-control" not in respuesta.headers:
+            # Los estáticos se revalidan siempre (ETag → 304): así una actualización se ve de inmediato.
+            respuesta.headers["Cache-Control"] = "no-cache"
         return respuesta

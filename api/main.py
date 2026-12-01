@@ -3,12 +3,15 @@
 Ejecutar con:  uvicorn api.main:create_app --factory --host 127.0.0.1 --port 8000
   - Web:           http://127.0.0.1:8000/
   - Recordatorios: GET /recordatorios/hoy  (cabecera X-API-Key)
+  - Resumen:       GET /recordatorios/resumen-semanal  (cabecera X-API-Key)
+  - Bot de Telegram interactivo si TELEGRAM_BOT_ACTIVO=true y hay TELEGRAM_BOT_TOKEN.
 """
 
 from __future__ import annotations
 
 import asyncio
 import hmac
+import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import date
@@ -21,8 +24,14 @@ from agent.llm.factory import crear_llm
 from core.config import get_settings
 from core.recordatorios import Recordatorio, recordatorios_del_dia
 from core.repositorio import Repositorio
-from web.rutas import montar_web
+from core.resumen import ResumenSemanal, resumenes_semanales
+from telegram_bot.api import TelegramAPI
+from telegram_bot.bot import BotTelegram, CoachConSesiones
+from telegram_bot.vinculos import CodigosVinculo
+from web.rutas import EstadoTelegram, montar_web
 from web.sesiones import GestorSesiones
+
+LOG = logging.getLogger("gymcoach.api")
 
 
 def _registrar_recordatorios(app: FastAPI, repositorio: Repositorio, esperada: str) -> None:
@@ -42,11 +51,23 @@ def _registrar_recordatorios(app: FastAPI, repositorio: Repositorio, esperada: s
         """Socios que entrenan hoy, con el mensaje listo para enviar."""
         return recordatorios_del_dia(repositorio, fecha or date.today())
 
+    @app.get(
+        "/recordatorios/resumen-semanal",
+        response_model=list[ResumenSemanal],
+        dependencies=[Depends(verificar_api_key)],
+    )
+    def resumen_semanal(
+        fecha: Annotated[date | None, Query(description="Último día de la semana; por defecto, hoy")] = None,
+    ) -> list[ResumenSemanal]:
+        """Resumen de los últimos 7 días de cada socio con Telegram vinculado."""
+        return resumenes_semanales(repositorio, fecha or date.today())
+
 
 def create_app(
     repo: Repositorio | None = None,
     api_key: str | None = None,
     llm_factory: Callable[[], LLMClient] | None = None,
+    bot: bool | None = None,
 ) -> FastAPI:
     """Construye la aplicación FastAPI.
 
@@ -54,6 +75,8 @@ def create_app(
         repo: Repositorio a usar (por defecto, el de `.env`).
         api_key: Clave esperada en `X-API-Key` (por defecto, `API_KEY` de `.env`).
         llm_factory: Fábrica del cliente LLM del chat web (por defecto, el de `.env`).
+        bot: Arrancar el bot de Telegram. Por defecto solo en la app real (sin `repo`
+            inyectado) y si `.env` lo activa: las pruebas nunca hacen polling a Telegram.
     """
     settings = get_settings()
     repositorio = repo or Repositorio(settings.db_path)
@@ -61,18 +84,32 @@ def create_app(
         settings.api_key.get_secret_value() if settings.api_key else ""
     )
     gestor = GestorSesiones(repositorio.ruta, llm_factory or (lambda: crear_llm(get_settings())))
+    telegram = EstadoTelegram(CodigosVinculo())
+    token = settings.telegram_bot_token.get_secret_value() if settings.telegram_bot_token else ""
+    arrancar_bot = (repo is None and settings.telegram_bot_activo) if bot is None else bot
 
     @asynccontextmanager
     async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
-        purga = asyncio.create_task(gestor.purgar_periodicamente())
+        tareas = [asyncio.create_task(gestor.purgar_periodicamente())]
+        cliente = None
+        if arrancar_bot and token:
+            cliente = TelegramAPI(token)
+            telegram.bot = BotTelegram(cliente, repositorio, telegram.codigos, CoachConSesiones(gestor))
+            tareas.append(asyncio.create_task(telegram.bot.correr(), name="bot-telegram"))
+        elif arrancar_bot:
+            LOG.warning("TELEGRAM_BOT_ACTIVO=true pero falta TELEGRAM_BOT_TOKEN: el bot no arranca.")
         try:
             yield
         finally:
-            purga.cancel()
+            for tarea in tareas:
+                tarea.cancel()
+            if cliente is not None:
+                await cliente.cerrar()
             await gestor.cerrar_todo()  # cierra los servidores MCP de los chats abiertos
 
     # Sin documentación pública: la API expone datos personales.
     app = FastAPI(title="GymCoach AI", docs_url=None, redoc_url=None, openapi_url=None, lifespan=ciclo_de_vida)
     _registrar_recordatorios(app, repositorio, esperada)
-    montar_web(app, repositorio, gestor)
+    app.state.telegram = telegram  # lo usan las pruebas para simular el bot
+    montar_web(app, repositorio, gestor, telegram)
     return app

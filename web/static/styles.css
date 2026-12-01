@@ -612,3 +612,130 @@ td.notas { overflow-wrap: anywhere; color: var(--suave); }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Segmento compacto (selector de sexo) y aviso sin conexión ---------- */
+.segmento.compacto { grid-template-columns: repeat(3, auto); }
+.segmento.compacto button { padding: .4rem .8rem; font-size: .85rem; }
+.segmento button[aria-pressed="true"] { background: var(--panel-3); color: var(--texto); box-shadow: var(--sombra-suave); }
+.sin-conexion {
+  position: sticky; top: 0; z-index: 30; text-align: center; padding: .5rem 1rem; font-size: .88rem; font-weight: 600;
+  background: color-mix(in srgb, var(--alerta) 20%, var(--panel)); color: var(--texto); border-bottom: 1px solid var(--alerta);
+}
+
+/* ---------- Anotar cargas en el entreno guiado ---------- */
+.sugerencia {
+  margin: .5rem 0 0; padding: .5rem .8rem; border-radius: var(--radio-sm); font-size: .9rem; line-height: 1.35;
+  background: var(--panel-2); border: 1px solid var(--borde-suave); color: var(--texto);
+}
+.sugerencia.sug-subir { background: color-mix(in srgb, var(--ok) 14%, transparent); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.sugerencia.sug-bajar { background: color-mix(in srgb, var(--alerta) 14%, transparent); border-color: color-mix(in srgb, var(--alerta) 40%, transparent); }
+.sugerencia.sug-empezar { background: var(--acento-suave); border-color: color-mix(in srgb, var(--acento) 30%, transparent); }
+.serie-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; margin-top: 1rem; width: 100%; }
+.contador { display: flex; flex-direction: column; gap: .3rem; font-size: .8rem; color: var(--suave); }
+.contador-cuerpo { display: flex; align-items: stretch; background: var(--bg-2); border: 1px solid var(--borde); border-radius: 12px; overflow: hidden; }
+.contador-cuerpo input {
+  flex: 1; min-width: 0; width: 100%; text-align: center; font: inherit; font-size: 1.35rem; font-weight: 700; color: var(--texto);
+  background: transparent; border: 0; padding: .55rem 0; -moz-appearance: textfield;
+}
+.contador-cuerpo input::-webkit-outer-spin-button, .contador-cuerpo input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.contador-cuerpo input:focus-visible { outline-offset: -2px; }
+.contador-boton {
+  width: 2.8rem; font: inherit; font-size: 1.4rem; font-weight: 700; color: var(--acento); background: var(--panel-2);
+  border: 0; cursor: pointer; touch-action: manipulation;
+}
+.contador-boton:hover { background: var(--panel-3); }
+.contador-boton:active { background: var(--acento-suave); }
+
+/* ---------- Fuerza y récords ---------- */
+.fuerza { margin-top: 1rem; }
+.fuerza-cabecera { margin-bottom: .6rem; }
+.fuerza-cabecera h3 { margin-bottom: .1rem; }
+.fuerza-lista { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.fuerza-fila {
+  display: grid; grid-template-columns: 1fr auto auto; gap: .4rem .9rem; align-items: center; padding: .9rem 1rem;
+  background: var(--bg-2); border: 1px solid var(--borde-suave); border-left: 3px solid var(--acento); border-radius: var(--radio-sm);
+}
+.fuerza-fila .sugerencia { grid-column: 1 / -1; margin: .2rem 0 0; }
+.fuerza-info { display: flex; flex-direction: column; min-width: 0; gap: .1rem; }
+.fuerza-nombre { text-align: left; font: inherit; font-weight: 650; color: var(--texto); background: none; border: 0; padding: 0; cursor: pointer; }
+.fuerza-nombre:hover { color: var(--acento); }
+.fuerza-meta { font-size: .78rem; color: var(--suave); }
+.fuerza-record { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.fuerza-record span { font-size: .72rem; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; }
+.fuerza-record b { font-size: 1.05rem; color: var(--acento); }
+.fuerza-record small { font-size: .72rem; color: var(--suave); }
+.minigrafico { width: 100px; height: 34px; }
+.minigrafico .linea { fill: none; stroke: var(--acento); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.minigrafico .punto { fill: var(--acento); }
+.vacio-grafico { font-size: .72rem; color: var(--tenue); text-align: center; width: 100px; }
+
+/* ---------- Nutrición ---------- */
+.nutri { display: grid; gap: 1rem; margin-top: 1rem; }
+.nutri-resumen { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; }
+.anillo-macros { width: 170px; height: 170px; }
+.anillo-macros circle { fill: none; stroke-width: 13; }
+.anillo-macros .anillo-fondo { stroke: var(--panel-3); }
+.anillo-macros .tramo { stroke-linecap: butt; }
+.anillo-macros .tramo.proteina { stroke: var(--acento); }
+.anillo-macros .tramo.carbos { stroke: #38bdf8; }
+.anillo-macros .tramo.grasa { stroke: #f59e0b; }
+.macro.proteina .relleno { fill: var(--acento); }
+.macro.carbos .relleno { fill: #38bdf8; }
+.macro.grasa .relleno { fill: #f59e0b; }
+.anillo-macros .anillo-cifra { font-size: 26px; font-weight: 800; fill: var(--texto); font-family: var(--fuente-titulo); }
+.anillo-macros .anillo-unidad { font-size: 10px; fill: var(--suave); }
+.nutri-texto { flex: 1; min-width: 240px; }
+.nutri-texto h3 { margin-bottom: .3rem; }
+.nutri-texto p { margin: 0; color: var(--suave); }
+.nutri-datos { display: flex; flex-wrap: wrap; gap: .6rem 1.6rem; margin-top: 1rem; }
+.nutri-datos div { display: flex; flex-direction: column; }
+.nutri-datos span { font-size: .75rem; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; }
+.macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.macro { background: var(--panel); border: 1px solid var(--borde-suave); border-radius: var(--radio); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .15rem; }
+.macro-rotulo { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.macro b { font-size: 1.7rem; font-family: var(--fuente-titulo); }
+.macro-detalle { font-size: .82rem; color: var(--suave); }
+.macro-barra { width: 100%; height: 6px; margin-top: .5rem; }
+.macro-barra .fondo { fill: var(--panel-3); }
+.comidas { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.comida { background: var(--bg-2); border: 1px solid var(--borde-suave); border-radius: var(--radio-sm); padding: .9rem 1rem; }
+.comida-cabecera { display: flex; flex-direction: column; margin-bottom: .4rem; }
+.comida-cabecera h4 { margin: 0; font-size: 1rem; }
+.comida-cabecera span { font-size: .8rem; color: var(--acento); font-weight: 600; }
+.comida ul { margin: 0; padding-left: 1.1rem; color: var(--suave); font-size: .88rem; display: grid; gap: .25rem; }
+.nutri-como summary { cursor: pointer; font-weight: 650; }
+.nutri-como p { color: var(--suave); margin: .6rem 0 0; }
+.nutri-notas { margin: 0; padding: 0 0 0 1.1rem; color: var(--suave); font-size: .85rem; display: grid; gap: .3rem; }
+
+/* ---------- Telegram en el perfil ---------- */
+.telegram-caja { border: 1px solid var(--borde-suave); border-radius: var(--radio-sm); padding: .8rem 1rem; }
+.telegram-caja legend { padding: 0 .4rem; font-size: .85rem; color: var(--suave); }
+.telegram-estado { display: grid; gap: .6rem; justify-items: start; }
+.telegram-estado p { margin: 0; }
+.telegram-estado code { background: var(--panel-3); padding: .1rem .45rem; border-radius: 6px; font-size: .85rem; }
+.telegram-estado .codigo-vinculo { font-size: 1.15rem; letter-spacing: .08em; padding: .4rem .8rem; user-select: all; }
+
+@media (max-width: 760px) {
+  .macros { grid-template-columns: 1fr; }
+  .nutri-resumen { justify-content: center; text-align: center; }
+  .nutri-datos { justify-content: center; }
+  .fuerza-lista { grid-template-columns: 1fr; }
+  .fuerza-fila { grid-template-columns: 1fr auto; }
+  .fuerza-fila .minigrafico, .fuerza-fila .vacio-grafico { display: none; }
+  .segmento.compacto button { padding: .4rem .55rem; font-size: .8rem; }
+  .pestanas button span { font-size: .78rem; }
+}
+
+@media (max-width: 560px) {
+  .pestanas { gap: .15rem; }
+  .pestanas button { flex-direction: column; gap: .15rem; padding: .4rem .15rem; line-height: 1.15; }
+  .pestanas button span { font-size: .72rem; }
+}
+
+/* Carga y repeticiones lado a lado: el botón «Serie hecha» debe verse sin desplazarse en el móvil. */
+.serie-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: .7rem; }
+.contador-boton { width: 2.4rem; }
+.contador-cuerpo input { font-size: 1.2rem; padding: .45rem 0; }
+.entreno-ejercicio .sugerencia { margin-top: .6rem; font-size: .85rem; padding: .4rem .7rem; }
+
+.telegram-estado a.boton { text-decoration: none; }

@@ -47,10 +47,10 @@ async def _crear(servidor: Any, /, **cambios: Any) -> int:
 pytestmark = pytest.mark.anyio
 
 
-async def test_solo_expone_las_siete_tools(servidor: Any) -> None:
+async def test_solo_expone_las_ocho_tools(servidor: Any) -> None:
     nombres = {t.name for t in await servidor.list_tools()}
     assert nombres == set(TOOLS_EXPUESTAS)
-    assert len(nombres) == 7
+    assert len(nombres) == 8
 
 
 async def test_crear_y_obtener_socio(servidor: Any) -> None:

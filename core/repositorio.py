@@ -19,6 +19,8 @@ from core.models import (
     Nivel,
     ProgresoIn,
     RegistroProgreso,
+    SerieIn,
+    SerieRegistrada,
     Socio,
     SocioIn,
 )
@@ -138,6 +140,11 @@ class Repositorio:
             )
         return cursor.rowcount == 1
 
+    def liberar_telegram(self, chat_id: str) -> None:
+        """Quita el chat de cualquier socio que lo tuviera (antes de vincularlo a otro)."""
+        with transaccion(self._ruta) as c:
+            c.execute("UPDATE socios SET telegram_chat_id = NULL WHERE telegram_chat_id = ?", (chat_id,))
+
     # ---------------------------- ejercicios ---------------------------- #
 
     def listar_ejercicios(
@@ -176,7 +183,7 @@ class Repositorio:
         with transaccion(self._ruta) as c:
             filas = c.execute(
                 "SELECT r.dia, r.series, r.repeticiones, e.id AS ejercicio_id, e.nombre, "
-                "e.grupo_muscular, e.medida FROM rutina_ejercicios r "
+                "e.grupo_muscular, e.medida, e.equipo FROM rutina_ejercicios r "
                 "JOIN ejercicios e ON e.id = r.ejercicio_id "
                 "WHERE r.socio_id = ? ORDER BY r.dia, r.orden",
                 (socio_id,),
@@ -190,10 +197,27 @@ class Repositorio:
                 medida=f["medida"],
                 series=f["series"],
                 repeticiones=f["repeticiones"],
+                equipo=f["equipo"],
             )
             por_dia.setdefault(Dia(f["dia"]), []).append(ejercicio)
         orden = sorted(por_dia, key=_indice_dia)
         return [DiaRutinaOut(dia=d, ejercicios=por_dia[d]) for d in orden]
+
+    def socios_con_telegram(self) -> list[Socio]:
+        """Socios con un chat de Telegram vinculado."""
+        with transaccion(self._ruta) as c:
+            filas = c.execute(
+                "SELECT * FROM socios WHERE telegram_chat_id IS NOT NULL ORDER BY id"
+            ).fetchall()
+        return [_a_socio(f) for f in filas]
+
+    def socio_por_telegram(self, chat_id: str) -> Socio | None:
+        """Socio vinculado a un chat de Telegram, o `None`."""
+        with transaccion(self._ruta) as c:
+            fila = c.execute(
+                "SELECT * FROM socios WHERE telegram_chat_id = ? ORDER BY id LIMIT 1", (chat_id,)
+            ).fetchone()
+        return _a_socio(fila) if fila else None
 
     def socios_que_entrenan(self, dia: Dia) -> list[Socio]:
         """Socios cuya rutina incluye el día dado."""
@@ -242,3 +266,41 @@ class Repositorio:
                 ),
             ).fetchall()
         return [_a_registro(f) for f in filas]
+
+    # ------------------------------ series ------------------------------ #
+
+    def guardar_series(self, socio_id: int, fecha: date, series: list[SerieIn]) -> None:
+        """Reemplaza las series de los ejercicios dados en esa fecha (atómico)."""
+        ejercicios = sorted({s.ejercicio_id for s in series})
+        with transaccion(self._ruta) as c:
+            c.executemany(
+                "DELETE FROM series WHERE socio_id = ? AND fecha = ? AND ejercicio_id = ?",
+                [(socio_id, fecha.isoformat(), e) for e in ejercicios],
+            )
+            c.executemany(
+                "INSERT INTO series (socio_id, fecha, ejercicio_id, serie, repeticiones, carga_kg) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                [
+                    (socio_id, fecha.isoformat(), s.ejercicio_id, s.serie, s.repeticiones, s.carga_kg)
+                    for s in series
+                ],
+            )
+
+    def listar_series(self, socio_id: int, desde: date | None = None) -> list[SerieRegistrada]:
+        """Series del socio desde una fecha, ordenadas por fecha, ejercicio y serie."""
+        with transaccion(self._ruta) as c:
+            filas = c.execute(
+                "SELECT fecha, ejercicio_id, serie, repeticiones, carga_kg FROM series "
+                "WHERE socio_id = ? AND fecha >= ? ORDER BY fecha, ejercicio_id, serie",
+                (socio_id, (desde or date.min).isoformat()),
+            ).fetchall()
+        return [
+            SerieRegistrada(
+                fecha=date.fromisoformat(f["fecha"]),
+                ejercicio_id=f["ejercicio_id"],
+                serie=f["serie"],
+                repeticiones=f["repeticiones"],
+                carga_kg=f["carga_kg"],
+            )
+            for f in filas
+        ]

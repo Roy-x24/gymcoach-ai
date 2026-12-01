@@ -1,0 +1,21 @@
+{
+  "name": "GymCoach AI",
+  "short_name": "GymCoach",
+  "description": "Tu entrenador de gimnasio con IA: rutina semanal, progreso, nutrición y recordatorios.",
+  "lang": "es",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d14",
+  "theme_color": "#090d14",
+  "categories": ["health", "fitness", "lifestyle"],
+  "icons": [
+    { "src": "/static/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Mi rutina", "url": "/app", "icons": [{ "src": "/static/icono-192.png", "sizes": "192x192" }] }
+  ]
+}

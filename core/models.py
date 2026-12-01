@@ -95,6 +95,14 @@ class GrupoMuscular(StrEnum):
     CARDIO = "cardio"
 
 
+class Sexo(StrEnum):
+    """Sexo para la fórmula de gasto energético (opcional: `no_indicar` usa un promedio)."""
+
+    HOMBRE = "hombre"
+    MUJER = "mujer"
+    NO_INDICAR = "no_indicar"
+
+
 class Medida(StrEnum):
     """Unidad en la que se mide el volumen de un ejercicio."""
 
@@ -114,6 +122,9 @@ SERIES_MAX = 8
 REPETICIONES_MAX = 100
 EJERCICIOS_POR_DIA_MAX = 10
 LIMITE_PROGRESO_MAX = 365
+CARGA_MAX = 500.0
+VOLUMEN_SERIE_MAX = 600  # repeticiones o segundos hechos en una serie
+SERIES_ENTRENO_MAX = SERIES_MAX * EJERCICIOS_POR_DIA_MAX
 
 SocioId = Annotated[int, Field(ge=1, le=2**31 - 1, description="Identificador del socio")]
 EjercicioId = Annotated[int, Field(ge=1, le=2**31 - 1, description="Identificador del ejercicio")]
@@ -228,6 +239,46 @@ class DiaRutina(_Base):
     ejercicios: Annotated[list[ItemRutina], Field(min_length=1, max_length=EJERCICIOS_POR_DIA_MAX)]
 
 
+def _validar_fecha(v: date) -> date:
+    """La fecha no puede ser futura ni anterior al año 2000."""
+    if v > date.today():
+        raise ValueError("la fecha no puede ser futura")
+    if v.year < 2000:
+        raise ValueError("la fecha es demasiado antigua")
+    return v
+
+
+class SerieIn(_Base):
+    """Una serie hecha en un entreno: repeticiones (o segundos) y carga opcional."""
+
+    ejercicio_id: EjercicioId
+    serie: Series
+    repeticiones: Annotated[int, Field(ge=1, le=VOLUMEN_SERIE_MAX)]
+    carga_kg: Annotated[float, Field(gt=0, le=CARGA_MAX)] | None = None
+
+
+class EntrenoIn(_Base):
+    """Series registradas en el entreno de una fecha (reemplazan las de ese día)."""
+
+    fecha: date
+    series: Annotated[list[SerieIn], Field(min_length=1, max_length=SERIES_ENTRENO_MAX)]
+
+    @field_validator("fecha")
+    @classmethod
+    def _fecha_valida(cls, v: date) -> date:
+        """Misma regla de fechas que el progreso."""
+        return _validar_fecha(v)
+
+    @field_validator("series")
+    @classmethod
+    def _series_unicas(cls, v: list[SerieIn]) -> list[SerieIn]:
+        """No puede haber dos registros de la misma serie del mismo ejercicio."""
+        claves = [(s.ejercicio_id, s.serie) for s in v]
+        if len(set(claves)) != len(claves):
+            raise ValueError("hay series repetidas")
+        return v
+
+
 class ProgresoIn(_Base):
     """Registro de progreso de un día."""
 
@@ -240,11 +291,7 @@ class ProgresoIn(_Base):
     @classmethod
     def _fecha_valida(cls, v: date) -> date:
         """La fecha no puede ser futura ni anterior al año 2000."""
-        if v > date.today():
-            raise ValueError("la fecha no puede ser futura")
-        if v.year < 2000:
-            raise ValueError("la fecha es demasiado antigua")
-        return v
+        return _validar_fecha(v)
 
     @field_validator("notas")
     @classmethod
@@ -269,6 +316,7 @@ class EjercicioRutina(_Base):
     medida: Medida
     series: int
     repeticiones: int
+    equipo: Equipo | None = None
 
 
 class DiaRutinaOut(_Base):
@@ -294,3 +342,13 @@ class ResumenProgreso(_Base):
     total_registros: int
     entrenamientos_completados: int
     variacion_peso_kg: float | None
+
+
+class SerieRegistrada(_Base):
+    """Serie almacenada."""
+
+    fecha: date
+    ejercicio_id: int
+    serie: int
+    repeticiones: int
+    carga_kg: float | None = None

@@ -52,6 +52,11 @@ async function abrirFicha(ejercicio) {
   if (demo) partes.push(demo);
   if (ficha?.que_es) partes.push(el('div', { class: 'ficha-que-es' }, el('h3', {}, 'Qué es'), el('p', {}, ficha.que_es)));
   if (ejercicio.series) partes.push(el('p', { class: 'ficha-volumen' }, 'En tu rutina: ', el('b', {}, volumen(ejercicio))));
+  const progresion = await progresionDe(ejercicio.nombre);
+  if (progresion?.sesiones.length) {
+    partes.push(el('p', { class: 'ficha-volumen' }, '🏆 Tu récord: ', el('b', {}, textoRecord(progresion)),
+      el('span', { class: 'suave' }, ` · ${progresion.sugerencia.texto}`)));
+  }
   if (!ficha) {
     partes.push(el('p', { class: 'suave' }, 'Aún no hay ficha para este ejercicio.'));
   } else {
@@ -80,6 +85,7 @@ const entreno = {
   dia: null, pasos: [], indice: 0, completadas: 0, fase: 'trabajo',
   inicio: 0, restante: 0, descanso: DESCANSO_INICIAL, cuentaSerie: false, peso: null,
   reloj: null, cuenta: null,
+  registro: [], cargas: {}, ultimas: {},
 };
 
 const dosCifras = (n) => String(n).padStart(2, '0');
@@ -115,8 +121,12 @@ async function iniciarEntreno(dia) {
   Object.assign(entreno, {
     dia, indice: 0, completadas: 0, fase: 'trabajo', inicio: Date.now(), descanso: DESCANSO_INICIAL, cuentaSerie: false,
     pasos: dia.ejercicios.flatMap((ej) => Array.from({ length: ej.series }, (_, i) => ({ ej, serie: i + 1 }))),
+    registro: [], ultimas: {}, cargas: {},
   });
   entreno.peso = estado.socio.peso_kg;
+  try { // sugerencias de carga (sobrecarga progresiva) de cada ejercicio de hoy
+    for (const p of await cargarCargas(true)) entreno.cargas[p.ejercicio_id] = p;
+  } catch { /* sin sugerencias: se anota igual */ }
   try { // último peso registrado para proponerlo al final
     const { registros } = await api('/progreso?limite=1');
     if (registros[0]) entreno.peso = registros[0].peso_kg;
@@ -152,6 +162,64 @@ function pintarEntreno() {
   return pintarTrabajo();
 }
 
+const PASO_CARGA = { mancuernas: 1, kettlebell: 2 };
+
+/** Campo numérico con botones − / + (cómodo con una mano en el gimnasio). */
+function campoContador(id, rotulo, valor, { paso, min, max }) {
+  const campo = el('input', { id, type: 'number', inputmode: 'decimal', min: String(min), max: String(max), step: '0.5', value: String(valor) });
+  const mover = (signo) => {
+    const actual = Number(campo.value) || 0;
+    campo.value = String(Math.min(max, Math.max(min, Math.round((actual + signo * paso) * 100) / 100)));
+  };
+  const boton = (texto, signo, etiquetaAria) => {
+    const b = el('button', { type: 'button', class: 'contador-boton', 'aria-label': etiquetaAria }, texto);
+    b.addEventListener('click', () => mover(signo));
+    return b;
+  };
+  return el('label', { class: 'contador' }, el('span', {}, rotulo),
+    el('div', { class: 'contador-cuerpo' }, boton('−', -1, `Menos ${rotulo}`), campo, boton('+', 1, `Más ${rotulo}`)));
+}
+
+/** Sugerencia de carga y campos para anotar la serie (no aplica a ejercicios por tiempo). */
+function bloqueSerie(ej, progresion) {
+  const sugerencia = progresion?.sugerencia;
+  const aviso = sugerencia
+    ? el('p', { class: `sugerencia sug-${sugerencia.accion}` },
+      el('span', { 'aria-hidden': 'true' }, ICONO_SUGERENCIA[sugerencia.accion]), ` ${sugerencia.texto}`) : null;
+  if (ej.medida === 'segundos') return aviso ? [aviso] : [];
+  const campos = [];
+  if (llevaCarga(ej.equipo)) {
+    const ultima = progresion?.sesiones.at(-1)?.carga_max;
+    const inicial = entreno.ultimas[ej.ejercicio_id] ?? sugerencia?.carga_kg ?? ultima ?? '';
+    campos.push(campoContador('serie-carga', ej.equipo === 'mancuernas' ? 'Kg por mancuerna' : 'Carga (kg)', inicial,
+      { paso: PASO_CARGA[ej.equipo] ?? 2.5, min: 0, max: 500 }));
+  }
+  campos.push(campoContador('serie-reps', 'Repeticiones', ej.repeticiones, { paso: 1, min: 1, max: 600 }));
+  return [aviso, el('div', { class: 'serie-campos' }, campos)];
+}
+
+/** Guarda la serie que se acaba de terminar con lo que escribió el socio. */
+function anotarSerie() {
+  const paso = pasoActual();
+  if (!paso) return;
+  const { ej, serie } = paso;
+  let repeticiones = ej.repeticiones;
+  let carga = null;
+  if (ej.medida !== 'segundos') {
+    const reps = Number($('#serie-reps')?.value);
+    if (Number.isInteger(reps) && reps >= 1 && reps <= 600) repeticiones = reps;
+    const valor = $('#serie-carga')?.value;
+    if (valor !== undefined && valor !== '' && Number(valor) > 0 && Number(valor) <= 500) {
+      carga = Number(valor);
+      entreno.ultimas[ej.ejercicio_id] = carga; // la siguiente serie propone la misma carga
+    }
+  }
+  const registro = { ejercicio_id: ej.ejercicio_id, serie, repeticiones };
+  if (carga) registro.carga_kg = carga;
+  entreno.registro = entreno.registro.filter((r) => !(r.ejercicio_id === ej.ejercicio_id && r.serie === serie));
+  entreno.registro.push(registro);
+}
+
 function pintarTrabajo() {
   const { ej, serie } = pasoActual();
   const porTiempo = ej.medida === 'segundos';
@@ -171,7 +239,7 @@ function pintarTrabajo() {
       el('p', { class: 'entreno-serie' }, `Serie ${serie} de ${ej.series}`),
       el('div', { class: 'entreno-puntos', 'aria-hidden': 'true' },
         Array.from({ length: ej.series }, (_, i) => el('i', { class: i < serie - 1 ? 'hecho' : (i === serie - 1 ? 'actual' : '') }))),
-      objetivo),
+      objetivo, ...bloqueSerie(ej, entreno.cargas[ej.ejercicio_id])),
     el('div', { class: 'entreno-acciones' }, acciones),
     el('p', { class: 'entreno-siguiente' }, textoSiguiente()));
 }
@@ -191,6 +259,7 @@ function iniciarSeriePorTiempo(segundos) {
 
 function serieHecha() {
   clearInterval(entreno.cuenta);
+  anotarSerie();
   entreno.cuentaSerie = false;
   entreno.completadas += 1;
   entreno.indice += 1;
@@ -296,10 +365,19 @@ async function guardarEntreno(boton) {
   };
   const notas = $('#fin-notas').value.trim();
   if (notas) cuerpo.notas = notas;
-  const guardado = await conBoton(boton, () => api('/progreso', { metodo: 'POST', cuerpo }));
+  const guardado = await conBoton(boton, async () => {
+    let series = null;
+    if (entreno.registro.length) {
+      series = await api('/series', { metodo: 'POST', cuerpo: { fecha: cuerpo.fecha, series: entreno.registro } });
+    }
+    await api('/progreso', { metodo: 'POST', cuerpo });
+    return series ?? { records_nuevos: [] };
+  });
   if (!guardado) return;
+  invalidarCargas();
   $('#dialogo-entreno').close();
-  avisar('¡Entreno guardado en tu progreso!');
+  const records = guardado.records_nuevos.map((r) => r.texto);
+  avisar(records.length ? `🏆 ¡Nuevo récord! ${records.join(' · ')}` : '¡Entreno guardado en tu progreso!');
   mostrarHoy();
   if (!$('#panel-progreso').hidden) cargarProgreso();
 }
