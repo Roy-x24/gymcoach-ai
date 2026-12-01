@@ -62,25 +62,36 @@ def entorno(repo: Repositorio) -> Iterator[Entorno]:
 # ------------------------------------------------------------------ página y estáticos
 
 
-def test_la_pagina_se_sirve_con_cabeceras_de_seguridad(entorno: Entorno) -> None:
-    r = entorno.cliente.get("/")
-    assert r.status_code == 200 and "GymCoach AI" in r.text
+@pytest.mark.parametrize("ruta,marca", [("/", 'id="l-titulo"'), ("/app", 'id="vista-app"')])
+def test_landing_y_app_se_sirven_con_cabeceras_de_seguridad(entorno: Entorno, ruta: str, marca: str) -> None:
+    r = entorno.cliente.get(ruta)
+    assert r.status_code == 200 and "GymCoach AI" in r.text and marca in r.text
     csp = r.headers["content-security-policy"]
     assert "script-src 'self'" in csp and "'unsafe-inline'" not in csp and "frame-ancestors 'none'" in csp
     assert r.headers["x-content-type-options"] == "nosniff"
-    for ruta in ("/static/app.js", "/static/styles.css", "/static/favicon.svg"):
-        assert entorno.cliente.get(ruta).status_code == 200
 
 
-def test_el_html_no_tiene_scripts_ni_estilos_en_linea() -> None:
-    html = (RAIZ_WEB / "index.html").read_text(encoding="utf-8")
+def test_los_estaticos_existen(entorno: Entorno) -> None:
+    for archivo in ("app.js", "styles.css", "favicon.svg", "landing.css", "landing.js"):
+        assert entorno.cliente.get(f"/static/{archivo}").status_code == 200, archivo
+
+
+def test_la_landing_lleva_a_la_app() -> None:
+    html = (RAIZ_WEB / "landing.html").read_text(encoding="utf-8")
+    assert 'href="/app"' in html and 'href="/app#registro"' in html
+
+
+@pytest.mark.parametrize("pagina", ["index.html", "landing.html"])
+def test_el_html_no_tiene_scripts_ni_estilos_en_linea(pagina: str) -> None:
+    html = (RAIZ_WEB / pagina).read_text(encoding="utf-8")
     assert not re.search(r"<script(?![^>]*\bsrc=)", html)
     assert not re.search(r"\sstyle\s*=|\son[a-z]+\s*=", html, re.IGNORECASE)
     assert "<style" not in html
 
 
-def test_el_frontend_no_usa_apis_peligrosas() -> None:
-    codigo = (RAIZ_WEB / "app.js").read_text(encoding="utf-8")
+@pytest.mark.parametrize("script", ["app.js", "landing.js"])
+def test_el_frontend_no_usa_apis_peligrosas(script: str) -> None:
+    codigo = (RAIZ_WEB / script).read_text(encoding="utf-8")
     for prohibido in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
         assert prohibido not in codigo, prohibido
     assert "setAttribute('style'" not in codigo

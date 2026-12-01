@@ -4,7 +4,7 @@ Agente de IA en Python para un gimnasio. Conversa con un socio **por consola o d
 
 - **Incluye:** perfil del socio, rutina semanal, registro de progreso, recordatorios.
 - **No incluye:** consejos médicos o de lesiones, dietas, cobro de membresías, despliegue ni acceso público a internet.
-- **Interfaz web (v1.1):** chat, rutina semanal y progreso en el navegador (`http://127.0.0.1:8000`).
+- **Interfaz web (v1.1):** landing en `http://127.0.0.1:8000` y la app (chat, rutina semanal y progreso) en `http://127.0.0.1:8000/app`.
 - Desarrollado con **Spec-Driven Development**: ver [`specs/`](specs/) (constitución → spec → plan → tareas).
 
 ## Arquitectura
@@ -26,9 +26,9 @@ n8n ──HTTP + X-API-Key──> api (GET /recordatorios/hoy) ─────�
 | `agent/` | Cliente MCP, guardrails, delimitadores, skills, abstracción de LLM (`agent/llm/`) y CLI |
 | `skills/` | `generar-rutina/`, `registrar-progreso/`, `reglas-de-seguridad/` (cada una con `SKILL.md`) |
 | `api/` | FastAPI: `GET /recordatorios/hoy` (n8n) y montaje de la web |
-| `web/` | Interfaz web: rutas `/api/*`, sesiones, límites, cabeceras de seguridad y `static/` (HTML/CSS/JS sin frameworks) |
+| `web/` | Interfaz web: landing (`/`), app (`/app`), rutas `/api/*`, sesiones, límites, cabeceras de seguridad y `static/` (HTML/CSS/JS sin frameworks) |
 | `n8n/` | `recordatorios.json` (workflow importable) |
-| `tests/` | Suite pytest (243 pruebas, sin red ni LLM real) |
+| `tests/` | Suite pytest (248 pruebas, sin red ni LLM real) |
 | `docs/` | [`proceso-ia.md`](docs/proceso-ia.md), [`seguridad.md`](docs/seguridad.md), [`antipatrones.md`](docs/antipatrones.md) |
 
 ## Requisitos
@@ -106,7 +106,7 @@ Los modelos pequeños eligen peor las herramientas; el agente lo compensa con un
 uvicorn api.main:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
-Abre **http://127.0.0.1:8000** en el navegador.
+Abre **http://127.0.0.1:8000** en el navegador: verás la landing de presentación. Sus botones llevan a la app en **http://127.0.0.1:8000/app** (*Crear mi cuenta* abre directamente el registro; si ya tienes sesión, dicen *Ir a mi panel*).
 
 - **Entrar / Registrarme:** con tu ID de socio, o creando la cuenta con el formulario (se te muestra tu ID).
 - **Chat:** conversa con el mismo agente de la consola (con sugerencias rápidas).

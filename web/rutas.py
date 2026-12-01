@@ -260,5 +260,9 @@ def montar_web(app: FastAPI, repo: Repositorio, gestor: GestorSesiones) -> None:
     app.mount("/static", StaticFiles(directory=DIRECTORIO_ESTATICO), name="static")
 
     @app.get("/", include_in_schema=False)
-    def inicio() -> FileResponse:
+    def landing() -> FileResponse:
+        return FileResponse(DIRECTORIO_ESTATICO / "landing.html")
+
+    @app.get("/app", include_in_schema=False)
+    def aplicacion() -> FileResponse:
         return FileResponse(DIRECTORIO_ESTATICO / "index.html")

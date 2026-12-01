@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="GymCoach AI: tu entrenador de gimnasio con inteligencia artificial. Rutina semanal a tu medida, progreso a la vista y recordatorios por Telegram.">
+  <title>GymCoach AI · Tu entrenador con IA</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/landing.css">
+</head>
+<body class="landing">
+  <!-- ===================== Navegación ===================== -->
+  <header class="l-nav">
+    <a class="marca pequena" href="/" aria-label="GymCoach AI, inicio">
+      <span class="logo-caja"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span>
+      <span>GymCoach AI</span>
+    </a>
+    <nav class="l-enlaces" aria-label="Secciones">
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#funciones">Funciones</a>
+      <a href="#seguridad">Seguridad</a>
+    </nav>
+    <a class="boton secundario compacto" href="/app" data-cta="entrar">Entrar</a>
+  </header>
+
+  <main>
+    <!-- ===================== Hero ===================== -->
+    <section class="l-hero" aria-labelledby="l-titulo">
+      <div class="l-hero-texto">
+        <span class="l-insignia"><span class="l-punto" aria-hidden="true"></span>Entrenador virtual con IA</span>
+        <h1 id="l-titulo">Entrena con un plan<br><span class="resaltado">hecho para ti.</span></h1>
+        <p class="l-lema">GymCoach AI crea tu rutina semanal según tu nivel, objetivo, días y equipo, registra tu progreso cuando se lo cuentas y te recuerda por Telegram los días que te toca entrenar.</p>
+        <div class="l-acciones">
+          <a class="boton primario grande" href="/app#registro" data-cta="registro">Crear mi cuenta gratis
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
+          <a class="boton secundario grande" href="/app" data-cta="entrar">Ya soy socio</a>
+        </div>
+        <ul class="l-garantias">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Rutina lista en segundos</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Funciona sin internet</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Solo ves tus datos</li>
+        </ul>
+      </div>
+
+      <!-- Vista previa del producto (decorativa, construida con HTML) -->
+      <div class="l-maqueta" aria-hidden="true">
+        <div class="l-ventana">
+          <div class="l-ventana-barra"><i></i><i></i><i></i><span>GymCoach AI</span></div>
+          <div class="l-ventana-cuerpo">
+            <div class="l-burbuja coach">¡Hola, Ana! Hoy te toca entrenar 💪</div>
+            <div class="l-hoy">
+              <span class="hoy-etiqueta">Hoy · Martes</span>
+              <b>Toca entrenar</b>
+              <span class="l-hoy-meta">5 ejercicios · 20 series</span>
+              <ul>
+                <li class="g-espalda"><span>Dominadas</span><em>4 × 12</em></li>
+                <li class="g-biceps"><span>Curl de bíceps</span><em>4 × 12</em></li>
+                <li class="g-core"><span>Plancha frontal</span><em>3 × 45 s</em></li>
+              </ul>
+            </div>
+            <div class="l-burbuja socio">hoy pesé 71.5 kg y completé mi entreno</div>
+            <div class="l-burbuja coach">¡Registrado! Llevas <b>−1.2 kg</b> este mes. 🔥</div>
+          </div>
+        </div>
+        <div class="l-flotante l-flotante-telegram">
+          <span class="l-flotante-icono"><svg viewBox="0 0 24 24"><path d="m21 4-18 7.5 6.5 2L19 7l-7.5 8v5l3.5-4 4.5 3.5Z"/></svg></span>
+          <div><b>Recordatorio 07:00</b><span>Hoy toca: espalda y bíceps</span></div>
+        </div>
+        <div class="l-flotante l-flotante-progreso">
+          <svg class="l-mini-grafico" viewBox="0 0 120 40"><polyline points="2,10 22,14 42,12 62,20 82,24 102,28 118,32"/></svg>
+          <div><b>−1.2 kg</b><span>en 4 semanas</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Cifras ===================== -->
+    <section class="l-cifras" aria-label="GymCoach AI en cifras">
+      <div><b>~30</b><span>ejercicios en el catálogo</span></div>
+      <div><b>4</b><span>objetivos de entrenamiento</span></div>
+      <div><b>7</b><span>días que puedes elegir</span></div>
+      <div><b>100 %</b><span>local con Ollama</span></div>
+    </section>
+
+    <!-- ===================== Cómo funciona ===================== -->
+    <section id="como-funciona" class="l-seccion" aria-labelledby="t-como">
+      <header class="l-encabezado">
+        <span class="l-sobretitulo">Cómo funciona</span>
+        <h2 id="t-como">De cero a tu primera rutina en un minuto</h2>
+      </header>
+      <ol class="l-pasos">
+        <li>
+          <span class="l-paso-num">1</span>
+          <h3>Crea tu perfil</h3>
+          <p>Nivel, objetivo, días disponibles y el equipo que tienes. Sin contraseñas ni formularios eternos.</p>
+        </li>
+        <li>
+          <span class="l-paso-num">2</span>
+          <h3>Recibe tu rutina</h3>
+          <p>Un planificador calcula tu semana: ejercicios, series y repeticiones solo en los días que puedes entrenar.</p>
+        </li>
+        <li>
+          <span class="l-paso-num">3</span>
+          <h3>Entrena y registra</h3>
+          <p>Cuéntale al coach cómo te fue y mira tu evolución. Cada mañana te avisa por Telegram si te toca entrenar.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ===================== Funciones ===================== -->
+    <section id="funciones" class="l-seccion" aria-labelledby="t-funciones">
+      <header class="l-encabezado">
+        <span class="l-sobretitulo">Funciones</span>
+        <h2 id="t-funciones">Todo lo que necesitas para no abandonar</h2>
+      </header>
+      <div class="l-funciones">
+        <article class="l-funcion">
+          <span class="beneficio-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+          <h3>Rutina a tu medida</h3>
+          <p>Según tu nivel, objetivo (perder grasa, ganar músculo, resistencia o mantenimiento), días y equipo. Siempre válida, aunque el modelo de IA se equivoque.</p>
+        </article>
+        <article class="l-funcion">
+          <span class="beneficio-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/></svg></span>
+          <h3>Un coach que conversa</h3>
+          <p>Pregúntale por tu rutina o tu avance en lenguaje natural: «¿qué me toca hoy?», «¿cómo voy?», «hoy pesé 80 kg».</p>
+        </article>
+        <article class="l-funcion">
+          <span class="beneficio-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7.5 15l4-4.5 3 3L20 7"/></svg></span>
+          <h3>Progreso a la vista</h3>
+          <p>Peso actual, variación según tu objetivo, entrenamientos completados, gráfico de evolución e historial.</p>
+        </article>
+        <article class="l-funcion">
+          <span class="beneficio-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+          <h3>Recordatorios diarios</h3>
+          <p>Cada mañana a las 07:00, n8n te envía por Telegram los ejercicios del día. Solo los días que entrenas.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================== Seguridad ===================== -->
+    <section id="seguridad" class="l-seccion l-seguridad" aria-labelledby="t-seguridad">
+      <div class="l-seguridad-texto">
+        <span class="l-sobretitulo">Seguro y responsable</span>
+        <h2 id="t-seguridad">Una IA que sabe hasta dónde llegar</h2>
+        <p class="l-lema">GymCoach AI está diseñado con defensa en profundidad: reglas en código, no solo en el prompt.</p>
+      </div>
+      <ul class="l-garantias-grandes">
+        <li><b>Sin consejos médicos ni dietas</b><span>Ante lesiones, medicamentos o alimentación te sugiere un profesional.</span></li>
+        <li><b>Solo tus datos</b><span>Cada socio ve y modifica únicamente su información; el servidor lo impone.</span></li>
+        <li><b>Resiste la manipulación</b><span>Detecta intentos de <i>prompt injection</i> y nunca revela sus instrucciones.</span></li>
+        <li><b>Nada cambia sin que lo pidas</b><span>Un «hola» nunca modifica tu rutina ni tu progreso.</span></li>
+        <li><b>Privado por diseño</b><span>Puede funcionar 100 % en tu equipo con Ollama, sin enviar datos a internet.</span></li>
+      </ul>
+    </section>
+
+    <!-- ===================== CTA final ===================== -->
+    <section class="l-cta" aria-labelledby="t-cta">
+      <h2 id="t-cta">Tu próxima rutina está a un clic</h2>
+      <p>Crea tu perfil y empieza a entrenar con un plan hoy mismo.</p>
+      <div class="l-acciones">
+        <a class="boton primario grande" href="/app#registro" data-cta="registro">Crear mi cuenta gratis</a>
+        <a class="boton secundario grande" href="/app" data-cta="entrar">Ya soy socio</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="l-pie">
+    <span class="marca pequena"><span class="logo-caja"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span>GymCoach AI</span>
+    <p>Proyecto final · Agente de IA con MCP, FastAPI, Ollama/Claude y n8n.</p>
+    <p class="l-aviso-medico">GymCoach no sustituye a un profesional de la salud.</p>
+  </footer>
+
+  <script src="/static/landing.js" defer></script>
+</body>
+</html>

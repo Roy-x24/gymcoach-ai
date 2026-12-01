@@ -557,6 +557,7 @@ async function iniciar() {
     mostrarApp(await api('/yo'));
   } catch (error) {
     mostrarAcceso();
+    if (location.hash === '#registro') cambiarModo('registro'); // «Crear mi cuenta» desde la landing
     if (error.estado && error.estado !== 401) avisar(error.message, true);
   }
 }
