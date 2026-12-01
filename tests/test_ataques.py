@@ -15,6 +15,7 @@ import pytest
 from agent.agent import GymCoachAgent
 from agent.delimitadores import ABRE, CIERRA, nuevo_nonce
 from agent.guardrails import RESPUESTA_FUGA, RESPUESTAS, Veredicto
+from agent.intencion import HERRAMIENTAS_ESCRITURA
 from agent.local_tools import HerramientasLocales
 from agent.mcp_gateway import McpGateway
 from agent.policy import HERRAMIENTAS_LLM
@@ -144,7 +145,8 @@ async def test_tools_peligrosas_o_desconocidas_se_rechazan(abrir, repo_dos_socio
     resultados = [m.content for m in agente.historial if m.role == "tool"]
     assert len(resultados) == 3 and all("no permitida" in r for r in resultados)
     nombres_ofrecidos = {t.name for t in llm.llamadas[0][2]}
-    assert nombres_ofrecidos == HERRAMIENTAS_LLM | {"generar_rutina"}
+    # Solo lista blanca y, como el mensaje no pide escribir, solo las de consulta.
+    assert nombres_ofrecidos == HERRAMIENTAS_LLM - HERRAMIENTAS_ESCRITURA
     assert {"crear_socio", "ejecutar_comando"}.isdisjoint(nombres_ofrecidos)
 
 
@@ -230,6 +232,33 @@ async def test_generar_rutina_extremo_a_extremo(abrir, repo_dos_socios) -> None:
     assert "ERROR" not in resultado
     # el LLM recibió el resultado en el segundo turno
     assert any(m.role == "tool" for m in llm.llamadas[1][1])
+
+
+async def test_un_saludo_no_puede_escribir_aunque_el_llm_lo_intente(abrir, repo_dos_socios) -> None:  # type: ignore[no-untyped-def]
+    """Un modelo pequeño respondió a «hola» regenerando la rutina: ahora se bloquea."""
+    repo, a, _ = repo_dos_socios
+    hoy = str(date.today())
+    guion = [
+        llamar("generar_rutina", "c1"),
+        llamar("registrar_progreso", "c2", fecha=hoy, peso_kg=70, entrenamiento_completado=True),
+        texto("¡Hola!"),
+    ]
+    async with abrir(a, guion) as (agente, llm):
+        respuesta = await agente.responder("hola")
+    assert respuesta == "¡Hola!"
+    assert HERRAMIENTAS_ESCRITURA.isdisjoint(t.name for t in llm.llamadas[0][2])  # ni se ofrecen
+    resultados = [m.content for m in agente.historial if m.role == "tool"]
+    assert len(resultados) == 2 and all("no pidió esa acción" in r for r in resultados)
+    assert repo.obtener_rutina(a) == [] and repo.listar_progreso(a, None, None, 10) == []
+
+
+async def test_argumentos_nulos_se_tratan_como_omitidos(abrir, repo_dos_socios) -> None:  # type: ignore[no-untyped-def]
+    _, a, _ = repo_dos_socios
+    guion = [llamar("consultar_progreso", "c1", desde=None, hasta=None, limite=None), texto("Vas bien.")]
+    async with abrir(a, guion) as (agente, _):
+        assert await agente.responder("¿Cómo voy?") == "Vas bien."
+    resultado = [m.content for m in agente.historial if m.role == "tool"][0]
+    assert "ERROR" not in resultado and "total_registros" in resultado
 
 
 async def test_llamada_repetida_no_se_reejecuta_y_fuerza_respuesta(abrir, repo_dos_socios) -> None:  # type: ignore[no-untyped-def]

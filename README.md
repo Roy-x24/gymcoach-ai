@@ -28,7 +28,7 @@ n8n ──HTTP + X-API-Key──> api (GET /recordatorios/hoy) ─────�
 | `api/` | FastAPI: `GET /recordatorios/hoy` (n8n) y montaje de la web |
 | `web/` | Interfaz web: rutas `/api/*`, sesiones, límites, cabeceras de seguridad y `static/` (HTML/CSS/JS sin frameworks) |
 | `n8n/` | `recordatorios.json` (workflow importable) |
-| `tests/` | Suite pytest (217 pruebas, sin red ni LLM real) |
+| `tests/` | Suite pytest (243 pruebas, sin red ni LLM real) |
 | `docs/` | [`proceso-ia.md`](docs/proceso-ia.md), [`seguridad.md`](docs/seguridad.md), [`antipatrones.md`](docs/antipatrones.md) |
 
 ## Requisitos
@@ -88,6 +88,15 @@ ANTHROPIC_API_KEY=<tu clave>
 ```
 
 Modo local: `ollama serve` y `ollama pull llama3.1:8b` (el modelo debe soportar *tool calling*).
+
+Elige el modelo según la memoria de tu GPU (si no cabe entero, Ollama usa la CPU y el chat se vuelve muy lento):
+
+| GPU | Modelo recomendado | `OLLAMA_MODEL` |
+|---|---|---|
+| 6 GB o más | Llama 3.1 8B (mejor redacción) | `llama3.1:8b` |
+| 4 GB (p. ej. RTX 3050 Laptop) | Llama 3.2 3B (~5 s por respuesta corta) | `llama3.2:3b` |
+
+Los modelos pequeños eligen peor las herramientas; el agente lo compensa con un **filtro por intención** (`agent/intencion.py`): las herramientas que escriben (`generar_rutina`, `guardar_rutina`, `registrar_progreso`) solo se ofrecen si el mensaje lo pide, así un «hola» nunca modifica datos.
 
 ## Ejecución
 

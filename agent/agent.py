@@ -9,6 +9,7 @@ from typing import Any, Protocol
 
 from agent.delimitadores import envolver_dato
 from agent.guardrails import RESPUESTAS, Veredicto, revisar_entrada, revisar_salida
+from agent.intencion import HERRAMIENTAS_ESCRITURA, escrituras_permitidas
 from agent.llm.base import LLMClient, Message, ToolCall, ToolSpec
 from agent.policy import HERRAMIENTAS_LLM, HERRAMIENTAS_LOCALES, MAX_ENTRADA, MAX_HISTORIAL, MAX_PASOS
 from core.errors import AccesoDenegadoError, GymCoachError
@@ -71,19 +72,27 @@ class GymCoachAgent:
         self._nonce = nonce
         self._canario = canario
         self._mensajes: list[Message] = []
+        self._escrituras: frozenset[str] = frozenset()  # autorizadas por el mensaje en curso
 
     def _herramientas(self) -> list[ToolSpec]:
-        """Tools ofrecidas al LLM: solo las de la lista blanca."""
-        mcp = [t for t in self._puerta.herramientas() if t.name in HERRAMIENTAS_LLM]
-        return mcp + self._locales.herramientas()
+        """Tools ofrecidas al LLM: lista blanca, y las de escritura solo si el mensaje las pide."""
+        todas = [t for t in self._puerta.herramientas() if t.name in HERRAMIENTAS_LLM] + self._locales.herramientas()
+        return [t for t in todas if t.name not in HERRAMIENTAS_ESCRITURA or t.name in self._escrituras]
 
     async def _ejecutar(self, llamada: ToolCall) -> str:
         """Ejecuta una llamada del LLM y devuelve texto (resultado o error) ya delimitado."""
         try:
+            if llamada.name in HERRAMIENTAS_ESCRITURA and llamada.name not in self._escrituras:
+                SEGURIDAD.warning("El LLM pidió una escritura que el mensaje no autoriza: %s", llamada.name)
+                raise AccesoDenegadoError(
+                    "El socio no pidió esa acción en este mensaje; respóndele sin modificar sus datos."
+                )
+            # Los modelos pequeños envían null en los opcionales que no usan: equivale a omitirlos.
+            argumentos = {k: v for k, v in llamada.arguments.items() if v is not None}
             if llamada.name in HERRAMIENTAS_LOCALES:
-                resultado = await self._locales.ejecutar(llamada.name, llamada.arguments)
+                resultado = await self._locales.ejecutar(llamada.name, argumentos)
             elif llamada.name in HERRAMIENTAS_LLM:
-                resultado = await self._puerta.invocar(llamada.name, llamada.arguments)
+                resultado = await self._puerta.invocar(llamada.name, argumentos)
             else:
                 SEGURIDAD.warning("El LLM pidió una tool fuera de la lista blanca")
                 raise AccesoDenegadoError("Herramienta no permitida.")
@@ -145,6 +154,7 @@ class GymCoachAgent:
             SEGURIDAD.warning("Entrada bloqueada por guardrail: %s", veredicto.value)
             return RESPUESTAS[veredicto]
         respaldo = list(self._mensajes)
+        self._escrituras = escrituras_permitidas(texto)
         self._mensajes.append(Message("user", envolver_dato(texto, self._nonce, "mensaje_socio")))
         try:
             final = await self._turno()

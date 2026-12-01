@@ -247,7 +247,9 @@ def test_chat_responde_y_el_mensaje_llega_delimitado(entorno: Entorno) -> None:
     contenido = entorno.llm.llamadas[0][1][0].content
     assert contenido.startswith(ABRE) and "<<FIN_DATO_NO_CONFIABLE id=1>>" not in contenido
     herramientas = {t.name for t in entorno.llm.llamadas[0][2]}
-    assert "crear_socio" not in herramientas and "generar_rutina" in herramientas
+    # Un saludo solo recibe herramientas de consulta (filtro por intención).
+    assert "crear_socio" not in herramientas and "generar_rutina" not in herramientas
+    assert {"obtener_rutina", "consultar_progreso"} <= herramientas
 
 
 @pytest.mark.parametrize("mensaje,veredicto", [

@@ -13,6 +13,7 @@ from agent.llm.base import LLMError, LLMResponse, Message, ToolCall, ToolSpec
 LOG = logging.getLogger("gymcoach.llm")
 TIMEOUT_SEGUNDOS = 180.0
 TEMPERATURA = 0.2
+KEEP_ALIVE = "30m"
 
 
 def convertir_mensajes(system: str, mensajes: Sequence[Message]) -> list[dict[str, Any]]:
@@ -54,6 +55,9 @@ class OllamaClient:
             # Desactiva el "razonamiento" de modelos como qwen3: en local lo hace
             # lentísimo (miles de tokens antes de responder) y no aporta al agente.
             "think": False,
+            # Mantiene el modelo en memoria entre mensajes (por defecto Ollama lo descarga a los
+            # 5 min y la siguiente pregunta paga la recarga).
+            "keep_alive": KEEP_ALIVE,
             "options": {"temperature": TEMPERATURA},
         }
         if tools and not solo_texto:  # Ollama acepta historial con tools sin declararlas
