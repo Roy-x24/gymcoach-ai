@@ -34,7 +34,6 @@ from core.models import (
     Nivel,
     Objetivo,
     ProgresoIn,
-    Sexo,
     Socio,
     SocioId,
     SocioIn,
@@ -43,6 +42,7 @@ from core.planner import construir_rutina
 from core.repositorio import Repositorio
 from mcp_server.services import GymService
 from telegram_bot.vinculos import VIGENCIA_SEGUNDOS, CodigosVinculo
+from web.acceso import ConfigGoogle, montar_acceso
 from web.admin import montar_admin
 from web.limitador import LimitadorVentana
 from web.rutas_extra import montar_extra
@@ -57,7 +57,6 @@ CODIGO_422 = 422  # contenido no procesable (la constante de starlette cambió d
 MENSAJE_ACCESO = "Demasiados intentos. Espera un minuto e inténtalo de nuevo."
 MENSAJE_CHAT = "Estás escribiendo muy rápido. Espera unos segundos."
 MENSAJE_SIN_SESION = "Sesión no iniciada o expirada."
-MENSAJE_ID = "No encontré ese ID de socio."
 MENSAJE_SIN_BOT = (
     "El bot de Telegram no está activo. Pon TELEGRAM_BOT_ACTIVO=true y TELEGRAM_BOT_TOKEN en .env "
     "y reinicia el servidor."
@@ -70,14 +69,6 @@ ESTADOS: tuple[tuple[type[Exception], int], ...] = (
     (ConfiguracionError, status.HTTP_503_SERVICE_UNAVAILABLE),
     (LLMError, status.HTTP_503_SERVICE_UNAVAILABLE),
 )
-
-
-class EntrarIn(BaseModel):
-    """Cuerpo de `POST /api/entrar`."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    socio_id: SocioId
 
 
 class ChatIn(BaseModel):
@@ -182,23 +173,8 @@ def _poner_cookie(response: Response, request: Request, token: str) -> None:
 
 def _rutas_sesion(router: APIRouter, ctx: Contexto) -> None:
     """Registro, entrada, salida y perfil."""
-    limitar, actual = _limitar_acceso(ctx), _dependencia_sesion(ctx)
+    actual = _dependencia_sesion(ctx)
     anti_csrf = [Depends(exigir_csrf)]
-
-    @router.post("/registro", dependencies=[*anti_csrf, Depends(limitar)], status_code=201)
-    async def registro(datos: SocioIn, request: Request, response: Response) -> dict[str, Any]:
-        # El chat de Telegram solo se vincula con un código del bot, nunca desde un formulario.
-        perfil = GymService(ctx.repo).crear_socio(datos.model_copy(update={"telegram_chat_id": None}))
-        _poner_cookie(response, request, await ctx.gestor.crear(perfil["id"]))
-        return perfil
-
-    @router.post("/entrar", dependencies=[*anti_csrf, Depends(limitar)])
-    async def entrar(datos: EntrarIn, request: Request, response: Response) -> dict[str, Any]:
-        socio = ctx.repo.obtener_socio(datos.socio_id)
-        if socio is None:
-            raise NoEncontradoError(MENSAJE_ID)
-        _poner_cookie(response, request, await ctx.gestor.crear(socio.id))
-        return socio.model_dump(mode="json")
 
     @router.post("/salir", dependencies=anti_csrf)
     async def salir(request: Request, response: Response) -> dict[str, bool]:
@@ -286,8 +262,8 @@ def _rutas_cargas_y_nutricion(router: APIRouter, ctx: Contexto) -> None:
         return ctx.servicio(sesion).consultar_cargas(sesion.socio_id)
 
     @router.get("/nutricion")
-    def nutricion(sesion: Sesion, sexo: Sexo = Sexo.NO_INDICAR) -> dict[str, Any]:
-        return ctx.servicio(sesion).estimar_nutricion(sesion.socio_id, sexo)
+    def nutricion(sesion: Sesion) -> dict[str, Any]:
+        return ctx.servicio(sesion).estimar_nutricion(sesion.socio_id)
 
 
 def _rutas_telegram(router: APIRouter, ctx: Contexto) -> None:
@@ -337,7 +313,7 @@ def _rutas_chat(router: APIRouter, ctx: Contexto) -> None:
 
 def montar_web(
     app: FastAPI, repo: Repositorio, gestor: GestorSesiones, telegram: EstadoTelegram | None = None,
-    admin_clave: str = "",
+    admin_clave: str = "", google: ConfigGoogle | None = None,
 ) -> None:
     """Añade a `app` la interfaz web: página, archivos estáticos, `/api/*` y cabeceras."""
     ctx = Contexto(
@@ -348,6 +324,7 @@ def montar_web(
     )
     router = APIRouter(prefix="/api")
     _rutas_sesion(router, ctx)
+    montar_acceso(router, ctx, google or ConfigGoogle(), _poner_cookie, _limitar_acceso(ctx))
     _ruta_opciones(router)
     _rutas_datos(router, ctx)
     _rutas_cargas_y_nutricion(router, ctx)

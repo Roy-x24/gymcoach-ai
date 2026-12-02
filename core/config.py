@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     telegram_bot_activo: bool = False
     # Clave del panel de entrenador (/admin). Sin ella el panel queda deshabilitado.
     admin_password: SecretStr | None = None
+    # «Continuar con Google»: credenciales OAuth de Google Cloud (tipo aplicación web).
+    google_client_id: str = ""
+    google_client_secret: SecretStr | None = None
 
     @property
     def db_path(self) -> Path:

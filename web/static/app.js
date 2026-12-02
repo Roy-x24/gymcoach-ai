@@ -121,6 +121,7 @@ function cambiarModo(modo) {
 function datosRegistro() {
   const datos = {
     nombre: $('#reg-nombre').value.trim(),
+    sexo: $('#reg-sexo').value,
     edad: Number($('#reg-edad').value),
     peso_kg: Number($('#reg-peso').value),
     altura_cm: Number($('#reg-altura').value),
@@ -135,7 +136,7 @@ function datosRegistro() {
 async function iniciarSesion(ruta, cuerpo) {
   const socio = await api(ruta, { metodo: 'POST', cuerpo });
   mostrarApp(socio);
-  if (ruta === '/registro') avisar(`¡Bienvenido/a! Tu ID de socio es ${socio.id}. Guárdalo para volver a entrar.`);
+  if (ruta !== '/entrar') avisar('¡Cuenta creada! Bienvenido/a a GymCoach AI.');
 }
 
 // ------------------------------------------------------------------------ vistas
@@ -548,6 +549,7 @@ function marcarChips(contenedor, valores) {
 function abrirPerfil() {
   const s = estado.socio;
   $('#perfil-nombre').value = s.nombre;
+  $('#perfil-sexo').value = s.sexo;
   $('#perfil-edad').value = s.edad;
   $('#perfil-peso').value = s.peso_kg;
   $('#perfil-altura').value = s.altura_cm;
@@ -562,6 +564,7 @@ function abrirPerfil() {
 function datosPerfil() {
   const datos = {
     nombre: $('#perfil-nombre').value.trim(),
+    sexo: $('#perfil-sexo').value,
     edad: Number($('#perfil-edad').value),
     peso_kg: Number($('#perfil-peso').value),
     altura_cm: Number($('#perfil-altura').value),
@@ -598,11 +601,16 @@ function conectarEventos() {
   for (const boton of $$('.pestanas button')) boton.addEventListener('click', () => cambiarPanel(boton.dataset.panel));
   $('#form-entrar').addEventListener('submit', (e) => {
     e.preventDefault();
-    conBoton($('#form-entrar button'), () => iniciarSesion('/entrar', { socio_id: Number($('#entrar-id').value) }));
+    conBoton($('#form-entrar button'), async () => {
+      await iniciarSesion('/entrar', { correo: $('#entrar-correo').value.trim(), clave: $('#entrar-clave').value });
+      $('#entrar-clave').value = '';
+    });
   });
   $('#form-registro').addEventListener('submit', (e) => {
     e.preventDefault();
-    conBoton($('#form-registro button[type=submit]'), () => iniciarSesion('/registro', datosRegistro()));
+    conBoton($('#form-registro button[type=submit]'), () => (estado.google
+      ? iniciarSesion('/google/completar', datosRegistro())
+      : iniciarSesion('/registro', { ...datosRegistro(), correo: $('#reg-correo').value.trim(), clave: $('#reg-clave').value })));
   });
   $('#boton-salir').addEventListener('click', async () => {
     try { await api('/salir', { metodo: 'POST' }); } finally { mostrarAcceso(); }
@@ -617,6 +625,31 @@ function conectarEventos() {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviarMensaje(e.target.value); }
   });
   for (const chip of $$('.chip-sugerencia')) chip.addEventListener('click', () => enviarMensaje(chip.dataset.texto));
+}
+
+const AVISOS_GOOGLE = {
+  '#google-error': 'No se pudo entrar con Google. Inténtalo de nuevo.',
+  '#google-correo-usado': 'Ya tienes una cuenta con ese correo: entra con tu contraseña.',
+};
+
+/** Estado del botón de Google y, si Google acaba de identificar a alguien nuevo, completar perfil. */
+async function prepararGoogle() {
+  let datos;
+  try { datos = await api('/google/estado'); } catch { return; }
+  $('#google-nota').hidden = datos.activo;
+  if (!datos.activo) {
+    $('#boton-google').removeAttribute('href');
+    $('#boton-google').setAttribute('aria-disabled', 'true');
+  }
+  if (AVISOS_GOOGLE[location.hash]) avisar(AVISOS_GOOGLE[location.hash], true);
+  if (!datos.pendiente) return;
+  estado.google = datos.pendiente;
+  cambiarModo('registro');
+  $('.segmento').hidden = true;
+  $('#reg-credenciales').hidden = true;
+  $$('.solo-google').forEach((n) => { n.hidden = true; });
+  $('#reg-nombre').value = datos.pendiente.nombre;
+  $('#reg-intro').textContent = `Entraste como ${datos.pendiente.correo}. Completa tu perfil para terminar.`;
 }
 
 async function iniciar() {
@@ -634,6 +667,7 @@ async function iniciar() {
     mostrarApp(await api('/yo'));
   } catch (error) {
     mostrarAcceso();
+    await prepararGoogle();
     if (location.hash === '#registro') cambiarModo('registro'); // «Crear mi cuenta» desde la landing
     if (error.estado && error.estado !== 401) avisar(error.message, true);
   }

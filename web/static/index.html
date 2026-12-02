@@ -49,12 +49,12 @@
       <form id="form-entrar" class="formulario" novalidate>
         <div class="encabezado-form">
           <h2>Bienvenido de nuevo</h2>
-          <p class="suave">Entra con tu ID de socio para continuar.</p>
+          <p class="suave">Entra con tu cuenta para continuar.</p>
         </div>
-        <label class="campo">
-          <span>Tu ID de socio</span>
-          <input id="entrar-id" name="socio_id" type="number" inputmode="numeric" min="1" step="1" required autocomplete="off" placeholder="Ej. 1">
-        </label>
+        <label class="campo"><span>Correo</span>
+          <input id="entrar-correo" name="correo" type="email" required autocomplete="email" maxlength="254" placeholder="tucorreo@ejemplo.com"></label>
+        <label class="campo"><span>Contraseña</span>
+          <input id="entrar-clave" name="clave" type="password" required autocomplete="current-password" maxlength="128"></label>
         <button class="boton primario ancho grande" type="submit">Entrar</button>
         <p class="ayuda">¿Aún no eres socio? Elige <strong>Registrarme</strong>.</p>
       </form>
@@ -62,7 +62,11 @@
       <form id="form-registro" class="formulario" novalidate hidden>
         <div class="encabezado-form">
           <h2>Crea tu perfil</h2>
-          <p class="suave">Con estos datos calculamos tu rutina.</p>
+          <p id="reg-intro" class="suave">Con estos datos calculamos tu rutina.</p>
+        </div>
+        <div id="reg-credenciales" class="fila dos">
+          <label class="campo"><span>Correo</span><input id="reg-correo" type="email" required autocomplete="email" maxlength="254"></label>
+          <label class="campo"><span>Contraseña <em>(mín. 8)</em></span><input id="reg-clave" type="password" required autocomplete="new-password" minlength="8" maxlength="128"></label>
         </div>
         <label class="campo"><span>Nombre</span>
           <input id="reg-nombre" name="nombre" type="text" maxlength="80" required autocomplete="name"></label>
@@ -74,6 +78,12 @@
           <label class="campo"><span>Altura (cm)</span>
             <input id="reg-altura" name="altura_cm" type="number" min="120" max="230" step="1" required></label>
         </div>
+        <label class="campo"><span>Sexo <em>(para calcular tus calorías)</em></span>
+          <select id="reg-sexo" name="sexo" required>
+            <option value="" disabled selected>Selecciona…</option>
+            <option value="hombre">Hombre</option><option value="mujer">Mujer</option>
+            <option value="no_indicar">Prefiero no decirlo</option>
+          </select></label>
         <div class="fila dos">
           <label class="campo"><span>Nivel</span><select id="reg-nivel" name="nivel" required></select></label>
           <label class="campo"><span>Objetivo</span><select id="reg-objetivo" name="objetivo" required></select></label>
@@ -83,6 +93,12 @@
         <p class="ayuda">Podrás vincular Telegram después, desde tu perfil.</p>
         <button class="boton primario ancho grande" type="submit">Crear mi cuenta</button>
       </form>
+
+      <div class="separador solo-google"><span>o</span></div>
+      <a id="boton-google" class="boton secundario ancho grande boton-google solo-google" href="/api/google/entrar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="g1" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.500h3.200c1.9-1.7 3-4.300 3-7.400Z"/><path class="g2" d="M12 22c2.700 0 5-.9 6.600-2.400l-3.200-2.500c-.9.6-2 1-3.400 1-2.600 0-4.800-1.800-5.600-4.1H3.100v2.600A10 10 0 0 0 12 22Z"/><path class="g3" d="M6.4 14a6 6 0 0 1 0-3.900V7.500H3.1a10 10 0 0 0 0 9L6.4 14Z"/><path class="g4" d="M12 6c1.500 0 2.800.5 3.800 1.500l2.900-2.900A10 10 0 0 0 3.100 7.500L6.4 10C7.200 7.700 9.4 6 12 6Z"/></svg>
+        <span>Continuar con Google</span></a>
+      <p id="google-nota" class="ayuda solo-google" hidden>El acceso con Google todavía no está configurado en este servidor.</p>
     </section>
   </main>
 
@@ -259,11 +275,6 @@
             <h2 class="titulo-panel">Tu nutrición</h2>
             <p class="suave">Estimación orientativa según tu perfil y tu objetivo.</p>
           </div>
-          <div id="nutri-sexo" class="segmento compacto" role="group" aria-label="Sexo para el cálculo">
-            <button type="button" data-sexo="hombre" aria-pressed="false">Hombre</button>
-            <button type="button" data-sexo="mujer" aria-pressed="false">Mujer</button>
-            <button type="button" data-sexo="no_indicar" aria-pressed="true">Prefiero no decir</button>
-          </div>
         </div>
         <section id="diario" class="tarjeta diario" aria-labelledby="titulo-diario">
           <div class="diario-cabecera">
@@ -380,6 +391,12 @@
           <label class="campo"><span>Peso (kg)</span><input id="perfil-peso" name="peso_kg" type="number" min="30" max="300" step="0.1" required></label>
           <label class="campo"><span>Altura (cm)</span><input id="perfil-altura" name="altura_cm" type="number" min="120" max="230" step="1" required></label>
         </div>
+        <label class="campo"><span>Sexo <em>(para calcular tus calorías)</em></span>
+          <select id="perfil-sexo" name="sexo" required>
+            <option value="" disabled selected>Selecciona…</option>
+            <option value="hombre">Hombre</option><option value="mujer">Mujer</option>
+            <option value="no_indicar">Prefiero no decirlo</option>
+          </select></label>
         <div class="fila dos">
           <label class="campo"><span>Nivel</span><select id="perfil-nivel" name="nivel" required></select></label>
           <label class="campo"><span>Objetivo</span><select id="perfil-objetivo" name="objetivo" required></select></label>

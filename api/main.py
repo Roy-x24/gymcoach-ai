@@ -28,6 +28,7 @@ from core.resumen import ResumenSemanal, resumenes_semanales
 from telegram_bot.api import TelegramAPI
 from telegram_bot.bot import BotTelegram, CoachConSesiones
 from telegram_bot.vinculos import CodigosVinculo
+from web.acceso import ConfigGoogle
 from web.rutas import EstadoTelegram, montar_web
 from web.sesiones import GestorSesiones
 
@@ -69,6 +70,7 @@ def create_app(
     llm_factory: Callable[[], LLMClient] | None = None,
     bot: bool | None = None,
     admin_clave: str | None = None,
+    google: ConfigGoogle | None = None,
 ) -> FastAPI:
     """Construye la aplicación FastAPI.
 
@@ -114,5 +116,8 @@ def create_app(
     app.state.telegram = telegram  # lo usan las pruebas para simular el bot
     if admin_clave is None:
         admin_clave = settings.admin_password.get_secret_value() if settings.admin_password else ""
-    montar_web(app, repositorio, gestor, telegram, admin_clave)
+    if google is None:
+        secreto = settings.google_client_secret.get_secret_value() if settings.google_client_secret else ""
+        google = ConfigGoogle(settings.google_client_id, secreto)
+    montar_web(app, repositorio, gestor, telegram, admin_clave, google)
     return app

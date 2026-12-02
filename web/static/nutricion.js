@@ -3,19 +3,8 @@
  * comidas (la calcula el servidor con Mifflin-St Jeor). No es un plan de dieta.
  * Usa utilidades globales de app.js. */
 
-const CLAVE_SEXO = 'gymcoach.sexo';
-const SEXOS = ['hombre', 'mujer', 'no_indicar'];
 const miles = (n) => new Intl.NumberFormat('es').format(n);
 const decimal = (n) => String(n).replace('.', ',');
-
-function sexoGuardado() {
-  try { const valor = localStorage.getItem(CLAVE_SEXO); return SEXOS.includes(valor) ? valor : 'no_indicar'; }
-  catch { return 'no_indicar'; }
-}
-
-function marcarSexo(sexo) {
-  for (const boton of $$('#nutri-sexo button')) boton.setAttribute('aria-pressed', String(boton.dataset.sexo === sexo));
-}
 
 const MACROS = [
   { clave: 'proteina', rotulo: 'Proteína', clase: 'proteina' },
@@ -98,21 +87,10 @@ function pintarNutricion(datos) {
 }
 
 async function cargarNutricion() {
-  const sexo = sexoGuardado();
-  marcarSexo(sexo);
   try {
-    const datos = await api(`/nutricion?sexo=${sexo}`);
+    const datos = await api('/nutricion');
     pintarNutricion(datos);
     diario.objetivo = datos; // el diario compara lo consumido con este objetivo
     cargarDiario();
   } catch (error) { manejarError(error); }
 }
-
-document.addEventListener('DOMContentLoaded', () => {
-  for (const boton of $$('#nutri-sexo button')) {
-    boton.addEventListener('click', () => {
-      try { localStorage.setItem(CLAVE_SEXO, boton.dataset.sexo); } catch { /* sin almacenamiento: no se recuerda */ }
-      cargarNutricion();
-    });
-  }
-});

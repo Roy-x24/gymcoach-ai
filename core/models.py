@@ -197,6 +197,7 @@ class SocioIn(_Base):
     dias_disponibles: Annotated[list[Dia], Field(min_length=1, max_length=7)]
     equipo: list[Equipo] = Field(default_factory=lambda: [Equipo.PESO_CORPORAL])
     telegram_chat_id: ChatIdTelegram | None = None
+    sexo: Sexo = Sexo.NO_INDICAR
 
     @field_validator("nombre")
     @classmethod

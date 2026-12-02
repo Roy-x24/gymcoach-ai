@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
@@ -31,6 +32,16 @@ from core.models import (
 )
 
 
+@dataclass(frozen=True)
+class Cuenta:
+    """Credenciales de acceso de un socio."""
+
+    socio_id: int
+    correo: str
+    clave_hash: str | None
+    google_sub: str | None
+
+
 def _a_socio(fila: sqlite3.Row) -> Socio:
     """Convierte una fila de `socios` en un modelo `Socio`."""
     return Socio(
@@ -44,6 +55,7 @@ def _a_socio(fila: sqlite3.Row) -> Socio:
         dias_disponibles=json.loads(fila["dias_disponibles"]),
         equipo=json.loads(fila["equipo"]),
         telegram_chat_id=fila["telegram_chat_id"],
+        sexo=fila["sexo"],
     )
 
 
@@ -94,7 +106,7 @@ class Repositorio:
         with transaccion(self._ruta) as c:
             cursor = c.execute(
                 "INSERT INTO socios (nombre, edad, peso_kg, altura_cm, nivel, objetivo, "
-                "dias_disponibles, equipo, telegram_chat_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "dias_disponibles, equipo, telegram_chat_id, sexo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     datos.nombre,
                     datos.edad,
@@ -105,6 +117,7 @@ class Repositorio:
                     json.dumps([d.value for d in datos.dias_disponibles]),
                     json.dumps([e.value for e in datos.equipo]),
                     datos.telegram_chat_id,
+                    datos.sexo.value,
                 ),
             )
             nuevo_id = cursor.lastrowid
@@ -121,7 +134,7 @@ class Repositorio:
         with transaccion(self._ruta) as c:
             cursor = c.execute(
                 "UPDATE socios SET nombre = ?, edad = ?, peso_kg = ?, altura_cm = ?, nivel = ?, "
-                "objetivo = ?, dias_disponibles = ?, equipo = ?, telegram_chat_id = ? WHERE id = ?",
+                "objetivo = ?, dias_disponibles = ?, equipo = ?, telegram_chat_id = ?, sexo = ? WHERE id = ?",
                 (
                     datos.nombre,
                     datos.edad,
@@ -132,6 +145,7 @@ class Repositorio:
                     json.dumps([d.value for d in datos.dias_disponibles]),
                     json.dumps([e.value for e in datos.equipo]),
                     datos.telegram_chat_id,
+                    datos.sexo.value,
                     socio_id,
                 ),
             )
@@ -447,3 +461,42 @@ class Repositorio:
         with transaccion(self._ruta) as c:
             fila = c.execute("SELECT MAX(inicio) AS i FROM descargas WHERE socio_id = ?", (socio_id,)).fetchone()
         return date.fromisoformat(fila["i"]) if fila and fila["i"] else None
+
+    # ------------------------------- cuentas ------------------------------- #
+
+    def _cuenta(self, columna: str, valor: str) -> Cuenta | None:
+        with transaccion(self._ruta) as c:  # `columna` es siempre una constante
+            fila = c.execute(f"SELECT * FROM cuentas WHERE {columna} = ?", (valor,)).fetchone()
+        return Cuenta(**dict(fila)) if fila else None
+
+    def cuenta_por_correo(self, correo: str) -> Cuenta | None:
+        """Cuenta con ese correo (sin distinguir mayúsculas)."""
+        return self._cuenta("correo", correo.lower())
+
+    def cuenta_por_google(self, sub: str) -> Cuenta | None:
+        """Cuenta enlazada a esa identidad de Google."""
+        return self._cuenta("google_sub", sub)
+
+    def crear_cuenta(
+        self, socio_id: int, correo: str, *, clave_hash: str | None = None, google_sub: str | None = None
+    ) -> None:
+        """Crea las credenciales de un socio."""
+        with transaccion(self._ruta) as c:
+            c.execute(
+                "INSERT INTO cuentas (socio_id, correo, clave_hash, google_sub) VALUES (?, ?, ?, ?)",
+                (socio_id, correo.lower(), clave_hash, google_sub),
+            )
+
+    def guardar_cuenta(self, socio_id: int, correo: str, clave_hash: str | None) -> None:
+        """Crea o actualiza correo y contraseña (script de administración)."""
+        with transaccion(self._ruta) as c:
+            c.execute(
+                "INSERT INTO cuentas (socio_id, correo, clave_hash) VALUES (?, ?, ?) "
+                "ON CONFLICT (socio_id) DO UPDATE SET correo = excluded.correo, clave_hash = excluded.clave_hash",
+                (socio_id, correo.lower(), clave_hash),
+            )
+
+    def enlazar_google(self, socio_id: int, sub: str) -> None:
+        """Asocia la identidad de Google a la cuenta."""
+        with transaccion(self._ruta) as c:
+            c.execute("UPDATE cuentas SET google_sub = ? WHERE socio_id = ?", (sub, socio_id))

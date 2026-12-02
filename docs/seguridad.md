@@ -89,3 +89,15 @@ El chat web reutiliza **sin cambios** las defensas del agente (A1–A6, A8): gua
 | C4 | **Ver o borrar fotos, medidas o comidas de otro socio** | Todas las consultas filtran por el `socio_id` de la sesión (nunca del cliente); una foto ajena devuelve 404. Las fotos se sirven con `Cache-Control: no-store` y no entran en la caché del service worker. | `core/repositorio.py`, `web/rutas_extra.py`, `web/static/sw.js` | `test_las_fotos_de_un_socio_no_las_ve_ni_borra_otro`, `test_el_diario_es_privado…` |
 | C5 | **Cambiar la rutina a un ejercicio no permitido** | `cambiar_ejercicio` solo acepta una de las alternativas calculadas en el servidor (mismo grupo, equipo y nivel del socio) y vuelve a validar la rutina completa. | `core/alternativas.py`, `mcp_server/extras.py` | `test_no_se_puede_cambiar_por_un_ejercicio_que_no_es_alternativa` |
 | C6 | **Datos de diario/medidas inválidos o con caracteres de control** | Validación pydantic (rangos, longitudes, fechas no futuras, campos desconocidos prohibidos); las descripciones se limpian de caracteres de control. | `core/models.py` | `test_comidas_invalidas_se_rechazan`, `test_las_medidas_se_validan` |
+
+## Cuentas (v1.4)
+
+La web ya no admite entrar solo con el ID de socio.
+
+| # | Amenaza | Mitigación | Prueba |
+|---|---|---|---|
+| D1 | Suplantar a un socio adivinando su ID | Correo + contraseña (scrypt con sal) o Google; mismo mensaje y coste si falla el correo o la clave; límite de intentos por IP. | `test_acceso.py` |
+| D2 | CSRF o robo del código en el flujo de Google | `state` ligado a cookie y de un solo uso, `nonce`, PKCE; se validan emisor, audiencia, caducidad y `email_verified`. | `test_state_falso…`, `test_id_token_invalido` |
+| D3 | Apropiarse de la cuenta registrando antes el correo ajeno | Google no se enlaza solo a una cuenta que ya tiene contraseña. | `test_google_no_se_apropia…` |
+
+Limitaciones: el registro con contraseña no verifica que el correo sea de quien lo escribe y no hay recuperación por email.

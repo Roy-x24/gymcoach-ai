@@ -18,7 +18,7 @@ from core.errors import ReglaDeNegocioError
 from core.catalogo import CATALOGO_SEMILLA
 from core.models import ProgresoIn, SocioIn
 from core.repositorio import Repositorio
-from tests.conftest import datos_socio
+from tests.conftest import acceso, datos_socio
 from tests.fakes import LLMFalso, llamar, texto
 from web.limitador import LimitadorVentana
 from web.seguridad import CABECERA_CSRF, VALOR_CSRF
@@ -40,7 +40,7 @@ class Entorno:
         self.repo, self.cliente, self.llm, self.a, self.b = repo, cliente, llm, a, b
 
     def entrar(self, socio_id: int) -> None:
-        r = self.cliente.post("/api/entrar", json={"socio_id": socio_id}, headers=CSRF)
+        r = self.cliente.post("/api/entrar", json=acceso(self.repo, socio_id), headers=CSRF)
         assert r.status_code == 200, r.text
 
     def post(self, ruta: str, **kwargs):  # type: ignore[no-untyped-def]
@@ -141,7 +141,7 @@ def test_los_recordatorios_siguen_protegidos(entorno: Entorno) -> None:
 
 
 def test_registro_crea_cookie_httponly_samesite_strict(entorno: Entorno) -> None:
-    datos = datos_socio(nombre="Carla Ruiz")
+    datos = datos_socio(nombre="Carla Ruiz") | {"correo": "carla@ejemplo.com", "clave": "una-clave-larga"}
     r = entorno.post("/api/registro", json=datos)
     assert r.status_code == 201 and r.json()["nombre"] == "Carla Ruiz"
     cookie = r.headers["set-cookie"].lower()
@@ -149,9 +149,9 @@ def test_registro_crea_cookie_httponly_samesite_strict(entorno: Entorno) -> None
     assert entorno.cliente.get("/api/yo").json()["id"] == r.json()["id"]
 
 
-def test_entrar_con_id_inexistente_es_404_generico(entorno: Entorno) -> None:
-    r = entorno.post("/api/entrar", json={"socio_id": 9999})
-    assert r.status_code == 404 and "9999" not in r.text
+def test_entrar_con_correo_desconocido_es_401_generico(entorno: Entorno) -> None:
+    r = entorno.post("/api/entrar", json={"correo": "nadie9999@ejemplo.com", "clave": "x"})
+    assert r.status_code == 401 and "9999" not in r.text
 
 
 @pytest.mark.parametrize(
@@ -184,8 +184,8 @@ def test_salir_invalida_la_sesion_en_el_servidor(entorno: Entorno) -> None:
 
 
 def test_limite_de_intentos_de_acceso(entorno: Entorno) -> None:
-    codigos = [entorno.post("/api/entrar", json={"socio_id": 5000 + i}).status_code for i in range(11)]
-    assert codigos[:10] == [404] * 10 and codigos[10] == 429
+    codigos = [entorno.post("/api/entrar", json={"correo": f"x{i}@ejemplo.com", "clave": "mala"}).status_code for i in range(11)]
+    assert codigos[:10] == [401] * 10 and codigos[10] == 429
 
 
 # ------------------------------------------------------------------ aislamiento entre socios
@@ -373,7 +373,7 @@ def test_error_de_configuracion_del_llm_es_503_y_el_resto_sigue_funcionando(repo
 
     repo.crear_socio(SocioIn(**datos_socio()))
     with TestClient(create_app(repo, "k", llm_factory=sin_clave)) as cliente:
-        cliente.post("/api/entrar", json={"socio_id": 1}, headers=CSRF)
+        cliente.post("/api/entrar", json=acceso(repo, 1), headers=CSRF)
         r = cliente.post("/api/chat", json={"mensaje": "quiero mi rutina"}, headers=CSRF)
         assert r.status_code == 503 and "ANTHROPIC_API_KEY" in r.json()["detail"]
         assert cliente.post("/api/rutina/generar", headers=CSRF).status_code == 200
@@ -498,12 +498,12 @@ def test_cargas_y_series_exigen_sesion_y_csrf(entorno: Entorno) -> None:
 
 def test_nutricion_por_la_web(entorno: Entorno) -> None:
     entorno.entrar(entorno.a)
-    r = entorno.cliente.get("/api/nutricion?sexo=mujer")
+    entorno.cliente.put("/api/perfil", json=datos_socio(sexo="mujer"), headers=CSRF)
+    r = entorno.cliente.get("/api/nutricion")
     datos = r.json()
     assert r.status_code == 200 and datos["sexo"] == "mujer" and datos["calorias_objetivo"] >= 1200
     assert any("nutricionista" in n for n in datos["notas"]) and len(datos["comidas"]) == 4
-    assert entorno.cliente.get("/api/nutricion").json()["sexo"] == "no_indicar"
-    assert entorno.cliente.get("/api/nutricion?sexo=otro").status_code == 422
+    assert entorno.cliente.put("/api/perfil", json=datos_socio(sexo="otro"), headers=CSRF).status_code == 422
 
 
 def test_el_chat_remite_las_preguntas_de_dieta_a_la_pestana_nutricion(entorno: Entorno) -> None:
@@ -549,7 +549,7 @@ def test_el_service_worker_no_intercepta_escrituras_ni_el_chat() -> None:
 
 
 def test_el_registro_ignora_el_chat_de_telegram_enviado_por_el_cliente(entorno: Entorno) -> None:
-    r = entorno.cliente.post("/api/registro", json=datos_socio(telegram_chat_id="123456"), headers=CSRF)
+    r = entorno.cliente.post("/api/registro", json=datos_socio(telegram_chat_id="123456") | {"correo": "t@ejemplo.com", "clave": "una-clave-larga"}, headers=CSRF)
     assert r.status_code == 201 and r.json()["telegram_chat_id"] is None
 
 

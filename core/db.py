@@ -20,7 +20,14 @@ CREATE TABLE IF NOT EXISTS socios (
     objetivo TEXT NOT NULL,
     dias_disponibles TEXT NOT NULL,
     equipo TEXT NOT NULL,
-    telegram_chat_id TEXT
+    telegram_chat_id TEXT,
+    sexo TEXT NOT NULL DEFAULT 'no_indicar'
+);
+CREATE TABLE IF NOT EXISTS cuentas (
+    socio_id INTEGER PRIMARY KEY REFERENCES socios(id) ON DELETE CASCADE,
+    correo TEXT NOT NULL UNIQUE,
+    clave_hash TEXT,
+    google_sub TEXT UNIQUE
 );
 CREATE TABLE IF NOT EXISTS ejercicios (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -120,6 +127,9 @@ def init_db(ruta: Path | str) -> None:
         Path(ruta).parent.mkdir(parents=True, exist_ok=True)
     with transaccion(ruta) as conexion:
         conexion.executescript(ESQUEMA)
+        # Bases creadas antes de guardar el sexo en el perfil.
+        if "sexo" not in {f["name"] for f in conexion.execute("PRAGMA table_info(socios)")}:
+            conexion.execute("ALTER TABLE socios ADD COLUMN sexo TEXT NOT NULL DEFAULT 'no_indicar'")
         conexion.executemany(
             "INSERT OR IGNORE INTO ejercicios (nombre, grupo_muscular, equipo, nivel, medida) "
             "VALUES (?, ?, ?, ?, ?)",
