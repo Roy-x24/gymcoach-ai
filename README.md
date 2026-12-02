@@ -7,6 +7,12 @@ Agente de IA en Python para un gimnasio. Conversa con un socio **por consola o d
 - **Interfaz web (v1.1):** landing en `http://127.0.0.1:8000` y la app (chat, rutina semanal y progreso) en `http://127.0.0.1:8000/app`.
 - Desarrollado con **Spec-Driven Development**: ver [`specs/`](specs/) (constitución → spec → plan → tareas).
 
+## Documentos del proyecto
+[Outcome](specs/outcome.md) · [Arquitectura final](specs/architecture.md) · [Reglas de negocio](specs/business-rules.md) · [API](specs/api.md) · [Criterios de aceptación](specs/acceptance-criteria.md) · [Modelo de datos](specs/data-model.md) · [AI log](specs/ai-log.md) · [Seguridad](docs/seguridad.md) · [Historial](CHANGELOG.md)
+
+## Multiagentes
+El chat usa un **orquestador** que reparte entre **entrenador**, **analista** y **técnico** (con RAG sobre las fichas), y un **revisor**. Cada respuesta muestra qué agentes intervinieron. Detalle en [specs/architecture.md](specs/architecture.md).
+
 ## Arquitectura
 
 ```
