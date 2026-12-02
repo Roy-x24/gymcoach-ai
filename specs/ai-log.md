@@ -25,3 +25,11 @@ Hasta el 2026-12-02 se trabajó directamente en `main`, sin issues ni PRs. No se
 ## Limitaciones conocidas
 - El modelo local de 3B a veces resume mal o llama mal a una herramienta.
 - El login con Google se probó con respuestas simuladas; falta confirmarlo con una cuenta real.
+
+## Flujo de agentes en el desarrollo (lab 16)
+`python -m tools.flujo_agentes proponer|revisar`: **Planificador** e **Implementador** (y luego **Revisor**) con `qwen2.5-coder:3b`,
+requisito leído por MCP (`tools/mcp_requisitos.py`), trazas en `evidencias/`. Se usó para el resource y el prompt MCP. La propuesta tenía
+errores y se corrigió (ver `evidencias/02b_decisiones.md`). CI en `.github/workflows/ci.yml`.
+
+## Fusión de los PRs
+El 2026-12-02 el director pidió a Claude Code fusionar los PRs #2, #5, #7 y #9. No hubo revisión humana línea por línea antes de la fusión.

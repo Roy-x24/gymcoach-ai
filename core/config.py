@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-haiku-5-5"
     ollama_host: str = "http://localhost:11434"
     ollama_model: str = "llama3.2:3b"
+    ollama_embed_model: str = "nomic-embed-text"
+    rag_embeddings: bool = False
     gymcoach_db_path: Path = Path("data/gymcoach.db")
     api_key: SecretStr | None = None
     telegram_bot_token: SecretStr | None = None

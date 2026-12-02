@@ -56,3 +56,8 @@ def acceso(repo: Repositorio, socio_id: int) -> dict[str, str]:
     if repo.cuenta_por_correo(correo) is None:
         repo.crear_cuenta(socio_id, correo, clave_hash=cifrar(CLAVE_PRUEBA))
     return {"correo": correo, "clave": CLAVE_PRUEBA}
+
+
+import os
+
+os.environ["RAG_EMBEDDINGS"] = "false"  # las pruebas no llaman a Ollama

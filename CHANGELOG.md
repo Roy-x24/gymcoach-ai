@@ -20,3 +20,6 @@
 
 ## 1.0 – 2026-12-01
 - Agente de consola, servidor MCP, skills, recordatorios con n8n y Telegram.
+
+## 1.6 – 2026-12-02
+- Resource y prompt MCP, RAG con embeddings, CI en GitHub Actions, frase con IA en el resumen de n8n, trazabilidad y flujo de agentes de desarrollo.

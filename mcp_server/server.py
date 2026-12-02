@@ -18,6 +18,7 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import StringConstraints, ValidationError
 
 from core.errors import GymCoachError, ReglaDeNegocioError
+from core.validacion import MAX_DIAS_ENTRENO, MAX_SERIES
 from core.models import (
     AlturaCm,
     ChatIdTelegram,
@@ -193,6 +194,27 @@ def _registrar_progreso(mcp: FastMCP, servicio: GymService) -> None:
         return servicio.consultar_cargas(socio_id, ejercicio)
 
 
+def texto_reglas() -> str:
+    """Reglas para armar rutinas, tomadas de la validación real."""
+    lineas = [f"- {n.value}: máximo {MAX_DIAS_ENTRENO[n]} días y {MAX_SERIES[n]} series por ejercicio" for n in MAX_DIAS_ENTRENO]
+    return "Reglas para armar rutinas:\n" + "\n".join(lineas) + "\nSolo días disponibles y equipo del socio."
+
+
+def _registrar_recursos_y_prompts(mcp: FastMCP) -> None:
+    """Un recurso de solo lectura y un prompt reutilizable (sin datos de socios)."""
+
+    @mcp.resource("gymcoach://reglas", description="Reglas para armar rutinas.", mime_type="text/plain")
+    def reglas() -> str:
+        return texto_reglas()
+
+    @mcp.prompt(description="Pide un plan semanal usando las tools del servidor.")
+    def plan_semanal(objetivo: Objetivo) -> str:
+        return (
+            f"Prepara un plan semanal para el objetivo «{objetivo.value}». Consulta el perfil con obtener_socio y el "
+            "catálogo con listar_ejercicios, respeta gymcoach://reglas y guarda solo si el socio lo pide."
+        )
+
+
 def create_server(db_path: Path | str, scope_socio_id: int | None = None) -> FastMCP:
     """Construye el servidor MCP.
 
@@ -211,4 +233,5 @@ def create_server(db_path: Path | str, scope_socio_id: int | None = None) -> Fas
     _registrar_socios(mcp, servicio)
     _registrar_rutinas(mcp, servicio)
     _registrar_progreso(mcp, servicio)
+    _registrar_recursos_y_prompts(mcp)
     return mcp
