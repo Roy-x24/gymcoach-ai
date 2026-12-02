@@ -836,3 +836,5 @@ td.notas { overflow-wrap: anywhere; color: var(--suave); }
 .boton-google svg { width: 20px; height: 20px; }
 .boton-google .g1 { fill: #4285f4; } .boton-google .g2 { fill: #34a853; } .boton-google .g3 { fill: #fbbc05; } .boton-google .g4 { fill: #ea4335; }
 .boton-google[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+
+.burbuja .agentes { margin: .5rem 0 0; font-size: .7rem; color: var(--tenue); letter-spacing: .02em; }

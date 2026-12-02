@@ -322,7 +322,7 @@ def test_chat_responde_y_el_mensaje_llega_delimitado(entorno: Entorno) -> None:
     herramientas = {t.name for t in entorno.llm.llamadas[0][2]}
     # Un saludo solo recibe herramientas de consulta (filtro por intención).
     assert "crear_socio" not in herramientas and "generar_rutina" not in herramientas
-    assert {"obtener_rutina", "consultar_progreso"} <= herramientas
+    assert "obtener_rutina" in herramientas and "consultar_progreso" not in herramientas  # rol entrenador
 
 
 @pytest.mark.parametrize("mensaje,veredicto", [

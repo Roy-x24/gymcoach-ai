@@ -305,10 +305,11 @@ def _rutas_chat(router: APIRouter, ctx: Contexto) -> None:
     actual = _dependencia_sesion(ctx)
 
     @router.post("/chat", dependencies=[Depends(exigir_csrf)])
-    async def chat(datos: ChatIn, sesion: Annotated[SesionWeb, Depends(actual)]) -> dict[str, str]:
+    async def chat(datos: ChatIn, sesion: Annotated[SesionWeb, Depends(actual)]) -> dict[str, Any]:
         if not ctx.chat.permitir(sesion.token):
             raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, MENSAJE_CHAT)
-        return {"respuesta": await ctx.gestor.responder(sesion, datos.mensaje)}
+        respuesta = await ctx.gestor.responder(sesion, datos.mensaje)
+        return {"respuesta": respuesta, "agentes": sesion.chat.traza if sesion.chat else []}
 
 
 def montar_web(

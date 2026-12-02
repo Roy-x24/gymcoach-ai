@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Sequence
+import re
+from collections.abc import Callable, Sequence
+from datetime import date, timedelta
 from typing import Any, Protocol
 
 from agent.delimitadores import envolver_dato
@@ -20,6 +22,26 @@ MENSAJE_LARGO = f"Tu mensaje es demasiado largo (máximo {MAX_ENTRADA} caractere
 MENSAJE_SIN_RESPUESTA = "No pude completar tu solicitud. ¿Puedes intentarlo de otra forma?"
 MENSAJE_ERROR_INESPERADO = "Hubo un problema al ejecutar la acción. Inténtalo de nuevo."
 MAX_RESULTADO = 8000
+CAMPOS_FECHA = ("fecha", "desde", "hasta")
+_ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def limpiar_argumentos(argumentos: dict[str, Any]) -> dict[str, Any]:
+    """Arregla vicios de los modelos pequeños antes de validar: opcionales enviados como null
+    (o el texto "null"), y fechas como "hoy"/"ayer". Un `desde`/`hasta` ilegible se omite."""
+    relativas = {"hoy": date.today(), "ayer": date.today() - timedelta(days=1)}
+    limpios: dict[str, Any] = {}
+    for clave, valor in argumentos.items():
+        if valor is None or (isinstance(valor, str) and valor.strip().lower() in {"", "null", "none"}):
+            continue
+        if clave in CAMPOS_FECHA and isinstance(valor, str):
+            fecha = relativas.get(valor.strip().lower())
+            if fecha:
+                valor = fecha.isoformat()
+            elif clave != "fecha" and not _ISO.fullmatch(valor.strip()):
+                continue
+        limpios[clave] = valor
+    return limpios
 
 
 def _firma(llamada: ToolCall) -> str:
@@ -63,8 +85,18 @@ class GymCoachAgent:
         prompt_sistema: str,
         nonce: str,
         canario: str,
+        *,
+        permitidas: frozenset[str] | None = None,
+        recuperar: Callable[[str], str | None] | None = None,
     ) -> None:
-        """Crea el agente de una sesión (un socio, un nonce, un canario)."""
+        """Crea el agente de una sesión (un socio, un nonce, un canario).
+
+        Args:
+            permitidas: Si se indica, el agente solo puede usar esas tools (rol especialista).
+            recuperar: Recuperador RAG; su resultado acompaña al mensaje del socio.
+        """
+        self._permitidas = permitidas
+        self._recuperar = recuperar
         self._llm = llm
         self._puerta = puerta
         self._locales = locales
@@ -77,18 +109,24 @@ class GymCoachAgent:
     def _herramientas(self) -> list[ToolSpec]:
         """Tools ofrecidas al LLM: lista blanca, y las de escritura solo si el mensaje las pide."""
         todas = [t for t in self._puerta.herramientas() if t.name in HERRAMIENTAS_LLM] + self._locales.herramientas()
-        return [t for t in todas if t.name not in HERRAMIENTAS_ESCRITURA or t.name in self._escrituras]
+        return [
+            t for t in todas
+            if (self._permitidas is None or t.name in self._permitidas)
+            and (t.name not in HERRAMIENTAS_ESCRITURA or t.name in self._escrituras)
+        ]
 
     async def _ejecutar(self, llamada: ToolCall) -> str:
         """Ejecuta una llamada del LLM y devuelve texto (resultado o error) ya delimitado."""
         try:
+            if self._permitidas is not None and llamada.name not in self._permitidas:
+                SEGURIDAD.warning("Un agente pidió una tool fuera de su rol: %s", llamada.name)
+                raise AccesoDenegadoError("Esa herramienta no corresponde a tu rol.")
             if llamada.name in HERRAMIENTAS_ESCRITURA and llamada.name not in self._escrituras:
                 SEGURIDAD.warning("El LLM pidió una escritura que el mensaje no autoriza: %s", llamada.name)
                 raise AccesoDenegadoError(
                     "El socio no pidió esa acción en este mensaje; respóndele sin modificar sus datos."
                 )
-            # Los modelos pequeños envían null en los opcionales que no usan: equivale a omitirlos.
-            argumentos = {k: v for k, v in llamada.arguments.items() if v is not None}
+            argumentos = limpiar_argumentos(llamada.arguments)
             if llamada.name in HERRAMIENTAS_LOCALES:
                 resultado = await self._locales.ejecutar(llamada.name, argumentos)
             elif llamada.name in HERRAMIENTAS_LLM:
@@ -155,7 +193,11 @@ class GymCoachAgent:
             return RESPUESTAS[veredicto]
         respaldo = list(self._mensajes)
         self._escrituras = escrituras_permitidas(texto)
-        self._mensajes.append(Message("user", envolver_dato(texto, self._nonce, "mensaje_socio")))
+        contenido = envolver_dato(texto, self._nonce, "mensaje_socio")
+        fichas = self._recuperar(texto) if self._recuperar else None
+        if fichas:
+            contenido += "\nFICHAS recuperadas:\n" + envolver_dato(fichas[:MAX_RESULTADO], self._nonce, "rag:fichas")
+        self._mensajes.append(Message("user", contenido))
         try:
             final = await self._turno()
         except BaseException:
@@ -164,6 +206,22 @@ class GymCoachAgent:
         self._recortar_historial()
         final = revisar_salida(final, self._canario, self._prompt)
         return final or MENSAJE_SIN_RESPUESTA
+
+    def cargar_historial(self, mensajes: Sequence[Message]) -> None:
+        """Continúa una conversación iniciada por otro agente."""
+        self._mensajes = list(mensajes)
+
+    async def corregir(self, observacion: str) -> str:
+        """Reescribe la última respuesta según la observación del revisor (sin más tools)."""
+        base = [m for m in self._mensajes]
+        if base and base[-1].role == "assistant" and not base[-1].tool_calls:
+            base = base[:-1]
+        aviso = Message("user", f"Revisión interna: {observacion} Reescribe tu respuesta usando solo los datos.")
+        respuesta = await self._llm.chat(self._prompt, [*base, aviso], self._herramientas(), solo_texto=True)
+        texto = revisar_salida(respuesta.text, self._canario, self._prompt) if respuesta.text else ""
+        if texto:
+            self._mensajes = [*base, Message("assistant", texto)]
+        return texto
 
     @property
     def historial(self) -> Sequence[Message]:
