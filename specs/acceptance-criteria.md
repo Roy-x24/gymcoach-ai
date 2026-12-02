@@ -1,0 +1,15 @@
+# Criterios de aceptación (v1.2 en adelante)
+
+Los CA-01…CA-30 (primera versión y web) están en `spec.md` §7.
+
+| ID | Criterio (Dado / Cuando / Entonces) | Prueba |
+|---|---|---|
+| CA-31 | Dado un entreno con cargas, cuando supero mi mejor marca, entonces se avisa del récord | `test_progresion.py` |
+| CA-32 | Dado un menor de 18, cuando pide su estimación, entonces no hay déficit | `test_nutricion.py` |
+| CA-33 | Dado un chat sin vincular, cuando escribe al bot, entonces no recibe datos | `test_bot_telegram.py` |
+| CA-34 | Dado un socio, cuando pide la foto de otro, entonces recibe 404 | `test_v13.py` |
+| CA-35 | Dado el panel sin clave configurada, cuando se accede, entonces responde 503 | `test_v13.py` |
+| CA-36 | Dado un correo o clave erróneos, cuando entro, entonces el mensaje es el mismo | `test_acceso.py` |
+| CA-37 | Dada una pregunta de técnica, cuando llega al chat, entonces responde el técnico con fichas recuperadas | `test_multiagente.py` |
+| CA-38 | Dado un agente, cuando pide una tool de otro rol, entonces se deniega | `test_multiagente.py` |
+| CA-39 | Dado un borrador que contradice los datos, cuando el revisor lo rechaza, entonces se reescribe | `test_multiagente.py` |
