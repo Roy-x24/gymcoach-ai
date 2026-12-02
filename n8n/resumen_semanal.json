@@ -8,7 +8,9 @@
             {
               "field": "weeks",
               "weeksInterval": 1,
-              "triggerAtDay": [0],
+              "triggerAtDay": [
+                0
+              ],
               "triggerAtHour": 19,
               "triggerAtMinute": 0
             }
@@ -19,7 +21,10 @@
       "name": "Domingo 19:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [0, 0]
+      "position": [
+        0,
+        0
+      ]
     },
     {
       "parameters": {},
@@ -27,7 +32,10 @@
       "name": "Probar ahora",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 200]
+      "position": [
+        0,
+        200
+      ]
     },
     {
       "parameters": {
@@ -50,7 +58,10 @@
       "name": "Resumen de cada socio",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [240, 0]
+      "position": [
+        240,
+        0
+      ]
     },
     {
       "parameters": {
@@ -80,7 +91,10 @@
       "name": "Tiene Telegram",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [480, 0]
+      "position": [
+        480,
+        0
+      ]
     },
     {
       "parameters": {
@@ -91,11 +105,11 @@
           "parameters": [
             {
               "name": "chat_id",
-              "value": "={{ $json.telegram_chat_id }}"
+              "value": "={{ $('Tiene Telegram').item.json.telegram_chat_id }}"
             },
             {
               "name": "text",
-              "value": "={{ $json.mensaje }}"
+              "value": "={{ $('Tiene Telegram').item.json.mensaje + ($json.response ? '\\n\\n🤖 ' + $json.response.trim().slice(0, 200) : '') }}"
             }
           ]
         },
@@ -107,28 +121,95 @@
       "name": "Enviar resumen por Telegram",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [720, -80]
+      "position": [
+        960,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'llama3.2:3b', stream: false, prompt: 'Escribe UNA frase corta de ánimo en español para alguien del gimnasio que completó ' + $json.entrenos + ' de ' + $json.planificados + ' entrenos esta semana. Sin consejos médicos ni de dieta. Solo la frase.' }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "b2c3d4e5-0006-4000-8000-000000000006",
+      "name": "Frase de ánimo con IA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        -80
+      ],
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
     "Domingo 19:00": {
-      "main": [[{ "node": "Resumen de cada socio", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Resumen de cada socio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Probar ahora": {
-      "main": [[{ "node": "Resumen de cada socio", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Resumen de cada socio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Resumen de cada socio": {
-      "main": [[{ "node": "Tiene Telegram", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Tiene Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Tiene Telegram": {
       "main": [
-        [{ "node": "Enviar resumen por Telegram", "type": "main", "index": 0 }],
+        [
+          {
+            "node": "Frase de ánimo con IA",
+            "type": "main",
+            "index": 0
+          }
+        ],
         []
+      ]
+    },
+    "Frase de ánimo con IA": {
+      "main": [
+        [
+          {
+            "node": "Enviar resumen por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" },
+  "settings": {
+    "executionOrder": "v1"
+  },
   "pinData": {},
   "tags": []
 }

@@ -1,22 +1,27 @@
-"""RAG sobre las fichas de ejercicios: recuperación léxica BM25 + generación con el LLM.
+"""RAG sobre las fichas de ejercicios: embeddings (Ollama) o BM25 + generación con el LLM.
 
 Los documentos son las fichas del repositorio (`web/static/fichas.json`). Los fragmentos más
 relevantes se añaden al contexto del agente técnico para que responda con la información del
-gimnasio en lugar de inventarla. Sin embeddings ni dependencias externas.
+gimnasio en lugar de inventarla. Con `RAG_EMBEDDINGS=true` se usan embeddings locales
+(`nomic-embed-text`); si Ollama no responde, se recurre a BM25.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import math
 import re
 from collections import Counter
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+import httpx
+
 from agent.guardrails import normalizar
-from core.config import RAIZ_PROYECTO
+from core.config import RAIZ_PROYECTO, get_settings
 
 RUTA_FICHAS = RAIZ_PROYECTO / "web" / "static" / "fichas.json"
 K1, B = 1.5, 0.75
@@ -59,6 +64,10 @@ class Indice:
         self._medio = sum(sum(d.terminos.values()) for d in self._documentos) / max(len(self._documentos), 1)
         self._frecuencia = Counter(t for d in self._documentos for t in d.terminos)
 
+    @property
+    def documentos(self) -> list[Documento]:
+        return self._documentos
+
     def buscar(self, consulta: str, k: int = 3) -> list[Documento]:
         """Los `k` documentos más relevantes (lista vacía si nada se parece)."""
         puntuados = []
@@ -83,7 +92,59 @@ def indice_fichas(ruta: Path = RUTA_FICHAS) -> Indice:
     return Indice(json.loads(ruta.read_text(encoding="utf-8")))
 
 
+SIMILITUD_MINIMA = 0.55
+Embeber = Callable[[Sequence[str]], list[list[float]]]
+
+
+def _coseno(a: Sequence[float], b: Sequence[float]) -> float:
+    norma = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+    return sum(x * y for x, y in zip(a, b)) / norma if norma else 0.0
+
+
+class IndiceVectorial:
+    """Índice de embeddings en memoria."""
+
+    def __init__(self, documentos: Sequence[Documento], embeber: Embeber) -> None:
+        self._documentos = list(documentos)
+        self._embeber = embeber
+        self._vectores = embeber([f"search_document: {d.texto}" for d in self._documentos])
+
+    def buscar(self, consulta: str, k: int = 3) -> list[Documento]:
+        vector = self._embeber([f"search_query: {consulta}"])[0]
+        puntuados = sorted(((_coseno(vector, v), d.titulo, d) for v, d in zip(self._vectores, self._documentos)),
+                           key=lambda p: (-p[0], p[1]))
+        return [d for s, _, d in puntuados[:k] if s >= SIMILITUD_MINIMA]
+
+
+def _embeber_ollama(textos: Sequence[str]) -> list[list[float]]:
+    ajustes = get_settings()
+    r = httpx.post(f"{ajustes.ollama_host}/api/embed", json={"model": ajustes.ollama_embed_model, "input": list(textos)}, timeout=60)
+    r.raise_for_status()
+    return r.json()["embeddings"]
+
+
+@lru_cache(maxsize=1)
+def indice_vectorial() -> IndiceVectorial:
+    return IndiceVectorial(indice_fichas().documentos, _embeber_ollama)
+
+
+def recuperar(consulta: str, k: int) -> list[Documento]:
+    """Híbrido: primero las fichas nombradas en la pregunta, luego embeddings y después BM25."""
+    lexicos = indice_fichas().buscar(consulta, k)
+    if not get_settings().rag_embeddings:
+        return lexicos
+    try:
+        vectoriales = indice_vectorial().buscar(consulta, k)
+    except (httpx.HTTPError, KeyError, ValueError):
+        logging.getLogger("gymcoach.rag").warning("Embeddings no disponibles; se usa BM25")
+        return lexicos
+    palabras = set(tokens(consulta))
+    nombradas = [d for d in lexicos if set(tokens(d.titulo)) <= palabras]
+    unidos = {d.titulo: d for d in [*nombradas, *vectoriales, *lexicos]}
+    return list(unidos.values())[:k]
+
+
 def contexto_para(consulta: str, k: int = 2) -> str | None:
     """Fragmentos recuperados listos para el prompt, o `None` si no hay nada relevante."""
-    documentos = indice_fichas().buscar(consulta, k)
+    documentos = recuperar(consulta, k)
     return "\n\n".join(d.texto for d in documentos) or None

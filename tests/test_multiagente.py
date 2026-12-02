@@ -136,3 +136,26 @@ def test_se_arreglan_los_argumentos_tipicos_de_un_modelo_pequeno() -> None:
 
     entrada = {"fecha": "hoy", "notas": "null", "limite": None, "desde": "el mes pasado", "hasta": "2026-12-01", "peso_kg": 70}
     assert limpiar_argumentos(entrada) == {"fecha": date.today().isoformat(), "hasta": "2026-12-01", "peso_kg": 70}
+
+
+def test_indice_vectorial_ordena_por_similitud_y_descarta_lo_lejano() -> None:
+    from agent.rag import IndiceVectorial
+
+    def embeber(textos):  # type: ignore[no-untyped-def]
+        return [[1.0, 0.0] if t.startswith(("search_document: Plancha.", "search_query:")) else [0.0, 1.0] for t in textos]
+
+    indice = IndiceVectorial(indice_fichas().documentos, embeber)
+    assert "Plancha" in indice.buscar("search abdomen", 1)[0].titulo
+
+
+def test_si_ollama_no_responde_se_usa_bm25(monkeypatch: pytest.MonkeyPatch) -> None:
+    import httpx
+
+    import agent.rag as rag
+
+    def cae() -> None:
+        raise httpx.ConnectError("apagado")
+
+    monkeypatch.setattr(rag, "indice_vectorial", cae)
+    monkeypatch.setattr(rag.get_settings(), "rag_embeddings", True)
+    assert rag.recuperar("dominadas", 2)[0].titulo == "Dominadas"
