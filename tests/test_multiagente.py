@@ -142,7 +142,7 @@ def test_indice_vectorial_ordena_por_similitud_y_descarta_lo_lejano() -> None:
     from agent.rag import IndiceVectorial
 
     def embeber(textos):  # type: ignore[no-untyped-def]
-        return [[1.0, 0.0] if t.startswith(("search_document: Plancha.", "search_query:")) else [0.0, 1.0] for t in textos]
+        return [[1.0, 0.0] if t.startswith(("search_document: Plancha", "search_query:")) else [0.0, 1.0] for t in textos]
 
     indice = IndiceVectorial(indice_fichas().documentos, embeber)
     assert "Plancha" in indice.buscar("search abdomen", 1)[0].titulo
