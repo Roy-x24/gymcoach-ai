@@ -16,7 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from agent.agent import GymCoachAgent
+from agent.multiagente import Orquestador
 from agent.fabrica import crear_agente
 from agent.llm.base import LLMClient
 from agent.mcp_gateway import McpGateway
@@ -54,6 +54,7 @@ class SesionAgente:
         self._socio_id = socio_id
         self._db_path = Path(db_path)
         self._llm = llm
+        self.traza: list[str] = []  # agentes que intervinieron en la última respuesta
         self._cola: asyncio.Queue[Item | None] = asyncio.Queue()
         self._listo = asyncio.Event()
         self._error: BaseException | None = None
@@ -86,14 +87,16 @@ class SesionAgente:
             self._listo.set()
             self._vaciar_cola()
 
-    async def _atender(self, agente: GymCoachAgent) -> None:
+    async def _atender(self, agente: Orquestador) -> None:
         """Procesa los mensajes de uno en uno."""
         while (item := await self._cola.get()) is not None:
             texto, futuro = item
             if futuro.cancelled():
                 continue
             try:
-                _resolver(futuro, await agente.responder(texto), None)
+                respuesta = await agente.responder(texto)
+                self.traza = list(agente.traza)
+                _resolver(futuro, respuesta, None)
             except Exception as error:  # noqa: BLE001 - el llamante decide cómo mostrarlo
                 _resolver(futuro, None, error)
 

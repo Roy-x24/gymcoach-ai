@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     gymcoach_db_path: Path = Path("data/gymcoach.db")
     api_key: SecretStr | None = None
     telegram_bot_token: SecretStr | None = None
+    # Agente revisor: contrasta la respuesta con los datos (una llamada extra al LLM). Sin definir,
+    # solo se activa en modo nube: un modelo local de 3B rechaza respuestas correctas.
+    agente_revisor: bool | None = None
     # Bot interactivo (long polling dentro del proceso de la API). Requiere el token.
     telegram_bot_activo: bool = False
     # Clave del panel de entrenador (/admin). Sin ella el panel queda deshabilitado.

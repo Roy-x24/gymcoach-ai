@@ -25,7 +25,7 @@ function el(etiqueta, atributos = {}, ...hijos) {
 const ETIQUETAS = {
   miercoles: 'Miércoles', sabado: 'Sábado', maquina: 'Máquina', biceps: 'Bíceps', triceps: 'Tríceps',
   gluteos: 'Glúteos', ganar_musculo: 'Ganar músculo', perder_grasa: 'Perder grasa',
-  peso_corporal: 'Peso corporal',
+  peso_corporal: 'Peso corporal', tecnico: 'Técnico',
 };
 const DIAS_JS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
 const DIAS_SEMANA = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
@@ -313,9 +313,10 @@ async function enviarMensaje(texto) {
   ajustarAltura();
   const espera = indicadorEscribiendo();
   try {
-    const { respuesta } = await api('/chat', { metodo: 'POST', cuerpo: { mensaje } });
+    const { respuesta, agentes } = await api('/chat', { metodo: 'POST', cuerpo: { mensaje } });
     espera.remove();
-    agregarMensaje('coach', respuesta);
+    const burbuja = agregarMensaje('coach', respuesta);
+    if (agentes?.length) burbuja.append(el('p', { class: 'agentes' }, agentes.map(etiqueta).join(' → ')));
   } catch (error) {
     espera.remove();
     if (error.estado === 401) { mostrarAcceso(); avisar('Tu sesión expiró. Entra de nuevo.', true); }
