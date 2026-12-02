@@ -9,6 +9,9 @@ from pathlib import Path
 
 from core.db import init_db, transaccion
 from core.models import (
+    MEDIDAS_CAMPOS,
+    ComidaIn,
+    ComidaRegistrada,
     Dia,
     DiaRutina,
     DiaRutinaOut,
@@ -16,8 +19,10 @@ from core.models import (
     EjercicioRutina,
     Equipo,
     GrupoMuscular,
+    MedidasIn,
     Nivel,
     ProgresoIn,
+    RegistroMedidas,
     RegistroProgreso,
     SerieIn,
     SerieRegistrada,
@@ -304,3 +309,141 @@ class Repositorio:
             )
             for f in filas
         ]
+
+    # ----------------------------- socios (panel) ----------------------------- #
+
+    def listar_socios(self) -> list[Socio]:
+        """Todos los socios (solo lo usa el panel de entrenador)."""
+        with transaccion(self._ruta) as c:
+            filas = c.execute("SELECT * FROM socios ORDER BY id").fetchall()
+        return [_a_socio(f) for f in filas]
+
+    # ------------------------------- medidas ------------------------------- #
+
+    def guardar_medidas(self, socio_id: int, datos: MedidasIn) -> RegistroMedidas:
+        """Inserta o reemplaza las medidas de la fecha."""
+        valores = [getattr(datos, c) for c in MEDIDAS_CAMPOS]
+        with transaccion(self._ruta) as c:
+            c.execute(
+                "INSERT INTO medidas (socio_id, fecha, cintura_cm, pecho_cm, brazo_cm, muslo_cm, grasa_pct) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (socio_id, fecha) DO UPDATE SET "
+                "cintura_cm = excluded.cintura_cm, pecho_cm = excluded.pecho_cm, brazo_cm = excluded.brazo_cm, "
+                "muslo_cm = excluded.muslo_cm, grasa_pct = excluded.grasa_pct",
+                (socio_id, datos.fecha.isoformat(), *valores),
+            )
+        return RegistroMedidas(**datos.model_dump())
+
+    def listar_medidas(self, socio_id: int, limite: int = 120) -> list[RegistroMedidas]:
+        """Medidas del socio, más recientes primero."""
+        with transaccion(self._ruta) as c:
+            filas = c.execute(
+                "SELECT * FROM medidas WHERE socio_id = ? ORDER BY fecha DESC LIMIT ?", (socio_id, limite)
+            ).fetchall()
+        return [
+            RegistroMedidas(fecha=date.fromisoformat(f["fecha"]), **{k: f[k] for k in MEDIDAS_CAMPOS})
+            for f in filas
+        ]
+
+    # -------------------------------- fotos -------------------------------- #
+
+    def crear_foto(self, socio_id: int, fecha: date, archivo: str) -> int:
+        """Registra una foto ya guardada en disco y devuelve su id."""
+        with transaccion(self._ruta) as c:
+            cursor = c.execute(
+                "INSERT INTO fotos (socio_id, fecha, archivo) VALUES (?, ?, ?)",
+                (socio_id, fecha.isoformat(), archivo),
+            )
+        return int(cursor.lastrowid or 0)
+
+    def listar_fotos(self, socio_id: int) -> list[tuple[int, date, str]]:
+        """`(id, fecha, archivo)` de las fotos del socio, más recientes primero."""
+        with transaccion(self._ruta) as c:
+            filas = c.execute(
+                "SELECT id, fecha, archivo FROM fotos WHERE socio_id = ? ORDER BY fecha DESC, id DESC",
+                (socio_id,),
+            ).fetchall()
+        return [(f["id"], date.fromisoformat(f["fecha"]), f["archivo"]) for f in filas]
+
+    def obtener_foto(self, socio_id: int, foto_id: int) -> str | None:
+        """Nombre del archivo si la foto es del socio."""
+        with transaccion(self._ruta) as c:
+            fila = c.execute(
+                "SELECT archivo FROM fotos WHERE id = ? AND socio_id = ?", (foto_id, socio_id)
+            ).fetchone()
+        return fila["archivo"] if fila else None
+
+    def borrar_foto(self, socio_id: int, foto_id: int) -> str | None:
+        """Elimina el registro y devuelve el nombre del archivo a borrar (o `None`)."""
+        archivo = self.obtener_foto(socio_id, foto_id)
+        if archivo:
+            with transaccion(self._ruta) as c:
+                c.execute("DELETE FROM fotos WHERE id = ? AND socio_id = ?", (foto_id, socio_id))
+        return archivo
+
+    # ------------------------------- diario -------------------------------- #
+
+    def agregar_comida(self, socio_id: int, datos: ComidaIn) -> ComidaRegistrada:
+        """Guarda una comida del diario."""
+        with transaccion(self._ruta) as c:
+            cursor = c.execute(
+                "INSERT INTO comidas (socio_id, fecha, momento, descripcion, kcal, proteina_g) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (socio_id, datos.fecha.isoformat(), datos.momento.value, datos.descripcion, datos.kcal, datos.proteina_g),
+            )
+        return ComidaRegistrada(id=int(cursor.lastrowid or 0), **datos.model_dump())
+
+    def listar_comidas(self, socio_id: int, fecha: date) -> list[ComidaRegistrada]:
+        """Comidas del día, en orden de registro."""
+        with transaccion(self._ruta) as c:
+            filas = c.execute(
+                "SELECT * FROM comidas WHERE socio_id = ? AND fecha = ? ORDER BY id",
+                (socio_id, fecha.isoformat()),
+            ).fetchall()
+        return [
+            ComidaRegistrada(
+                id=f["id"], fecha=date.fromisoformat(f["fecha"]), momento=f["momento"],
+                descripcion=f["descripcion"], kcal=f["kcal"], proteina_g=f["proteina_g"],
+            )
+            for f in filas
+        ]
+
+    def borrar_comida(self, socio_id: int, comida_id: int) -> bool:
+        """Elimina una comida del socio. Devuelve si existía."""
+        with transaccion(self._ruta) as c:
+            cursor = c.execute("DELETE FROM comidas WHERE id = ? AND socio_id = ?", (comida_id, socio_id))
+        return cursor.rowcount == 1
+
+    def guardar_agua(self, socio_id: int, fecha: date, ml: int) -> None:
+        """Fija el total de agua del día."""
+        with transaccion(self._ruta) as c:
+            c.execute(
+                "INSERT INTO agua (socio_id, fecha, ml) VALUES (?, ?, ?) "
+                "ON CONFLICT (socio_id, fecha) DO UPDATE SET ml = excluded.ml",
+                (socio_id, fecha.isoformat(), ml),
+            )
+
+    def obtener_agua(self, socio_id: int, fecha: date) -> int:
+        """Agua del día en ml (0 si no hay registro)."""
+        with transaccion(self._ruta) as c:
+            fila = c.execute(
+                "SELECT ml FROM agua WHERE socio_id = ? AND fecha = ?", (socio_id, fecha.isoformat())
+            ).fetchone()
+        return fila["ml"] if fila else 0
+
+    # ------------------------------- descarga ------------------------------- #
+
+    def iniciar_descarga(self, socio_id: int, inicio: date) -> None:
+        """Marca el inicio de una semana de descarga."""
+        with transaccion(self._ruta) as c:
+            c.execute("INSERT OR REPLACE INTO descargas (socio_id, inicio) VALUES (?, ?)", (socio_id, inicio.isoformat()))
+
+    def cancelar_descargas_desde(self, socio_id: int, desde: date) -> None:
+        """Quita las descargas iniciadas desde `desde` (para terminar una en curso)."""
+        with transaccion(self._ruta) as c:
+            c.execute("DELETE FROM descargas WHERE socio_id = ? AND inicio >= ?", (socio_id, desde.isoformat()))
+
+    def ultima_descarga(self, socio_id: int) -> date | None:
+        """Fecha de inicio de la última semana de descarga."""
+        with transaccion(self._ruta) as c:
+            fila = c.execute("SELECT MAX(inicio) AS i FROM descargas WHERE socio_id = ?", (socio_id,)).fetchone()
+        return date.fromisoformat(fila["i"]) if fila and fila["i"] else None

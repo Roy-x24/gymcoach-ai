@@ -57,6 +57,39 @@ CREATE TABLE IF NOT EXISTS series (
     carga_kg REAL,
     PRIMARY KEY (socio_id, fecha, ejercicio_id, serie)
 );
+CREATE TABLE IF NOT EXISTS medidas (
+    socio_id INTEGER NOT NULL REFERENCES socios(id) ON DELETE CASCADE,
+    fecha TEXT NOT NULL,
+    cintura_cm REAL, pecho_cm REAL, brazo_cm REAL, muslo_cm REAL, grasa_pct REAL,
+    PRIMARY KEY (socio_id, fecha)
+);
+CREATE TABLE IF NOT EXISTS fotos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    socio_id INTEGER NOT NULL REFERENCES socios(id) ON DELETE CASCADE,
+    fecha TEXT NOT NULL,
+    archivo TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS comidas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    socio_id INTEGER NOT NULL REFERENCES socios(id) ON DELETE CASCADE,
+    fecha TEXT NOT NULL,
+    momento TEXT NOT NULL,
+    descripcion TEXT NOT NULL,
+    kcal INTEGER NOT NULL,
+    proteina_g REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_comidas_socio_fecha ON comidas (socio_id, fecha);
+CREATE TABLE IF NOT EXISTS agua (
+    socio_id INTEGER NOT NULL REFERENCES socios(id) ON DELETE CASCADE,
+    fecha TEXT NOT NULL,
+    ml INTEGER NOT NULL,
+    PRIMARY KEY (socio_id, fecha)
+);
+CREATE TABLE IF NOT EXISTS descargas (
+    socio_id INTEGER NOT NULL REFERENCES socios(id) ON DELETE CASCADE,
+    inicio TEXT NOT NULL,
+    PRIMARY KEY (socio_id, inicio)
+);
 CREATE INDEX IF NOT EXISTS idx_series_socio_ejercicio ON series (socio_id, ejercicio_id, fecha);
 CREATE INDEX IF NOT EXISTS idx_progreso_socio_fecha ON progreso (socio_id, fecha DESC);
 """

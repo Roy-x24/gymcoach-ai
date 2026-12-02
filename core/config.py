@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     telegram_bot_token: SecretStr | None = None
     # Bot interactivo (long polling dentro del proceso de la API). Requiere el token.
     telegram_bot_activo: bool = False
+    # Clave del panel de entrenador (/admin). Sin ella el panel queda deshabilitado.
+    admin_password: SecretStr | None = None
 
     @property
     def db_path(self) -> Path:

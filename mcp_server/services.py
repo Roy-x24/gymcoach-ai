@@ -27,12 +27,13 @@ from core.nutricion import estimar
 from core.progresion import ProgresionEjercicio, calcular_progresion, records_nuevos
 from core.repositorio import Repositorio
 from core.validacion import validar_rutina
+from mcp_server.extras import ServiciosExtra
 
 Json = dict[str, Any]
 DECIMALES_PESO = 2
 
 
-class GymService:
+class GymService(ServiciosExtra):
     """Operaciones de negocio expuestas por el servidor MCP."""
 
     def __init__(self, repo: Repositorio, scope_socio_id: int | None = None) -> None:
@@ -133,7 +134,8 @@ class GymService:
             for d in self._repo.obtener_rutina(socio_id)
             for e in d.ejercicios
         }
-        return calcular_progresion(self._repo.listar_series(socio_id), catalogo, objetivos)
+        activa = self.estado_descarga(socio_id).activa
+        return calcular_progresion(self._repo.listar_series(socio_id), catalogo, objetivos, activa)
 
     def registrar_series(self, socio_id: int, datos: EntrenoIn) -> Json:
         """Guarda las series de un entreno y devuelve los récords batidos."""

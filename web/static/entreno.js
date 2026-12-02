@@ -85,7 +85,7 @@ const entreno = {
   dia: null, pasos: [], indice: 0, completadas: 0, fase: 'trabajo',
   inicio: 0, restante: 0, descanso: DESCANSO_INICIAL, cuentaSerie: false, peso: null,
   reloj: null, cuenta: null,
-  registro: [], cargas: {}, ultimas: {},
+  registro: [], cargas: {}, ultimas: {}, descarga: false, extras: null,
 };
 
 const dosCifras = (n) => String(n).padStart(2, '0');
@@ -120,10 +120,17 @@ async function iniciarEntreno(dia) {
   detenerTemporizadores();
   Object.assign(entreno, {
     dia, indice: 0, completadas: 0, fase: 'trabajo', inicio: Date.now(), descanso: DESCANSO_INICIAL, cuentaSerie: false,
-    pasos: dia.ejercicios.flatMap((ej) => Array.from({ length: ej.series }, (_, i) => ({ ej, serie: i + 1 }))),
-    registro: [], ultimas: {}, cargas: {},
+    pasos: [], registro: [], ultimas: {}, cargas: {}, descarga: false, extras: null,
   });
   entreno.peso = estado.socio.peso_kg;
+  try { entreno.descarga = (await api('/descarga')).activa; } catch { /* sin descarga */ }
+  // En semana de descarga se hace la mitad de las series de cada ejercicio.
+  entreno.pasos = dia.ejercicios.flatMap((original) => {
+    const ej = entreno.descarga ? { ...original, series: Math.max(1, Math.ceil(original.series / 2)) } : original;
+    return Array.from({ length: ej.series }, (_, i) => ({ ej, serie: i + 1 }));
+  });
+  entreno.extras = await extrasDelDia(dia);
+  entreno.fase = entreno.extras.calentamiento.length ? 'calentamiento' : 'trabajo';
   try { // sugerencias de carga (sobrecarga progresiva) de cada ejercicio de hoy
     for (const p of await cargarCargas(true)) entreno.cargas[p.ejercicio_id] = p;
   } catch { /* sin sugerencias: se anota igual */ }
@@ -131,7 +138,7 @@ async function iniciarEntreno(dia) {
     const { registros } = await api('/progreso?limite=1');
     if (registros[0]) entreno.peso = registros[0].peso_kg;
   } catch { /* se usa el del perfil */ }
-  $('#entreno-dia').textContent = `Entreno · ${etiqueta(dia.dia)}`;
+  $('#entreno-dia').textContent = `Entreno · ${etiqueta(dia.dia)}${entreno.descarga ? ' · Descarga' : ''}`;
   $('#entreno-avance').max = entreno.pasos.length;
   entreno.reloj = setInterval(() => {
     $('#entreno-reloj').textContent = formatoTiempo(Math.floor((Date.now() - entreno.inicio) / 1000));
@@ -158,6 +165,9 @@ function botonAccionEntreno(texto, tipo, accion, extra = {}) {
 function pintarEntreno() {
   $('#entreno-avance').value = entreno.completadas;
   if (entreno.fase === 'descanso') return pintarDescanso();
+  if (entreno.fase === 'calentamiento' || entreno.fase === 'estiramiento') {
+    return pintarExtras(entreno.fase === 'calentamiento' ? 'calentamiento' : 'estiramientos');
+  }
   if (entreno.fase === 'fin') return pintarFin();
   return pintarTrabajo();
 }
@@ -230,6 +240,9 @@ function pintarTrabajo() {
   const acciones = porTiempo && !entreno.cuentaSerie
     ? [botonAccionEntreno(`Iniciar ${ej.repeticiones} s`, 'primario grande', () => iniciarSeriePorTiempo(ej.repeticiones))]
     : [botonAccionEntreno('✓ Serie hecha', 'primario grande', serieHecha)];
+  if (serie === 1 && !entreno.cuentaSerie) {
+    acciones.push(botonAccionEntreno('⇄ Cambiar ejercicio', 'secundario', () => abrirCambio(entreno.dia.dia, ej, alCambiarEnEntreno)));
+  }
   acciones.push(botonAccionEntreno('Saltar ejercicio', 'secundario', saltarEjercicio));
 
   $('#entreno-cuerpo').replaceChildren(
@@ -263,7 +276,7 @@ function serieHecha() {
   entreno.cuentaSerie = false;
   entreno.completadas += 1;
   entreno.indice += 1;
-  if (entreno.indice >= entreno.pasos.length) { entreno.fase = 'fin'; return pintarEntreno(); }
+  if (entreno.indice >= entreno.pasos.length) return finDeSeries();
   return empezarDescanso();
 }
 
@@ -272,7 +285,24 @@ function saltarEjercicio() {
   entreno.cuentaSerie = false;
   const actual = pasoActual().ej;
   while (entreno.indice < entreno.pasos.length && entreno.pasos[entreno.indice].ej === actual) entreno.indice += 1;
-  entreno.fase = entreno.indice >= entreno.pasos.length ? 'fin' : 'trabajo';
+  if (entreno.indice >= entreno.pasos.length) return finDeSeries();
+  entreno.fase = 'trabajo';
+  return pintarEntreno();
+}
+
+function comenzarSeries() {
+  entreno.fase = 'trabajo';
+  pintarEntreno();
+}
+
+/** Tras la última serie: estiramientos (si hay) y después el resumen. */
+function finDeSeries() {
+  entreno.fase = entreno.extras?.estiramientos.length ? 'estiramiento' : 'fin';
+  pintarEntreno();
+}
+
+function terminarEntreno() {
+  entreno.fase = 'fin';
   pintarEntreno();
 }
 

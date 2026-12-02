@@ -68,6 +68,7 @@ def create_app(
     api_key: str | None = None,
     llm_factory: Callable[[], LLMClient] | None = None,
     bot: bool | None = None,
+    admin_clave: str | None = None,
 ) -> FastAPI:
     """Construye la aplicación FastAPI.
 
@@ -111,5 +112,7 @@ def create_app(
     app = FastAPI(title="GymCoach AI", docs_url=None, redoc_url=None, openapi_url=None, lifespan=ciclo_de_vida)
     _registrar_recordatorios(app, repositorio, esperada)
     app.state.telegram = telegram  # lo usan las pruebas para simular el bot
-    montar_web(app, repositorio, gestor, telegram)
+    if admin_clave is None:
+        admin_clave = settings.admin_password.get_secret_value() if settings.admin_password else ""
+    montar_web(app, repositorio, gestor, telegram, admin_clave)
     return app

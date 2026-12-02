@@ -151,6 +151,7 @@
           </div>
           <button id="boton-generar" type="button" class="boton primario">Generar mi rutina</button>
         </div>
+        <div id="banner-descarga" class="banner-descarga" hidden></div>
         <div id="rutina-semana" class="semana-resumen" hidden></div>
         <div id="rutina-contenido" class="rejilla-dias"></div>
       </section>
@@ -189,6 +190,38 @@
             </div>
           </div>
           <div id="fuerza-lista" class="fuerza-lista"></div>
+        </section>
+        <section id="prog-medidas" class="tarjeta medidas" aria-labelledby="titulo-medidas">
+          <h3 id="titulo-medidas">Medidas y fotos</h3>
+          <div class="columnas">
+            <form id="form-medidas" class="formulario" novalidate>
+              <label class="campo"><span>Fecha</span><input id="medidas-fecha" type="date" required></label>
+              <div class="fila dos">
+                <label class="campo"><span>Cintura (cm)</span><input id="medidas-cintura_cm" type="number" min="40" max="250" step="0.1" inputmode="decimal"></label>
+                <label class="campo"><span>Pecho (cm)</span><input id="medidas-pecho_cm" type="number" min="50" max="250" step="0.1" inputmode="decimal"></label>
+              </div>
+              <div class="fila dos">
+                <label class="campo"><span>Brazo (cm)</span><input id="medidas-brazo_cm" type="number" min="15" max="80" step="0.1" inputmode="decimal"></label>
+                <label class="campo"><span>Muslo (cm)</span><input id="medidas-muslo_cm" type="number" min="25" max="120" step="0.1" inputmode="decimal"></label>
+              </div>
+              <label class="campo"><span>% de grasa <em>(opcional)</em></span><input id="medidas-grasa_pct" type="number" min="3" max="60" step="0.1" inputmode="decimal"></label>
+              <button class="boton primario ancho" type="submit">Guardar medidas</button>
+            </form>
+            <div>
+              <div id="medidas-botones" class="botones-segmento" role="group" aria-label="Medida a graficar"></div>
+              <div id="medidas-resumen" class="medidas-resumen"></div>
+              <div id="medidas-grafico" class="grafico" role="img" aria-label="Evolución de la medida"></div>
+            </div>
+          </div>
+          <div class="fotos-cabecera">
+            <h4>Fotos de progreso</h4>
+            <div class="fotos-acciones">
+              <label class="boton secundario compacto subir-foto">Subir foto<input id="foto-archivo" type="file" accept="image/jpeg,image/png,image/webp" class="solo-lectores"></label>
+              <button id="boton-comparar" type="button" class="boton primario compacto" hidden>Comparar</button>
+            </div>
+          </div>
+          <p class="suave nota-fotos">Se guardan solo en este equipo, reducidas y sin datos de ubicación. Nadie más puede verlas.</p>
+          <div id="fotos-galeria" class="galeria"></div>
         </section>
         <div class="columnas">
           <form id="form-progreso" class="tarjeta formulario" novalidate>
@@ -232,6 +265,14 @@
             <button type="button" data-sexo="no_indicar" aria-pressed="true">Prefiero no decir</button>
           </div>
         </div>
+        <section id="diario" class="tarjeta diario" aria-labelledby="titulo-diario">
+          <div class="diario-cabecera">
+            <button id="diario-anterior" type="button" class="boton secundario compacto" aria-label="Día anterior">◀</button>
+            <h3 id="titulo-diario">Diario de hoy</h3>
+            <button id="diario-siguiente" type="button" class="boton secundario compacto" aria-label="Día siguiente" disabled>▶</button>
+          </div>
+          <div id="diario-contenido"></div>
+        </section>
         <div id="nutri-contenido" class="nutri"></div>
       </section>
     </main>
@@ -260,6 +301,66 @@
         <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
       <div id="ficha-cuerpo" class="ficha-cuerpo"></div>
+    </dialog>
+
+    <!-- ===================== Comida ===================== -->
+    <dialog id="dialogo-comida" class="dialogo dialogo-comida" aria-labelledby="comida-titulo">
+      <form id="form-comida" class="formulario" novalidate>
+        <div class="dialogo-cabecera">
+          <div>
+            <h2 id="comida-titulo">Añadir comida</h2>
+            <p class="suave">Busca un alimento o escribe los datos a mano.</p>
+          </div>
+          <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+        </div>
+        <label class="campo"><span>Momento</span>
+          <select id="comida-momento">
+            <option value="desayuno">Desayuno</option><option value="almuerzo">Almuerzo</option>
+            <option value="merienda">Merienda</option><option value="cena">Cena</option><option value="otro">Otro</option>
+          </select></label>
+        <label class="campo"><span>Buscar alimento</span><input id="comida-buscar" type="search" autocomplete="off" placeholder="arroz, pollo, huevo…"></label>
+        <div id="comida-sugerencias" class="alimentos"></div>
+        <div class="fila dos">
+          <label class="campo"><span>Porciones</span><input id="comida-porciones" type="number" min="0.25" max="10" step="0.25" value="1"></label>
+          <label class="campo"><span>Calorías (kcal)</span><input id="comida-kcal" type="number" min="0" max="5000" step="1" required></label>
+        </div>
+        <div class="fila dos">
+          <label class="campo"><span>Descripción</span><input id="comida-descripcion" type="text" maxlength="120" required></label>
+          <label class="campo"><span>Proteína (g)</span><input id="comida-proteina" type="number" min="0" max="500" step="0.1"></label>
+        </div>
+        <div class="dialogo-acciones">
+          <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+          <button type="submit" class="boton primario">Guardar comida</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ===================== Fotos ===================== -->
+    <dialog id="dialogo-fotos" class="dialogo dialogo-fotos" aria-labelledby="fotos-titulo">
+      <div class="dialogo-cabecera">
+        <div>
+          <h2 id="fotos-titulo">Antes y después</h2>
+          <p class="suave">Elige dos fechas para compararlas.</p>
+        </div>
+        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <div class="fila dos">
+        <label class="campo"><span>Antes</span><select id="fotos-a"></select></label>
+        <label class="campo"><span>Después</span><select id="fotos-b"></select></label>
+      </div>
+      <div id="fotos-comparar" class="comparar"></div>
+    </dialog>
+
+    <!-- ===================== Cambiar ejercicio ===================== -->
+    <dialog id="dialogo-cambio" class="dialogo dialogo-cambio" aria-labelledby="cambio-titulo">
+      <div class="dialogo-cabecera">
+        <div>
+          <h2 id="cambio-titulo">Cambiar ejercicio</h2>
+          <p class="suave">Alternativas del mismo grupo muscular con tu equipo y nivel.</p>
+        </div>
+        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <div id="cambio-lista" class="cambio-lista"></div>
     </dialog>
 
     <!-- ===================== Perfil ===================== -->
@@ -301,6 +402,9 @@
   <script src="/static/entreno.js" defer></script>
   <script src="/static/logros.js" defer></script>
   <script src="/static/fuerza.js" defer></script>
+  <script src="/static/inteligente.js" defer></script>
+  <script src="/static/medidas.js" defer></script>
+  <script src="/static/diario.js" defer></script>
   <script src="/static/nutricion.js" defer></script>
   <script src="/static/telegram.js" defer></script>
   <script src="/static/pwa.js" defer></script>

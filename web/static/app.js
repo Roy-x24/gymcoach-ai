@@ -341,7 +341,8 @@ function tarjetaDia(dia, hoy) {
   const lista = el('ul', { class: 'ejercicios' }, dia.ejercicios.map((e) => el('li', { class: `g-${e.grupo_muscular}` },
     botonEjercicio(e),
     el('span', { class: 'ejercicio-volumen' }, volumen(e)),
-    el('span', { class: 'ejercicio-grupo' }, etiqueta(e.grupo_muscular)))));
+    el('span', { class: 'ejercicio-grupo' }, etiqueta(e.grupo_muscular)),
+    botonCambiar(dia.dia, e))));
   const grupos = [...new Set(dia.ejercicios.map((e) => e.grupo_muscular))];
   const entrenar = el('button', { type: 'button', class: `boton ${dia.dia === hoy ? 'primario' : 'secundario'} compacto ancho dia-entrenar` },
     '▶ Entrenar este día');
@@ -405,6 +406,7 @@ async function cargarRutina() {
       return;
     }
     contenido.replaceChildren(...dias.map((d) => tarjetaDia(d, hoy)));
+    pintarDescarga();
   } catch (error) { manejarError(error); }
 }
 
@@ -514,6 +516,7 @@ async function cargarProgreso() {
     tablaProgreso(recientes);
     pintarLogros(datos.registros);
     pintarFuerza();
+    pintarMedidasYFotos();
     const ultimo = datos.registros[0]?.peso_kg ?? estado.socio.peso_kg;
     if (!$('#prog-peso').value) $('#prog-peso').value = ultimo;
   } catch (error) { manejarError(error); }

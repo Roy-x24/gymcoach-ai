@@ -43,7 +43,9 @@ from core.planner import construir_rutina
 from core.repositorio import Repositorio
 from mcp_server.services import GymService
 from telegram_bot.vinculos import VIGENCIA_SEGUNDOS, CodigosVinculo
+from web.admin import montar_admin
 from web.limitador import LimitadorVentana
+from web.rutas_extra import montar_extra
 from web.seguridad import aplicar_cabeceras, exigir_csrf
 from web.sesiones import TTL_SEGUNDOS, GestorSesiones, SesionWeb
 
@@ -334,7 +336,8 @@ def _rutas_chat(router: APIRouter, ctx: Contexto) -> None:
 
 
 def montar_web(
-    app: FastAPI, repo: Repositorio, gestor: GestorSesiones, telegram: EstadoTelegram | None = None
+    app: FastAPI, repo: Repositorio, gestor: GestorSesiones, telegram: EstadoTelegram | None = None,
+    admin_clave: str = "",
 ) -> None:
     """Añade a `app` la interfaz web: página, archivos estáticos, `/api/*` y cabeceras."""
     ctx = Contexto(
@@ -349,6 +352,8 @@ def montar_web(
     _rutas_datos(router, ctx)
     _rutas_cargas_y_nutricion(router, ctx)
     _rutas_telegram(router, ctx)
+    montar_extra(router, ctx, _dependencia_sesion(ctx))
+    montar_admin(router, repo, admin_clave)
     _rutas_chat(router, ctx)
     app.include_router(router)
     registrar_manejadores(app)
@@ -364,6 +369,10 @@ def montar_web(
         return FileResponse(DIRECTORIO_ESTATICO / "index.html")
 
     # PWA: el service worker se sirve desde la raíz para que su alcance cubra /app y /api.
+    @app.get("/admin", include_in_schema=False)
+    def panel_entrenador() -> FileResponse:
+        return FileResponse(DIRECTORIO_ESTATICO / "admin.html")
+
     @app.get("/sw.js", include_in_schema=False)
     def service_worker() -> FileResponse:
         return FileResponse(

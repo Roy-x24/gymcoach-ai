@@ -29,7 +29,7 @@ n8n ──HTTP + X-API-Key──> api (GET /recordatorios/hoy) ─────�
 | `web/` | Interfaz web: landing (`/`), app (`/app`), rutas `/api/*`, sesiones, límites, cabeceras de seguridad y `static/` (HTML/CSS/JS sin frameworks) |
 | `n8n/` | `recordatorios.json` y `resumen_semanal.json` (workflows importables) |
 | `telegram_bot/` | Bot de Telegram interactivo (long polling dentro de la API) y códigos de vinculación |
-| `tests/` | Suite pytest (más de 330 pruebas, sin red ni LLM real) |
+| `tests/` | Suite pytest (más de 400 pruebas, sin red ni LLM real) |
 | `docs/` | [`proceso-ia.md`](docs/proceso-ia.md), [`seguridad.md`](docs/seguridad.md), [`antipatrones.md`](docs/antipatrones.md) |
 
 ## Requisitos
@@ -115,6 +115,10 @@ Abre **http://127.0.0.1:8000** en el navegador: verás la landing de presentaci�
 - **Cargas y récords:** en el entreno guiado anotas peso y repeticiones de cada serie. La app guarda tus récords (carga, 1RM estimado) y aplica **sobrecarga progresiva** (sube, mantiene o descarga según lo que completaste). Se ve en *Mi progreso → Fuerza y récords*.
 - **Nutrición orientativa:** pestaña con calorías (Mifflin-St Jeor), macros, agua y reparto por comidas según tu perfil. No es un plan de dieta: tiene topes de seguridad (sin déficit a menores de 18, mínimo 1 200 kcal) y remite a un nutricionista. El chat sigue sin dar dietas y te manda a esa pestaña.
 - **Bot de Telegram interactivo:** con `TELEGRAM_BOT_ACTIVO=true` la API atiende el bot (`/hoy`, `/rutina`, `/hecho`, `/peso 72.5`, `/racha`, `/records`, `/semana` y texto libre con el coach). Se vincula desde *Perfil → Vincular Telegram* con un código de un solo uso. Resumen semanal automático con `n8n/resumen_semanal.json` (domingos 19:00).
+- **Entrenos más inteligentes:** el entreno guiado empieza con un **calentamiento** y termina con **estiramientos** según los músculos del día; con **⇄** cambias un ejercicio por otro equivalente (mismo grupo, tu equipo y nivel) en *Mi rutina* o en pleno entreno; y tras 5 semanas seguidas te propone una **semana de descarga** (cargas −10 % y la mitad de las series).
+- **Diario de comidas y agua:** en *Nutrición* anotas lo que comes (con un catálogo de 38 alimentos o a mano) y los vasos de agua, y ves calorías y proteína consumidas frente a tu objetivo.
+- **Medidas y fotos:** cintura, pecho, brazo, muslo y % de grasa con gráfica e IMC, y fotos de progreso con comparador antes/después. Las fotos se reducen en el navegador (se pierde el EXIF/ubicación), se guardan solo en `data/fotos/` y solo las ve su dueño.
+- **Panel de entrenador (`/admin`):** vista de solo lectura para el gimnasio: socios activos, en riesgo e inactivos, adherencia, entrenos por día y por semana y detalle de cada socio. Requiere `ADMIN_PASSWORD` en `.env`; sin ella queda deshabilitado.
 - **App instalable (PWA):** botón *Instalar* (Chrome/Edge) y modo sin conexión para ver rutina, progreso y demos. En el celular requiere HTTPS (p. ej. un túnel como Tailscale Serve o Cloudflare Tunnel); en `localhost` funciona en el PC.
 - **Fichas con demo animada:** toca cualquier ejercicio (▶) para ver una **animación en bucle** del movimiento (figura articulada con cinemática inversa, con pausa y velocidad 0.5×), un breve *Qué es*, músculos, pasos y consejos de técnica. Las 38 demos están en `web/static/animaciones.js` (sin videos externos: funciona sin internet) y los textos en `web/static/fichas.json`.
 - **Mi rutina:** franja semanal, colores por grupo muscular y botón *Generar mi rutina* (usa el planner determinista: **no necesita LLM**).

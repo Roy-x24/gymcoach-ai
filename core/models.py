@@ -18,6 +18,7 @@ from pydantic import (
     StringConstraints,
     ValidationError,
     field_validator,
+    model_validator,
 )
 
 # --------------------------------------------------------------------------- #
@@ -103,6 +104,16 @@ class Sexo(StrEnum):
     NO_INDICAR = "no_indicar"
 
 
+class Momento(StrEnum):
+    """Momento del día de una comida."""
+
+    DESAYUNO = "desayuno"
+    ALMUERZO = "almuerzo"
+    MERIENDA = "merienda"
+    CENA = "cena"
+    OTRO = "otro"
+
+
 class Medida(StrEnum):
     """Unidad en la que se mide el volumen de un ejercicio."""
 
@@ -123,6 +134,9 @@ REPETICIONES_MAX = 100
 EJERCICIOS_POR_DIA_MAX = 10
 LIMITE_PROGRESO_MAX = 365
 CARGA_MAX = 500.0
+KCAL_COMIDA_MAX = 5000
+AGUA_DIA_MAX_ML = 10_000
+FOTOS_MAX = 40
 VOLUMEN_SERIE_MAX = 600  # repeticiones o segundos hechos en una serie
 SERIES_ENTRENO_MAX = SERIES_MAX * EJERCICIOS_POR_DIA_MAX
 
@@ -352,3 +366,86 @@ class SerieRegistrada(_Base):
     serie: int
     repeticiones: int
     carga_kg: float | None = None
+
+
+class MedidasIn(_Base):
+    """Medidas corporales de una fecha (todas opcionales, pero al menos una)."""
+
+    fecha: date
+    cintura_cm: Annotated[float, Field(ge=40, le=250)] | None = None
+    pecho_cm: Annotated[float, Field(ge=50, le=250)] | None = None
+    brazo_cm: Annotated[float, Field(ge=15, le=80)] | None = None
+    muslo_cm: Annotated[float, Field(ge=25, le=120)] | None = None
+    grasa_pct: Annotated[float, Field(ge=3, le=60)] | None = None
+
+    @field_validator("fecha")
+    @classmethod
+    def _fecha_valida(cls, v: date) -> date:
+        """Misma regla de fechas que el progreso."""
+        return _validar_fecha(v)
+
+    @model_validator(mode="after")
+    def _alguna_medida(self) -> MedidasIn:
+        """Exige al menos una medida."""
+        if all(getattr(self, c) is None for c in MEDIDAS_CAMPOS):
+            raise ValueError("indica al menos una medida")
+        return self
+
+
+MEDIDAS_CAMPOS = ("cintura_cm", "pecho_cm", "brazo_cm", "muslo_cm", "grasa_pct")
+
+
+class RegistroMedidas(MedidasIn):
+    """Medidas almacenadas."""
+
+
+class ComidaIn(_Base):
+    """Una comida registrada en el diario."""
+
+    fecha: date
+    momento: Momento
+    descripcion: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    kcal: Annotated[int, Field(ge=0, le=KCAL_COMIDA_MAX)]
+    proteina_g: Annotated[float, Field(ge=0, le=500)] = 0
+
+    @field_validator("fecha")
+    @classmethod
+    def _fecha_valida(cls, v: date) -> date:
+        """Misma regla de fechas que el progreso."""
+        return _validar_fecha(v)
+
+    @field_validator("descripcion")
+    @classmethod
+    def _descripcion_limpia(cls, v: str) -> str:
+        """Sin caracteres de control; no puede quedar vacía."""
+        limpio = " ".join(limpiar_texto(v).split())
+        if not limpio:
+            raise ValueError("no puede estar vacía")
+        return limpio
+
+
+class ComidaRegistrada(ComidaIn):
+    """Comida almacenada."""
+
+    id: int
+
+
+class AguaIn(_Base):
+    """Agua bebida en un día (total en ml)."""
+
+    fecha: date
+    ml: Annotated[int, Field(ge=0, le=AGUA_DIA_MAX_ML)]
+
+    @field_validator("fecha")
+    @classmethod
+    def _fecha_valida(cls, v: date) -> date:
+        """Misma regla de fechas que el progreso."""
+        return _validar_fecha(v)
+
+
+class CambioEjercicioIn(_Base):
+    """Cambio de un ejercicio de la rutina por otro equivalente."""
+
+    dia: Dia
+    ejercicio_id: EjercicioId
+    nuevo_id: EjercicioId

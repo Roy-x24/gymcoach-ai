@@ -40,6 +40,7 @@ class Accion(StrEnum):
     SUBIR = "subir"
     MANTENER = "mantener"
     BAJAR = "bajar"
+    DESCARGA = "descarga"
 
 
 class _Base(BaseModel):
@@ -154,7 +155,7 @@ def _records(por_fecha: dict[date, list[SerieRegistrada]]) -> Records:
 
 
 def sugerir(
-    ejercicio: Ejercicio, sesiones: list[Sesion], objetivo: int | None
+    ejercicio: Ejercicio, sesiones: list[Sesion], objetivo: int | None, descarga: bool = False
 ) -> Sugerencia:
     """Aplica las reglas de sobrecarga progresiva a las sesiones (más antigua primero)."""
     por_tiempo = ejercicio.medida is Medida.SEGUNDOS
@@ -173,6 +174,13 @@ def sugerir(
 
     ultima = sesiones[-1]
     meta = objetivo or ultima.repeticiones_max
+    if descarga:
+        carga = _redondear(ultima.carga_max * FACTOR_DESCARGA) if ultima.carga_max and ejercicio.equipo in INCREMENTO_KG else None
+        dato = f"usa {_kg(carga)} kg (−10 %)" if carga else "baja el esfuerzo (deja 3 repeticiones en reserva)"
+        return Sugerencia(
+            accion=Accion.DESCARGA, carga_kg=carga, repeticiones=meta,
+            texto=f"Semana de descarga: {dato} y haz la mitad de las series.",
+        )
     cumplio = ultima.cumplio if ultima.cumplio is not None else True
     incremento = INCREMENTO_KG.get(ejercicio.equipo)
 
@@ -213,6 +221,7 @@ def calcular_progresion(
     series: list[SerieRegistrada],
     catalogo: dict[int, Ejercicio],
     objetivos: dict[int, tuple[int, int]],
+    descarga: bool = False,
 ) -> list[ProgresionEjercicio]:
     """Progresión de cada ejercicio con series registradas o presente en la rutina.
 
@@ -220,6 +229,7 @@ def calcular_progresion(
         series: Series del socio (cualquier orden).
         catalogo: Ejercicios por id.
         objetivos: `(series, repeticiones)` objetivo de la rutina actual, por ejercicio.
+        descarga: Si hay una semana de descarga en curso (cargas −10 %).
 
     Returns:
         Ejercicios ordenados del entrenado más recientemente al menos; después, los de la
@@ -248,7 +258,7 @@ def calcular_progresion(
                 objetivo_repeticiones=objetivo_reps,
                 sesiones=sesiones[-SESIONES_HISTORIAL:],
                 records=_records(por_fecha),
-                sugerencia=sugerir(ejercicio, sesiones, objetivo_reps),
+                sugerencia=sugerir(ejercicio, sesiones, objetivo_reps, descarga),
             )
         )
     resultado.sort(key=lambda p: p.sesiones[-1].fecha if p.sesiones else date.min, reverse=True)

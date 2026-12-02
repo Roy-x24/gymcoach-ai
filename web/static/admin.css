@@ -1,0 +1,30 @@
+/* Panel de entrenador: complementa styles.css */
+.admin-acceso { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; }
+.admin-acceso .tarjeta { width: min(420px, 100%); display: grid; gap: 1rem; }
+.admin-vista .contenido { display: grid; gap: 1rem; }
+.admin-kpis { grid-template-columns: repeat(5, 1fr); }
+.admin-kpis .estadistica b { font-size: 1.8rem; display: block; }
+.admin-kpis .estadistica span { font-size: .78rem; color: var(--suave); }
+.admin-kpis .estadistica.alerta b { color: var(--alerta); }
+.admin-kpis .estadistica.bien b { color: var(--ok); }
+.admin .grafico svg { width: 100%; height: auto; }
+.admin .grafico text { fill: var(--suave); font-size: 11px; }
+.admin .barra-dato { fill: var(--acento); }
+.admin-tabla-cabecera { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem; margin-bottom: .6rem; }
+.admin-tabla-cabecera h3 { margin: 0; }
+.botones-segmento { display: flex; flex-wrap: wrap; gap: .3rem; }
+.botones-segmento button { font: inherit; font-size: .8rem; font-weight: 600; color: var(--suave); background: var(--panel-2); border: 1px solid var(--borde-suave); border-radius: 999px; padding: .25rem .7rem; cursor: pointer; }
+.botones-segmento button[aria-pressed="true"] { color: var(--acento); border-color: var(--acento); background: var(--acento-suave); }
+.fila-socio { cursor: pointer; }
+.fila-socio:hover, .fila-socio:focus-visible { background: var(--panel-2); }
+.sub { display: block; color: var(--suave); font-size: .75rem; }
+.estado { font-size: .75rem; font-weight: 700; padding: .15rem .6rem; border-radius: 999px; border: 1px solid var(--borde); }
+.estado-activo { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.estado-en_riesgo { color: var(--alerta); border-color: color-mix(in srgb, var(--alerta) 45%, transparent); }
+.estado-inactivo { color: var(--peligro); border-color: color-mix(in srgb, var(--peligro) 45%, transparent); }
+.estado-nuevo { color: var(--suave); }
+.detalle-cuerpo { display: grid; gap: .6rem; }
+.detalle-cuerpo h4 { margin: .6rem 0 0; font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); }
+.detalle-datos { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+.detalle-rutina { margin: 0; padding-left: 1.1rem; display: grid; gap: .25rem; font-size: .9rem; }
+@media (max-width: 900px) { .admin-kpis { grid-template-columns: 1fr 1fr; } }

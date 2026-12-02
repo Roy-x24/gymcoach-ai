@@ -7,3 +7,6 @@ data/*.db
 data/*.db-journal
 *.sqlite3
 data/*.log
+
+# Fotos de progreso de los socios (datos personales): nunca al repositorio
+data/fotos/

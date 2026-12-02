@@ -1,0 +1,97 @@
+{
+  "general": [
+    { "nombre": "Trote suave en el sitio", "segundos": 60, "detalle": "Eleva el pulso poco a poco; respira por la nariz y mantén el pecho abierto." },
+    { "nombre": "Círculos de brazos", "segundos": 30, "detalle": "Círculos amplios hacia delante y hacia atrás para lubricar los hombros." }
+  ],
+  "grupos": {
+    "pecho": {
+      "calentamiento": [
+        { "nombre": "Aperturas de brazos", "segundos": 30, "detalle": "Abre y cierra los brazos a la altura del pecho, sin rebotar." },
+        { "nombre": "Flexiones lentas en pared", "segundos": 40, "detalle": "Cuerpo recto, baja el pecho a la pared en 3 segundos y sube." }
+      ],
+      "estiramientos": [
+        { "nombre": "Estiramiento de pecho en puerta", "segundos": 30, "detalle": "Antebrazo apoyado en el marco; gira el torso hasta notar tensión suave." },
+        { "nombre": "Brazos entrelazados atrás", "segundos": 30, "detalle": "Entrelaza las manos tras la espalda y levántalas sin arquear la zona lumbar." }
+      ]
+    },
+    "espalda": {
+      "calentamiento": [
+        { "nombre": "Gato-vaca", "segundos": 40, "detalle": "A cuatro apoyos, redondea y arquea la espalda con la respiración." },
+        { "nombre": "Remo con banda o sin carga", "segundos": 40, "detalle": "Lleva los codos atrás juntando los omóplatos, controlado." }
+      ],
+      "estiramientos": [
+        { "nombre": "Postura del niño", "segundos": 40, "detalle": "Siéntate sobre los talones y estira los brazos al frente, frente al suelo." },
+        { "nombre": "Colgarse de una barra o agarrar un poste", "segundos": 20, "detalle": "Deja que el peso alargue la espalda; hombros relajados." }
+      ]
+    },
+    "piernas": {
+      "calentamiento": [
+        { "nombre": "Sentadillas sin peso", "segundos": 40, "detalle": "Rodillas alineadas con los pies, baja hasta donde mantengas la espalda recta." },
+        { "nombre": "Balanceo de piernas", "segundos": 40, "detalle": "Apóyate en una pared y balancea cada pierna adelante y atrás." }
+      ],
+      "estiramientos": [
+        { "nombre": "Cuádriceps de pie", "segundos": 30, "detalle": "Lleva el talón al glúteo sin arquear la espalda; cambia de pierna." },
+        { "nombre": "Isquiotibiales sentado", "segundos": 30, "detalle": "Pierna estirada, inclínate desde la cadera con la espalda larga." }
+      ]
+    },
+    "gluteos": {
+      "calentamiento": [
+        { "nombre": "Puente de glúteos", "segundos": 40, "detalle": "Sube la cadera apretando los glúteos arriba un segundo." },
+        { "nombre": "Patada de burro", "segundos": 40, "detalle": "A cuatro apoyos, empuja el talón al techo sin rotar la cadera." }
+      ],
+      "estiramientos": [
+        { "nombre": "Figura 4 tumbado", "segundos": 40, "detalle": "Cruza un tobillo sobre la rodilla contraria y acerca la pierna al pecho." },
+        { "nombre": "Estocada baja con cadera adelante", "segundos": 30, "detalle": "Rodilla trasera apoyada; empuja la cadera hacia delante suavemente." }
+      ]
+    },
+    "hombros": {
+      "calentamiento": [
+        { "nombre": "Rotaciones externas con banda o sin carga", "segundos": 40, "detalle": "Codos pegados al cuerpo, gira los antebrazos hacia fuera." },
+        { "nombre": "Elevaciones laterales sin peso", "segundos": 30, "detalle": "Sube los brazos hasta la altura del hombro con control." }
+      ],
+      "estiramientos": [
+        { "nombre": "Brazo cruzado al pecho", "segundos": 30, "detalle": "Atrae el brazo con la otra mano sin subir el hombro; cambia de lado." },
+        { "nombre": "Cuello lateral suave", "segundos": 20, "detalle": "Inclina la oreja al hombro sin forzar; cambia de lado." }
+      ]
+    },
+    "biceps": {
+      "calentamiento": [
+        { "nombre": "Flexión de codos sin peso", "segundos": 30, "detalle": "Dobla y estira los codos de forma lenta y completa." },
+        { "nombre": "Rotación de muñecas", "segundos": 20, "detalle": "Círculos con las muñecas en ambos sentidos." }
+      ],
+      "estiramientos": [
+        { "nombre": "Bíceps contra la pared", "segundos": 30, "detalle": "Palma apoyada en la pared con los dedos atrás; gira el torso al lado contrario." },
+        { "nombre": "Extensión de muñecas", "segundos": 20, "detalle": "Brazo estirado, palma arriba, tira suavemente de los dedos." }
+      ]
+    },
+    "triceps": {
+      "calentamiento": [
+        { "nombre": "Extensiones de codo sin peso", "segundos": 30, "detalle": "Codos arriba junto a las orejas, estira y dobla despacio." },
+        { "nombre": "Flexiones de rodillas lentas", "segundos": 30, "detalle": "Codos cerca del cuerpo, baja controlado." }
+      ],
+      "estiramientos": [
+        { "nombre": "Tríceps por encima de la cabeza", "segundos": 30, "detalle": "Mano a la espalda y empuja el codo con la otra mano; cambia de brazo." }
+      ]
+    },
+    "core": {
+      "calentamiento": [
+        { "nombre": "Rotaciones de torso", "segundos": 30, "detalle": "Pies firmes, gira el torso a ambos lados con los brazos sueltos." },
+        { "nombre": "Plancha corta", "segundos": 20, "detalle": "Cuerpo en línea recta, abdomen firme y respiración tranquila." }
+      ],
+      "estiramientos": [
+        { "nombre": "Cobra suave", "segundos": 30, "detalle": "Boca abajo, empuja el pecho hacia arriba con las manos; sin dolor lumbar." },
+        { "nombre": "Inclinación lateral de pie", "segundos": 30, "detalle": "Un brazo arriba, inclínate al lado contrario; cambia de lado." }
+      ]
+    },
+    "cardio": {
+      "calentamiento": [
+        { "nombre": "Marcha elevando rodillas", "segundos": 40, "detalle": "Rodillas a la altura de la cadera, ritmo cómodo." },
+        { "nombre": "Movilidad de tobillos", "segundos": 20, "detalle": "Círculos con cada tobillo y ponte de puntillas varias veces." }
+      ],
+      "estiramientos": [
+        { "nombre": "Gemelos en la pared", "segundos": 30, "detalle": "Talón trasero en el suelo, empuja la pared con el cuerpo recto." },
+        { "nombre": "Respiración profunda caminando", "segundos": 40, "detalle": "Camina despacio hasta que el pulso baje." }
+      ]
+    }
+  }
+}

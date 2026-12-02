@@ -86,6 +86,11 @@ def _series_y_repeticiones(socio: Socio, ejercicio: Ejercicio) -> tuple[int, int
     return series, min(REPETICIONES_POR_OBJETIVO[socio.objetivo], REPETICIONES_MAX)
 
 
+def volumen_para(socio: Socio, ejercicio: Ejercicio) -> tuple[int, int]:
+    """Series y volumen que corresponden a un ejercicio para este socio."""
+    return _series_y_repeticiones(socio, ejercicio)
+
+
 def _elegir_ejercicio(
     grupo: G, candidatos: Sequence[Ejercicio], usos: Counter[int], en_el_dia: set[int]
 ) -> Ejercicio | None:

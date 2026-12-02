@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="robots" content="noindex">
+  <title>GymCoach AI · Panel de entrenador</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body class="admin">
+  <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+
+  <main id="admin-acceso" class="admin-acceso" hidden>
+    <form id="form-admin" class="tarjeta formulario" novalidate>
+      <div class="marca">
+        <span class="logo-caja"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span>
+        <h1>Panel de entrenador</h1>
+      </div>
+      <p class="suave" id="admin-mensaje">Acceso solo para el equipo del gimnasio.</p>
+      <label class="campo"><span>Clave</span>
+        <input id="admin-clave" type="password" autocomplete="current-password" maxlength="200" required></label>
+      <button class="boton primario ancho grande" type="submit">Entrar</button>
+      <a class="suave" href="/app">← Volver a la app de socios</a>
+    </form>
+  </main>
+
+  <div id="admin-vista" class="admin-vista" hidden>
+    <header class="barra">
+      <a class="marca pequena" href="/" aria-label="GymCoach AI, ir al inicio">
+        <span class="logo-caja"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span>
+        <span>GymCoach AI · Entrenador</span>
+      </a>
+      <div class="usuario">
+        <button id="admin-recargar" type="button" class="boton secundario compacto">Actualizar</button>
+        <button id="admin-salir" type="button" class="boton secundario compacto">Salir</button>
+      </div>
+    </header>
+    <main class="contenido">
+      <div class="encabezado-panel">
+        <div>
+          <h2 class="titulo-panel">Tu gimnasio</h2>
+          <p class="suave">Últimos 28 días. Solo lectura.</p>
+        </div>
+      </div>
+      <div id="admin-kpis" class="estadisticas admin-kpis"></div>
+      <div class="columnas">
+        <div class="tarjeta"><h3>Entrenos por día de la semana</h3><div id="admin-dias" class="grafico" role="img" aria-label="Entrenos por día de la semana"></div></div>
+        <div class="tarjeta"><h3>Entrenos por semana</h3><div id="admin-semanas" class="grafico" role="img" aria-label="Entrenos por semana"></div></div>
+      </div>
+      <div class="tarjeta">
+        <div class="admin-tabla-cabecera">
+          <h3>Socios</h3>
+          <div id="admin-filtros" class="botones-segmento" role="group" aria-label="Filtrar por estado"></div>
+        </div>
+        <div class="tabla-envoltorio"><table id="admin-tabla">
+          <thead><tr><th>Socio</th><th>Estado</th><th>Último entreno</th><th>7 d</th><th>Adherencia</th><th>Racha</th><th>Peso</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <p id="admin-vacio" class="suave vacio-texto" hidden>No hay socios en este filtro.</p>
+      </div>
+    </main>
+
+    <dialog id="admin-detalle" class="dialogo" aria-labelledby="detalle-titulo">
+      <div class="dialogo-cabecera">
+        <div><h2 id="detalle-titulo">Socio</h2><p id="detalle-sub" class="suave"></p></div>
+        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <div id="detalle-cuerpo" class="detalle-cuerpo"></div>
+    </dialog>
+  </div>
+
+  <script src="/static/admin.js" defer></script>
+</body>
+</html>

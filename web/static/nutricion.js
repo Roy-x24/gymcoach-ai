@@ -100,8 +100,12 @@ function pintarNutricion(datos) {
 async function cargarNutricion() {
   const sexo = sexoGuardado();
   marcarSexo(sexo);
-  try { pintarNutricion(await api(`/nutricion?sexo=${sexo}`)); }
-  catch (error) { manejarError(error); }
+  try {
+    const datos = await api(`/nutricion?sexo=${sexo}`);
+    pintarNutricion(datos);
+    diario.objetivo = datos; // el diario compara lo consumido con este objetivo
+    cargarDiario();
+  } catch (error) { manejarError(error); }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
