@@ -20,7 +20,6 @@ from core.models import (
     RegistroProgreso,
     ResumenProgreso,
     Socio,
-    Sexo,
     SocioIn,
 )
 from core.nutricion import estimar
@@ -162,9 +161,10 @@ class GymService(ServiciosExtra):
 
     # ------------------------------ nutrición ----------------------------- #
 
-    def estimar_nutricion(self, socio_id: int, sexo: Sexo = Sexo.NO_INDICAR) -> Json:
+    def estimar_nutricion(self, socio_id: int) -> Json:
         """Estimación orientativa de calorías y macros del socio."""
-        return estimar(self._socio(socio_id), sexo).model_dump(mode="json")
+        socio = self._socio(socio_id)
+        return estimar(socio, socio.sexo).model_dump(mode="json")
 
 
 def _resumir(registros: list[RegistroProgreso]) -> ResumenProgreso:

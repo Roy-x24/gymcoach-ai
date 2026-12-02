@@ -27,7 +27,7 @@ from telegram_bot.bot import (
     BotTelegram,
 )
 from telegram_bot.vinculos import CodigosVinculo, normalizar_codigo
-from tests.conftest import datos_socio
+from tests.conftest import acceso, datos_socio
 from web.seguridad import CABECERA_CSRF, VALOR_CSRF
 
 pytestmark = pytest.mark.anyio
@@ -380,7 +380,7 @@ def test_la_web_no_emite_codigos_si_el_bot_no_esta_activo(repo: Repositorio) -> 
     socio = repo.crear_socio(SocioIn(**datos_socio()))
     with TestClient(create_app(repo, "k", bot=False)) as cliente:
         h = {CABECERA_CSRF: VALOR_CSRF}
-        assert cliente.post("/api/entrar", json={"socio_id": socio.id}, headers=h).status_code == 200
+        assert cliente.post("/api/entrar", json=acceso(repo, socio.id), headers=h).status_code == 200
         assert cliente.get("/api/telegram").json() == {"vinculado": False, "bot_activo": False, "bot": None}
         r = cliente.post("/api/telegram/codigo", headers=h)
     assert r.status_code == 503 and "TELEGRAM_BOT_ACTIVO" in r.json()["detail"]
@@ -393,7 +393,7 @@ def test_la_web_emite_un_codigo_que_el_bot_canjea(repo: Repositorio) -> None:
     app = create_app(repo, "k", bot=False)
     with TestClient(app) as cliente:
         h = {CABECERA_CSRF: VALOR_CSRF}
-        cliente.post("/api/entrar", json={"socio_id": socio.id}, headers=h)
+        cliente.post("/api/entrar", json=acceso(repo, socio.id), headers=h)
         # Simula el bot en marcha (el arranque real hace polling a Telegram).
         estado: EstadoTelegram = app.state.telegram
         estado.bot = type("B", (), {"usuario": "gymcoach_bot"})()
@@ -410,7 +410,7 @@ def test_desvincular_desde_la_web(repo: Repositorio) -> None:
     repo.actualizar_telegram(socio.id, "777")
     with TestClient(create_app(repo, "k", bot=False)) as cliente:
         h = {CABECERA_CSRF: VALOR_CSRF}
-        cliente.post("/api/entrar", json={"socio_id": socio.id}, headers=h)
+        cliente.post("/api/entrar", json=acceso(repo, socio.id), headers=h)
         assert cliente.get("/api/telegram").json()["vinculado"] is True
         assert cliente.post("/api/telegram/desvincular", headers=h).json() == {"vinculado": False}
     assert repo.obtener_socio(socio.id).telegram_chat_id is None  # type: ignore[union-attr]

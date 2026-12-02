@@ -43,3 +43,16 @@ def repo(db_path: Path) -> Repositorio:
 def socio(repo: Repositorio) -> Socio:
     """Un socio principiante ya creado."""
     return repo.crear_socio(SocioIn(**datos_socio()))
+
+
+CLAVE_PRUEBA = "clave-de-pruebas-123"
+
+
+def acceso(repo: Repositorio, socio_id: int) -> dict[str, str]:
+    """Credenciales de un socio de prueba (crea su cuenta si no la tiene)."""
+    from core.cuentas import cifrar
+
+    correo = f"socio{socio_id}@ejemplo.com"
+    if repo.cuenta_por_correo(correo) is None:
+        repo.crear_cuenta(socio_id, correo, clave_hash=cifrar(CLAVE_PRUEBA))
+    return {"correo": correo, "clave": CLAVE_PRUEBA}

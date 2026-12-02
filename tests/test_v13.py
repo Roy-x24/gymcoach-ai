@@ -34,7 +34,7 @@ from core.planner import construir_rutina
 from core.progresion import Accion, calcular_progresion
 from core.repositorio import Repositorio
 from mcp_server.services import GymService
-from tests.conftest import datos_socio
+from tests.conftest import acceso, datos_socio
 from tests.test_web import CSRF, Entorno, entorno  # noqa: F401  (fixture)
 from web.admin import SesionesAdmin
 
@@ -385,7 +385,7 @@ def test_el_panel_exige_la_clave(admin) -> None:  # type: ignore[no-untyped-def]
 
 def test_la_sesion_de_socio_no_abre_el_panel(admin, repo: Repositorio) -> None:  # type: ignore[no-untyped-def]
     cliente, socio = admin
-    cliente.post("/api/entrar", json={"socio_id": socio.id}, headers=CSRF)
+    cliente.post("/api/entrar", json=acceso(repo, socio.id), headers=CSRF)
     assert cliente.get("/api/admin/socios").status_code == 401
     _entrar_admin(cliente)
     cliente.post("/api/salir", headers=CSRF)  # salir como socio no cierra la sesión de entrenador

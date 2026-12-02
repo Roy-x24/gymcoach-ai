@@ -109,7 +109,7 @@ uvicorn api.main:create_app --factory --host 127.0.0.1 --port 8000
 
 Abre **http://127.0.0.1:8000** en el navegador: verás la landing de presentación. Sus botones llevan a la app en **http://127.0.0.1:8000/app** (*Crear mi cuenta* abre directamente el registro; si ya tienes sesión, dicen *Ir a mi panel*).
 
-- **Entrar / Registrarme:** con tu ID de socio, o creando la cuenta con el formulario (se te muestra tu ID).
+- **Entrar / Registrarme:** con correo y contraseña, o con **Continuar con Google**. El sexo se elige al crear la cuenta (y se puede cambiar en el perfil).
 - **Chat:** conversa con el mismo agente de la consola (con sugerencias rápidas). Bajo el saludo, la tarjeta **Hoy** muestra el entreno del día.
 - **Entreno guiado:** *▶ Empezar entreno* (en la tarjeta Hoy o en cada día de la rutina) abre una pantalla paso a paso: serie actual, temporizador de descanso (±15 s), series por tiempo con cuenta regresiva y, al terminar, guarda el día en tu progreso.
 - **Cargas y récords:** en el entreno guiado anotas peso y repeticiones de cada serie. La app guarda tus récords (carga, 1RM estimado) y aplica **sobrecarga progresiva** (sube, mantiene o descarga según lo que completaste). Se ve en *Mi progreso → Fuerza y récords*.
@@ -126,7 +126,7 @@ Abre **http://127.0.0.1:8000** en el navegador: verás la landing de presentaci�
 - **Mi perfil:** toca tu nombre arriba a la derecha para cambiar tus datos; si cambias nivel, objetivo, días o equipo, la rutina se recalcula (`PUT /api/perfil`).
 
 Notas:
-- Escucha solo en `127.0.0.1` (uso local). No lo expongas a internet: el acceso es por ID de socio, sin contraseña (ver `docs/seguridad.md`).
+- Escucha solo en `127.0.0.1` (uso local). No lo expongas a internet: la consola entra por ID de socio sin contraseña y no hay verificación de correo (ver `docs/seguridad.md`).
 - El chat necesita un LLM configurado en `.env` (rutina y progreso funcionan sin él). Si falta, el chat muestra el motivo.
 - Cada sesión con chat lanza su propio servidor MCP; las sesiones expiran tras 30 minutos de inactividad.
 - `API_KEY` solo es necesaria para `/recordatorios/hoy` (n8n); la web funciona sin ella.
@@ -234,6 +234,23 @@ Las pruebas no necesitan red, Ollama ni API key: el LLM se sustituye por un dobl
 
 ## Limitaciones conocidas
 
-- La "autenticación" (consola y web) es el ID de socio; la web añade una cookie de sesión aleatoria pero **no hay contraseña**. Pensada para uso local. Contraseñas/OAuth quedan fuera del alcance (ver `docs/seguridad.md`).
+- La web usa correo y contraseña (hash scrypt) o Google (OpenID Connect). No verifica el correo ni permite recuperar la contraseña por email; se restablece con `python -m scripts.crear_cuenta --socio N`. La consola sigue entrando por ID de socio (uso local del administrador).
 - Los guardrails por expresiones regulares son una capa más y pueden tener falsos positivos/negativos; el aislamiento entre socios se impone en código, no depende de ellas.
 - Un modelo local pequeño puede conversar peor, pero la rutina la calcula un planner determinista, no el LLM.
+
+## Cuentas y «Continuar con Google»
+
+**Socios que ya existían** (creados cuando se entraba por ID): ponles correo y contraseña con
+
+```powershell
+python -m scripts.crear_cuenta --socio 1
+```
+
+**Google** (opcional):
+
+1. En [Google Cloud Console](https://console.cloud.google.com/) crea un proyecto y configura la *pantalla de consentimiento OAuth* (tipo externo; añade tu correo como usuario de prueba).
+2. *Credenciales → Crear credenciales → ID de cliente de OAuth → Aplicación web*.
+3. En *URI de redireccionamiento autorizados* añade `http://127.0.0.1:8000/api/google/callback`.
+4. Copia el ID y el secreto en `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) y reinicia el servidor.
+
+Abre la app siempre con `http://127.0.0.1:8000` (no `localhost`) para que coincida con el URI autorizado.
