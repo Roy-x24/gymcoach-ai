@@ -1,5 +1,6 @@
 # Proceso de desarrollo con IA
 
+n> Bitácora de las primeras versiones. Lo posterior (cuentas, multiagentes, RAG) está en `specs/ai-log.md`.
 El proyecto se desarrolló con **Claude Code** como asistente de ingeniería, siguiendo **Spec-Driven Development (SDD)**: la IA no empezó escribiendo código, sino especificaciones que luego gobernaron la implementación y las pruebas. El orden fue el de `specs/constitution.md` §5: constitución → spec → plan → tareas → código → pruebas → documentación.
 
 > Rol de cada parte: la persona define el alcance, los entregables y las restricciones y revisa los resultados; la IA redacta, implementa, ejecuta las pruebas y propone correcciones. Las decisiones de diseño se registran abajo con su motivo.
