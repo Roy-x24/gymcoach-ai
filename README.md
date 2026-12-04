@@ -8,7 +8,9 @@ Agente de IA en Python para un gimnasio. Conversa con un socio **por consola o d
 - Desarrollado con **Spec-Driven Development**: ver [`specs/`](specs/) (constitución → spec → plan → tareas).
 
 ## Documentos del proyecto
-[Outcome](specs/outcome.md) · [Arquitectura final](specs/architecture.md) · [Reglas de negocio](specs/business-rules.md) · [API](specs/api.md) · [Criterios de aceptación](specs/acceptance-criteria.md) · [Modelo de datos](specs/data-model.md) · [AI log](specs/ai-log.md) · [Seguridad](docs/seguridad.md) · [Historial](CHANGELOG.md)
+**Arranque rápido (Windows):** doble clic en `Iniciar-GymCoach.bat`.
+
+[Outcome](specs/outcome.md) · [Arquitectura final](specs/architecture.md) · [Reglas de negocio](specs/business-rules.md) · [API](specs/api.md) · [Criterios de aceptación](specs/acceptance-criteria.md) · [Modelo de datos](specs/data-model.md) · [AI log](specs/ai-log.md) · [Seguridad](docs/seguridad.md) · [Historial](CHANGELOG.md) · [Auditoría](docs/auditoria.md)
 
 ## Multiagentes
 El chat usa un **orquestador** que reparte entre **entrenador**, **analista** y **técnico** (con RAG sobre las fichas), y un **revisor**. Cada respuesta muestra qué agentes intervinieron. Detalle en [specs/architecture.md](specs/architecture.md).
@@ -35,7 +37,7 @@ n8n ──HTTP + X-API-Key──> api (GET /recordatorios/hoy) ─────�
 | `web/` | Interfaz web: landing (`/`), app (`/app`), rutas `/api/*`, sesiones, límites, cabeceras de seguridad y `static/` (HTML/CSS/JS sin frameworks) |
 | `n8n/` | `recordatorios.json` y `resumen_semanal.json` (workflows importables) |
 | `telegram_bot/` | Bot de Telegram interactivo (long polling dentro de la API) y códigos de vinculación |
-| `tests/` | Suite pytest (más de 400 pruebas, sin red ni LLM real) |
+| `tests/` | Suite pytest (457 pruebas, sin red ni LLM real) |
 | `docs/` | [`proceso-ia.md`](docs/proceso-ia.md), [`seguridad.md`](docs/seguridad.md), [`antipatrones.md`](docs/antipatrones.md) |
 
 ## Requisitos
