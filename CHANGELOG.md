@@ -23,3 +23,6 @@
 
 ## 1.6 – 2026-12-02
 - Resource y prompt MCP, RAG con embeddings, CI en GitHub Actions, frase con IA en el resumen de n8n, trazabilidad y flujo de agentes de desarrollo.
+
+## 1.7 – 2026-12-04
+- Animaciones de los 37 movimientos de calentamiento y estiramiento (botón «Ver»).

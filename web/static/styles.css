@@ -838,3 +838,7 @@ td.notas { overflow-wrap: anywhere; color: var(--suave); }
 .boton-google[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 
 .burbuja .agentes { margin: .5rem 0 0; font-size: .7rem; color: var(--tenue); letter-spacing: .02em; }
+
+.extra-item { display: grid; grid-template-columns: 1fr auto; gap: .4rem; align-items: stretch; }
+.extra-ver { font: inherit; font-size: .8rem; font-weight: 700; color: var(--acento); background: var(--panel-2); border: 1px solid var(--borde-suave); border-radius: var(--radio-sm); padding: 0 .7rem; cursor: pointer; }
+.extra-ver:hover { border-color: var(--acento); }

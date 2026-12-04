@@ -503,3 +503,13 @@ def test_las_fotos_no_se_cargan_desde_otros_origenes(entorno: Entorno) -> None: 
 def test_catalogo_semilla_sigue_intacto() -> None:
     assert len(CATALOGO_SEMILLA) >= 38 and {d.value for d in Dia} >= {"lunes", "domingo"}
     _ = AccesoDenegadoError  # (se importa para documentar el error de aislamiento)
+
+
+def test_cada_movimiento_de_calentamiento_y_estiramiento_tiene_animacion() -> None:
+    datos = json.loads((RAIZ_WEB / "calentamiento.json").read_text(encoding="utf-8"))
+    nombres = {i["nombre"] for i in datos["general"]}
+    for bloque in datos["grupos"].values():
+        nombres |= {i["nombre"] for i in bloque["calentamiento"] + bloque["estiramientos"]}
+    js = (RAIZ_WEB / "animaciones.js").read_text(encoding="utf-8")
+    con_demo = set(re.findall(r"^  '([^']+)': \['\w+'", js, re.M))
+    assert not nombres - con_demo, nombres - con_demo
