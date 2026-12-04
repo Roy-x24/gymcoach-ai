@@ -411,6 +411,254 @@ const DEMOS = {
   'Burpees': ['burpee', null, 3.6, 'bucle'],
 };
 
+// ------------------------------------------------- calentamiento y estiramientos
+const onda = (t) => Math.sin(2 * Math.PI * t);
+const parado = (tronco = 180, vista = 'lado') => {
+  if (vista === 'frente') { const f = cuerpo([100, 66], tronco, 'frente'); espejoPiernas(f, 4, 2); return f; }
+  return dePie([100, 66], tronco);
+};
+const pared = (f, x) => linea(f, [x, 10], [x, SUELO]);
+/** A cuatro apoyos: rodillas y manos en el suelo. */
+function cuadrupedia() {
+  const f = cuerpo([82, 92], 105);
+  piernasAng(f, 0, -90);
+  brazos(f, [f.hombros[0][0] + 2, SUELO], -1);
+  return f;
+}
+/** Paso en el sitio: `alto` es el ángulo máximo del muslo. */
+function pasos(t, alto, flexion) {
+  const s = onda(t);
+  const f = cuerpo([100, 66 - 3 * Math.abs(s)], 176);
+  [s, -s].forEach((v, i) => {
+    const sube = Math.max(v, 0);
+    piernaAng(f, i, alto * sube, alto * sube - flexion * sube);
+    brazoAng(f, i, -32 * v, -32 * v + 70);
+  });
+  return f;
+}
+
+Object.assign(MOVIMIENTOS, {
+  trote: (t) => pasos(t, 35, 85),
+  marcha: (t) => pasos(t, 88, 100),
+  caminarRespirando(t) {
+    const f = pasos(t, 24, 30);
+    brazosAng(f, mezcla(10, 160, vaiven(t)), mezcla(14, 170, vaiven(t)));
+    return f;
+  },
+  circulosBrazos(t) { const f = parado(); brazosAng(f, 360 * t, 360 * t); return f; },
+  aperturas(t) { const f = parado(180, 'frente'); espejoBrazos(f, mezcla(92, 6, t), mezcla(94, -78, t)); return f; },
+  flexionPared(t) {
+    const h = [mezcla(114, 130, t), 0];
+    h[1] = SUELO - Math.sqrt(Math.max(85 ** 2 - (h[0] - 96) ** 2, 0));
+    const f = cuerpoRecto(h, [96, SUELO]);
+    piernas(f, [98, SUELO], 1);
+    brazos(f, [149, h[1] + 4], -1);
+    pared(f, 151);
+    return f;
+  },
+  pechoPuerta(t) {
+    const f = dePie([mezcla(96, 108, t), 66], 180);
+    brazo(f, 0, [84, 34], 1);
+    brazoAng(f, 1, 5, 8);
+    pared(f, 81);
+    return f;
+  },
+  brazosAtras(t) { const f = parado(); const a = mezcla(-8, -62, t); brazosAng(f, a, a - 6); return f; },
+  gatoVaca(t) {
+    const f = cuadrupedia();
+    const medio = mezclaPunto(f.pelvis, f.cuello, 0.5);
+    f.espalda = [medio[0], medio[1] + mezcla(-11, 8, t)];
+    f.cabeza = [f.cabeza[0], f.cabeza[1] + mezcla(10, -8, t)];
+    return f;
+  },
+  remoAire(t) { const f = dePie([96, 66], 168); brazosAng(f, mezcla(86, -48, t), mezcla(90, 62, t)); return f; },
+  posturaNino(t) {
+    const f = cuerpo([mezcla(86, 78, t), mezcla(92, 102, t)], mezcla(130, 80, t));
+    piernasAng(f, mezcla(22, 57, t), -90);
+    const a = mezcla(40, 84, t);
+    brazosAng(f, a, a);
+    const medio = mezclaPunto(f.pelvis, f.cuello, 0.5);
+    f.espalda = [medio[0], medio[1] - 11 * t]; // espalda redondeada al sentarse sobre los talones
+    return f;
+  },
+  colgado(t) {
+    const f = cuerpo([mezcla(97, 104, t), 80], mezcla(182, 178, t));
+    linea(f, [64, 6], [136, 6]);
+    brazos(f, [101, 8], -1);
+    piernasAng(f, 18, -78);
+    return f;
+  },
+  balanceo(t) {
+    const f = parado();
+    const a = mezcla(-38, 52, t);
+    piernaAng(f, 0, a, a - 6);
+    brazos(f, [132, 52], -1);
+    pared(f, 135);
+    return f;
+  },
+  cuadriceps(t) {
+    const f = parado();
+    piernaAng(f, 0, mezcla(0, -10, t), mezcla(0, -168, t));
+    brazo(f, 0, pie(f), 1);
+    brazoAng(f, 1, mezcla(10, 70, t), mezcla(10, 90, t));
+    return f;
+  },
+  isquios(t) {
+    const f = cuerpo([72, 112], mezcla(180, 126, t));
+    piernasAng(f, 91, 91);
+    brazos(f, [mezcla(98, 122, t), 108], -1);
+    return f;
+  },
+  patadaBurro(t) {
+    const f = cuadrupedia();
+    piernaAng(f, 0, mezcla(0, -100, t), mezcla(-90, -172, t));
+    return f;
+  },
+  figura4(t) {
+    const f = cuerpo([86, 112], 90);
+    piernaAng(f, 1, mezcla(-135, -168, t), mezcla(-35, -68, t));
+    pierna(f, 0, mezclaPunto(f.caderas[1], f.piernas[1][0], 0.8), -1);
+    brazos(f, f.piernas[1][0], -1);
+    return f;
+  },
+  estocadaBaja(t) {
+    const f = cuerpo([mezcla(88, 104, t), mezcla(90, 98, t)], 178);
+    pierna(f, 0, [128, SUELO], 1);
+    piernaAng(f, 1, -42, -92);
+    brazos(f, f.piernas[0][0], -1);
+    return f;
+  },
+  rotacionExterna(t) { const f = parado(180, 'frente'); espejoBrazos(f, 6, mezcla(-72, 104, t)); return f; },
+  elevacionSinPeso(t) { const f = parado(180, 'frente'); const a = mezcla(10, 88, t); espejoBrazos(f, a, a + 4); return f; },
+  brazoCruzado(t) {
+    const f = parado(180, 'frente');
+    brazoAng(f, 0, mezcla(10, -78, t), mezcla(10, -94, t));
+    brazoAng(f, 1, mezcla(-10, 24, t), mezcla(-10, 128, t));
+    return f;
+  },
+  cuelloLateral(t) {
+    const f = parado(180, 'frente');
+    f.cabeza = [f.cabeza[0] + mezcla(-8, 8, t), f.cabeza[1] + Math.abs(mezcla(-3, 3, t))];
+    espejoBrazos(f, 10, 6);
+    return f;
+  },
+  flexionCodos(t) { const f = parado(); brazosAng(f, 4, mezcla(6, 150, t)); return f; },
+  munecas(t) {
+    const f = parado();
+    brazosAng(f, 24, 96);
+    linea(f, mano(f), desde(mano(f), 8, 360 * t));
+    return f;
+  },
+  bicepsPared(t) {
+    const f = dePie([mezcla(96, 106, t), 66], 180);
+    brazo(f, 0, [68, 52], 1);
+    brazoAng(f, 1, 4, 8);
+    pared(f, 65);
+    return f;
+  },
+  extensionMuneca(t) {
+    const f = parado();
+    brazoAng(f, 0, 90, 90);
+    const m = mano(f);
+    const dedos = desde(m, 8, mezcla(80, 6, t));
+    brazo(f, 1, dedos, -1);
+    linea(f, m, dedos);
+    return f;
+  },
+  extensionCodos(t) { const f = parado(); brazosAng(f, 140, mezcla(285, 142, t)); return f; },
+  flexionRodillas(t) {
+    const rodilla = [72, SUELO];
+    const h = [126, SUELO - mezcla(36, 16, t)];
+    const tronco = anguloEntre(rodilla, h);
+    const f = cuerpo(desde(rodilla, LARGO.muslo, tronco), tronco);
+    piernasAng(f, tronco - 180, -128);
+    brazos(f, [130, SUELO], -1);
+    return f;
+  },
+  tricepsArriba(t) {
+    const f = parado();
+    brazoAng(f, 0, 174, mezcla(240, 322, t));
+    brazo(f, 1, f.brazos[0][0], -1);
+    return f;
+  },
+  rotacionTorso(t) {
+    const s = onda(t);
+    const f = parado(180, 'frente');
+    brazoAng(f, 0, 35 + 55 * s, 45 + 75 * s);
+    brazoAng(f, 1, -35 + 55 * s, -45 + 75 * s);
+    f.cabeza = [f.cabeza[0] + 4 * s, f.cabeza[1]];
+    return f;
+  },
+  cobra(t) {
+    const f = cuerpo([84, 114], mezcla(91, 138, t));
+    piernasAng(f, -90, -90);
+    brazos(f, [114, SUELO], -1);
+    return f;
+  },
+  inclinacionLateral(t) {
+    const f = parado(mezcla(180, 156, t), 'frente');
+    brazoAng(f, 1, mezcla(225, 148, t), mezcla(165, 122, t));
+    brazoAng(f, 0, 8, 6);
+    return f;
+  },
+  tobillos(t) {
+    const f = cuerpo([100, 66 - 7 * t], 180);
+    piernas(f, [102, SUELO - 7 * t], 1);
+    linea(f, pie(f), [111, SUELO]);
+    brazosAng(f, 4, 6);
+    return f;
+  },
+  gemelos(t) {
+    const f = cuerpo([mezcla(94, 106, t), mezcla(72, 76, t)], 160);
+    pierna(f, 0, [118, SUELO], 1);
+    pierna(f, 1, [70, SUELO], 1);
+    brazos(f, [148, 46], -1);
+    pared(f, 151);
+    return f;
+  },
+});
+
+// Calentamiento y estiramientos (los que repiten un ejercicio del catálogo reutilizan su movimiento).
+const DEMOS_CALENTAMIENTO = {
+  'Trote suave en el sitio': ['trote', null, 0.8, 'bucle'],
+  'Círculos de brazos': ['circulosBrazos', null, 2.4, 'bucle'],
+  'Aperturas de brazos': ['aperturas', null, 2.2],
+  'Flexiones lentas en pared': ['flexionPared', null, 4],
+  'Estiramiento de pecho en puerta': ['pechoPuerta', null, 5],
+  'Brazos entrelazados atrás': ['brazosAtras', null, 5],
+  'Gato-vaca': ['gatoVaca', null, 4],
+  'Remo con banda o sin carga': ['remoAire', null, 2.4],
+  'Postura del niño': ['posturaNino', null, 6],
+  'Colgarse de una barra o agarrar un poste': ['colgado', null, 5],
+  'Sentadillas sin peso': ['sentadilla', null, 2.8],
+  'Balanceo de piernas': ['balanceo', null, 1.8],
+  'Cuádriceps de pie': ['cuadriceps', null, 5],
+  'Isquiotibiales sentado': ['isquios', null, 5],
+  'Patada de burro': ['patadaBurro', null, 2.4],
+  'Figura 4 tumbado': ['figura4', null, 5],
+  'Estocada baja con cadera adelante': ['estocadaBaja', null, 5],
+  'Rotaciones externas con banda o sin carga': ['rotacionExterna', null, 2.4],
+  'Elevaciones laterales sin peso': ['elevacionSinPeso', null, 2.4],
+  'Brazo cruzado al pecho': ['brazoCruzado', null, 5],
+  'Cuello lateral suave': ['cuelloLateral', null, 6],
+  'Flexión de codos sin peso': ['flexionCodos', null, 2.4],
+  'Rotación de muñecas': ['munecas', null, 1.4, 'bucle'],
+  'Bíceps contra la pared': ['bicepsPared', null, 5],
+  'Extensión de muñecas': ['extensionMuneca', null, 5],
+  'Extensiones de codo sin peso': ['extensionCodos', null, 2.4],
+  'Flexiones de rodillas lentas': ['flexionRodillas', null, 4],
+  'Tríceps por encima de la cabeza': ['tricepsArriba', null, 5],
+  'Rotaciones de torso': ['rotacionTorso', null, 2, 'bucle'],
+  'Plancha corta': ['plancha', null, 3.2],
+  'Cobra suave': ['cobra', null, 5],
+  'Inclinación lateral de pie': ['inclinacionLateral', null, 5],
+  'Marcha elevando rodillas': ['marcha', null, 1.2, 'bucle'],
+  'Movilidad de tobillos': ['tobillos', null, 1.8],
+  'Gemelos en la pared': ['gemelos', null, 5],
+  'Respiración profunda caminando': ['caminarRespirando', null, 4, 'bucle'],
+};
+Object.assign(DEMOS, DEMOS_CALENTAMIENTO);
+
 // -------------------------------------------------------------------- tiempo
 const suavizar = (x) => x * x * (3 - 2 * x);
 /** Ida y vuelta con pausas breves en los extremos. */
@@ -469,7 +717,9 @@ function dibujarFigura(capa, f) {
   const nodos = [...f.props.filter((p) => p.tipo === 'caja' || p.tipo === 'linea').map(dibujarProp)];
   nodos.push(...dibujarExtremidad(f.caderas[1], f.piernas[1], `miembro ${lejos}`.trim()),
     ...dibujarExtremidad(f.hombros[1], f.brazos[1], `miembro ${lejos}`.trim()));
-  nodos.push(segmento(f.pelvis, f.cuello, 'tronco'));
+  // `espalda` (opcional) permite redondear o arquear el tronco.
+  if (f.espalda) nodos.push(segmento(f.pelvis, f.espalda, 'tronco'), segmento(f.espalda, f.cuello, 'tronco'));
+  else nodos.push(segmento(f.pelvis, f.cuello, 'tronco'));
   if (!lado) nodos.push(segmento(f.hombros[0], f.hombros[1], 'tronco fino'), segmento(f.caderas[0], f.caderas[1], 'tronco fino'));
   nodos.push(svg('circle', { cx: f.cabeza[0].toFixed(1), cy: f.cabeza[1].toFixed(1), r: String(LARGO.cabeza), class: 'cabeza' }));
   nodos.push(...dibujarExtremidad(f.caderas[0], f.piernas[0], 'miembro'),
@@ -498,7 +748,7 @@ function detenerDemo() {
 }
 
 /** Crea el reproductor de la demo de un ejercicio, o null si no tiene. */
-function crearDemo(nombre) {
+function crearDemo(nombre, ayuda = 'Sigue el ritmo: baja controlando y sube con fuerza.') {
   const definicion = DEMOS[nombre];
   if (!definicion) return null;
   const [movimiento, variante = null, periodo = 2.4, modo = 'vaiven'] = definicion;
@@ -545,5 +795,5 @@ function crearDemo(nombre) {
     el('div', { class: 'demo-pantalla' }, raiz,
       el('span', { class: 'demo-etiqueta' }, el('i', { 'aria-hidden': 'true' }), 'Demo animada'), contador),
     el('figcaption', { class: 'demo-controles' }, pausa, lento,
-      el('span', { class: 'demo-ayuda' }, 'Sigue el ritmo: baja controlando y sube con fuerza.')));
+      el('span', { class: 'demo-ayuda' }, ayuda)));
 }

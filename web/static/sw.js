@@ -5,7 +5,7 @@
  *   Esa copia se borra al cerrar sesión (ver limpiarDatosLocales en pwa.js).
  * - Escrituras (POST/PUT), chat y recordatorios: nunca se interceptan ni se guardan. */
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE_ESTATICOS = `gc-estaticos-${VERSION}`;
 const CACHE_DATOS = 'gc-datos';
 const PRECARGA = [

@@ -35,12 +35,14 @@ function pintarExtras(tipo) {
     const fila = el('button', { type: 'button', class: 'extra-fila', 'aria-pressed': 'false' }, marca,
       el('span', { class: 'extra-texto' }, el('b', {}, item.nombre), el('small', {}, item.detalle)),
       el('span', { class: 'extra-tiempo' }, `${item.segundos} s`));
+    const ver = el('button', { type: 'button', class: 'extra-ver', 'aria-label': `Ver cómo se hace: ${item.nombre}` }, '▶ Ver');
+    ver.addEventListener('click', () => abrirDemoExtra(item, calentamiento));
     fila.addEventListener('click', () => {
       const hecho = fila.getAttribute('aria-pressed') !== 'true';
       fila.setAttribute('aria-pressed', String(hecho));
       marca.textContent = hecho ? '✓' : '○';
     });
-    return fila;
+    return el('div', { class: 'extra-item' }, fila, ver);
   });
   const seguir = calentamiento ? comenzarSeries : terminarEntreno;
   $('#entreno-cuerpo').replaceChildren(
@@ -54,6 +56,22 @@ function pintarExtras(tipo) {
     el('div', { class: 'entreno-acciones' },
       botonAccionEntreno(calentamiento ? 'Empezar entreno' : 'Terminar', 'primario grande', seguir),
       botonAccionEntreno(calentamiento ? 'Saltar calentamiento' : 'Saltar estiramientos', 'secundario', seguir)));
+}
+
+/** Ficha con la animación de un movimiento de calentamiento o estiramiento. */
+function abrirDemoExtra(item, calentamiento) {
+  $('#ficha-titulo').textContent = item.nombre;
+  const tipo = $('#ficha-grupo');
+  tipo.textContent = calentamiento ? 'Calentamiento' : 'Estiramiento';
+  tipo.className = 'grupo';
+  const demo = crearDemo(item.nombre, calentamiento ? 'Muévete suave y sin rebotes.' : 'Mantén la posición y respira con calma.');
+  $('#ficha-cuerpo').replaceChildren(...[
+    demo,
+    el('div', { class: 'ficha-que-es' }, el('h3', {}, 'Cómo se hace'), el('p', {}, item.detalle)),
+    el('p', { class: 'ficha-volumen' }, 'Duración: ', el('b', {}, `${item.segundos} segundos`)),
+    el('p', { class: 'nota' }, 'Si sientes dolor, detente y consulta a un profesional.'),
+  ].filter(Boolean));
+  abrirDialogo($('#dialogo-ficha'));
 }
 
 // ---------------------------------------------------------------- cambio de ejercicio
