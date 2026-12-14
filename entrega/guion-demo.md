@@ -9,6 +9,7 @@
 | 2:45–4:00 | 5. Demo | Los seis pasos de la lámina. |
 
 ## Antes de entrar
+- Abrir `Iniciar-GymCoach.bat` (doble clic) antes de salir.
 - Docker Desktop, Ollama y la API encendidos; enviar un «hola» al chat para cargar el modelo.
 - Sesión ya iniciada en una pestaña y Telegram abierto.
 - Plan B si algo falla: capturas de cada paso.
