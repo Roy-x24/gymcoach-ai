@@ -57,6 +57,32 @@ TECNICO = Rol(
 )
 ROLES: dict[str, Rol] = {r.nombre: r for r in (ENTRENADOR, ANALISTA, TECNICO)}
 
+NOMBRES = {"entrenador": "Entrenador", "analista": "Analista", "tecnico": "Técnico"}
+ACCIONES = {
+    "obtener_socio": "leyó tu perfil",
+    "listar_ejercicios": "consultó el catálogo de ejercicios",
+    "obtener_rutina": "leyó tu rutina",
+    "generar_rutina": "generó una rutina",
+    "guardar_rutina": "guardó la rutina",
+    "consultar_progreso": "consultó tu progreso",
+    "registrar_progreso": "registró tu progreso",
+    "consultar_cargas": "consultó tus cargas y récords",
+}
+
+
+def describir_pasos(nombre: str, nuevos: Sequence[Message]) -> list[str]:
+    """Lo que hizo un especialista en el turno, en frases para el socio (sin datos ni argumentos)."""
+    quien, pasos = NOMBRES[nombre], []
+    if any(m.role == "user" and "FICHAS recuperadas:" in m.content for m in nuevos):
+        pasos.append(f"{quien}: buscó en las fichas de ejercicios (RAG)")
+    for m in nuevos:
+        if m.role == "tool":
+            accion = ACCIONES.get(m.tool_name or "", "intentó una herramienta")
+            fallo = " (no se permitió o falló)" if "ERROR: " in m.content else ""
+            pasos.append(f"{quien}: {accion}{fallo}")
+    return pasos or [f"{quien}: respondió sin usar herramientas"]
+
+
 # El orden importa: «¿cómo se hace la sentadilla?» es técnica; «completé mi entrenamiento», progreso.
 _RUTAS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("tecnico", re.compile(r"\bcomo (se )?(hace|hacen|hago|realiza|ejecuta)|\btecnica\b|\bpostura\b|\bque musculos\b|\bpara que sirve\b|\bque es (el|la|un|una)\b")),
@@ -112,24 +138,27 @@ class Orquestador:
         self._mensajes: list[Message] = []
         self.ultimo_agente: str | None = None
         self.traza: list[str] = []  # agentes que intervinieron en el último turno
+        self.pasos: list[str] = []  # qué hizo cada uno, para mostrarlo en el chat
 
     @property
     def historial(self) -> Sequence[Message]:
         """Historial compartido de la conversación."""
         return tuple(self._mensajes)
 
-    async def _elegir(self, texto: str) -> str:
+    async def _elegir(self, texto: str) -> tuple[str, str]:
         """Reglas primero (rápido y predecible); si no bastan, seguir con el agente anterior o
         preguntar al LLM orquestador."""
-        elegido = enrutar_por_reglas(texto) or self.ultimo_agente
-        if elegido:
-            return elegido
+        por_regla = enrutar_por_reglas(texto)
+        if por_regla:
+            return por_regla, "por palabras clave"
+        if self.ultimo_agente:
+            return self.ultimo_agente, "para seguir la conversación"
         try:
             respuesta = await self._llm.chat(PROMPT_ORQUESTADOR, [Message("user", texto)], [], solo_texto=True)
         except LLMError:
-            return ENTRENADOR.nombre
+            return ENTRENADOR.nombre, "por defecto"
         palabra = normalizar(respuesta.text)
-        return next((n for n in ROLES if n in palabra), ENTRENADOR.nombre)
+        return next((n for n in ROLES if n in palabra), ENTRENADOR.nombre), "consultando al modelo"
 
     async def _revisar(self, agente: GymCoachAgent, borrador: str, nuevos: Sequence[Message]) -> str:
         """El revisor solo actúa si hubo datos de herramientas que contrastar."""
@@ -137,6 +166,7 @@ class Orquestador:
         if not (self._revisor and datos and borrador):
             return borrador
         self.traza.append("revisor")
+        self.pasos.append("Revisor: comparó la respuesta con los datos")
         try:
             veredicto = await self._llm.chat(
                 PROMPT_REVISOR, [Message("user", f"DATOS:\n{datos}\n\nBORRADOR:\n{borrador}")], [], solo_texto=True
@@ -151,7 +181,7 @@ class Orquestador:
     async def responder(self, texto: str) -> str:
         """Filtra, enruta, delega en el especialista y revisa."""
         texto = texto.strip()
-        self.traza = []
+        self.traza, self.pasos = [], []
         if not texto:
             return MENSAJE_VACIO
         if len(texto) > MAX_ENTRADA:
@@ -160,14 +190,16 @@ class Orquestador:
         if veredicto is not Veredicto.OK:
             LOG.warning("Entrada bloqueada por guardrail: %s", veredicto.value)
             self.traza = ["guardrail"]
+            self.pasos = ["Guardrail: detuvo el mensaje antes de que llegara al modelo"]
             return RESPUESTAS[veredicto]
-        nombre = await self._elegir(texto)
+        nombre, motivo = await self._elegir(texto)
         agente = self._especialistas[nombre]
         agente.cargar_historial(self._mensajes)
         antes = len(self._mensajes)
         final = await agente.responder(texto)
         self.ultimo_agente, self.traza = nombre, ["orquestador", nombre]
         nuevos = list(agente.historial)[antes:]
+        self.pasos = [f"Orquestador: envió tu mensaje al {NOMBRES[nombre]} ({motivo})", *describir_pasos(nombre, nuevos)]
         final = await self._revisar(agente, final, nuevos)
         self._mensajes = list(agente.historial)
         LOG.info("Turno atendido por: %s", " → ".join(self.traza))

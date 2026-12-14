@@ -5,7 +5,7 @@
  *   Esa copia se borra al cerrar sesión (ver limpiarDatosLocales en pwa.js).
  * - Escrituras (POST/PUT), chat y recordatorios: nunca se interceptan ni se guardan. */
 
-const VERSION = 'v3';
+const VERSION = 'v7';
 const CACHE_ESTATICOS = `gc-estaticos-${VERSION}`;
 const CACHE_DATOS = 'gc-datos';
 const PRECARGA = [
@@ -13,7 +13,7 @@ const PRECARGA = [
   '/static/styles.css', '/static/landing.css', '/static/favicon.svg',
   '/static/app.js', '/static/animaciones.js', '/static/entreno.js', '/static/logros.js',
   '/static/fuerza.js', '/static/nutricion.js', '/static/telegram.js', '/static/pwa.js', '/static/landing.js',
-  '/static/inteligente.js', '/static/medidas.js', '/static/diario.js', '/static/calentamiento.json', '/static/alimentos.json',
+  '/static/inteligente.js', '/static/gimnasio.js', '/static/voz.js', '/static/reporte.js', '/static/medidas.js', '/static/diario.js', '/static/calentamiento.json', '/static/alimentos.json',
   '/static/fichas.json', '/static/icono-192.png', '/static/icono-512.png',
 ];
 // Solo lecturas sin parámetros sensibles; el resto de /api/ va siempre a la red.

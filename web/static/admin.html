@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <meta name="robots" content="noindex">
-  <title>GymCoach AI · Panel de entrenador</title>
+  <title>GymCoach AI · Panel de administración</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/admin.css">
@@ -14,26 +14,21 @@
   <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
 
   <main id="admin-acceso" class="admin-acceso" hidden>
-    <form id="form-admin" class="tarjeta formulario" novalidate>
-      <div class="marca">
-        <span class="logo-caja"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span>
-        <h1>Panel de entrenador</h1>
-      </div>
-      <p class="suave" id="admin-mensaje">Acceso solo para el equipo del gimnasio.</p>
-      <label class="campo"><span>Clave</span>
-        <input id="admin-clave" type="password" autocomplete="current-password" maxlength="200" required></label>
-      <button class="boton primario ancho grande" type="submit">Entrar</button>
-      <a class="suave" href="/app">← Volver a la app de socios</a>
-    </form>
+    <div class="tarjeta">
+      <h1>Panel de administración</h1>
+      <p class="suave" id="admin-mensaje">Tu cuenta no tiene permiso para ver el panel.</p>
+      <a class="boton primario" href="/app">Volver a la app</a>
+    </div>
   </main>
 
   <div id="admin-vista" class="admin-vista" hidden>
     <header class="barra">
       <a class="marca pequena" href="/" aria-label="GymCoach AI, ir al inicio">
         <span class="logo-caja"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span>
-        <span>GymCoach AI · Entrenador</span>
+        <span>GymCoach AI · Panel</span>
       </a>
       <div class="usuario">
+        <a class="boton secundario compacto" href="/app">Mi entrenamiento</a>
         <button id="admin-recargar" type="button" class="boton secundario compacto">Actualizar</button>
         <button id="admin-salir" type="button" class="boton secundario compacto">Salir</button>
       </div>
@@ -42,18 +37,37 @@
       <div class="encabezado-panel">
         <div>
           <h2 class="titulo-panel">Tu gimnasio</h2>
-          <p class="suave">Últimos 28 días. Solo lectura.</p>
+          <p class="suave" id="admin-quien">Últimos 28 días.</p>
         </div>
       </div>
+      <nav id="admin-pestanas" class="botones-segmento admin-pestanas" aria-label="Secciones del panel"></nav>
+      <section id="sec-resumen" class="admin-seccion" hidden>
       <div id="admin-kpis" class="estadisticas admin-kpis"></div>
+      <div class="tarjeta"><h3>Necesitan atención</h3><ul id="admin-atencion" class="atencion"></ul></div>
+      <div class="columnas">
+        <div class="tarjeta"><h3>Socios por objetivo</h3><ul id="admin-objetivos" class="reparto"></ul></div>
+        <div class="tarjeta"><h3>Socios por nivel</h3><ul id="admin-niveles" class="reparto"></ul></div>
+      </div>
       <div class="columnas">
         <div class="tarjeta"><h3>Entrenos por día de la semana</h3><div id="admin-dias" class="grafico" role="img" aria-label="Entrenos por día de la semana"></div></div>
         <div class="tarjeta"><h3>Entrenos por semana</h3><div id="admin-semanas" class="grafico" role="img" aria-label="Entrenos por semana"></div></div>
       </div>
+      </section>
+      <section id="sec-socios" class="admin-seccion" hidden>
       <div class="tarjeta">
         <div class="admin-tabla-cabecera">
           <h3>Socios</h3>
           <div id="admin-filtros" class="botones-segmento" role="group" aria-label="Filtrar por estado"></div>
+        </div>
+        <div class="admin-herramientas">
+          <input id="admin-buscar" type="search" placeholder="Buscar socio por nombre…" aria-label="Buscar socio" maxlength="80">
+          <select id="admin-orden" aria-label="Ordenar socios">
+            <option value="atencion">Primero quien necesita atención</option>
+            <option value="nombre">Nombre</option>
+            <option value="adherencia">Mayor adherencia</option>
+            <option value="racha">Mayor racha</option>
+          </select>
+          <button id="admin-exportar" type="button" class="boton secundario compacto">Exportar CSV</button>
         </div>
         <div class="tabla-envoltorio"><table id="admin-tabla">
           <thead><tr><th>Socio</th><th>Estado</th><th>Último entreno</th><th>7 d</th><th>Adherencia</th><th>Racha</th><th>Peso</th></tr></thead>
@@ -61,6 +75,39 @@
         </table></div>
         <p id="admin-vacio" class="suave vacio-texto" hidden>No hay socios en este filtro.</p>
       </div>
+      </section>
+
+      <section id="sec-clases" class="admin-seccion" hidden>
+        <div class="tarjeta">
+          <div class="admin-tabla-cabecera"><h3>Clases programadas</h3><button id="clase-nueva" type="button" class="boton primario compacto">Nueva clase</button></div>
+          <ul id="lista-clases" class="lista-roles"></ul>
+        </div>
+      </section>
+
+      <section id="sec-usuarios" class="admin-seccion" hidden>
+        <div class="tarjeta">
+          <div class="admin-tabla-cabecera"><h3>Usuarios</h3><button id="usuario-nuevo" type="button" class="boton primario compacto">Nuevo usuario</button></div>
+          <div class="tabla-envoltorio"><table id="tabla-usuarios">
+            <thead><tr><th>Usuario</th><th>Acceso</th><th>Rol</th><th></th></tr></thead><tbody></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <section id="sec-roles" class="admin-seccion" hidden>
+        <div class="tarjeta">
+          <div class="admin-tabla-cabecera"><h3>Roles y permisos</h3><button id="rol-nuevo" type="button" class="boton primario compacto">Nuevo rol</button></div>
+          <ul id="lista-roles" class="lista-roles"></ul>
+        </div>
+      </section>
+
+      <section id="sec-actividad" class="admin-seccion" hidden>
+        <div class="tarjeta">
+          <h3>Actividad del panel</h3>
+          <div class="tabla-envoltorio"><table id="tabla-actividad">
+            <thead><tr><th>Cuándo</th><th>Quién</th><th>Qué hizo</th></tr></thead><tbody></tbody>
+          </table></div>
+        </div>
+      </section>
     </main>
 
     <dialog id="admin-detalle" class="dialogo" aria-labelledby="detalle-titulo">
@@ -72,6 +119,15 @@
     </dialog>
   </div>
 
+  <dialog id="admin-formulario" class="dialogo" aria-labelledby="formulario-titulo">
+    <div class="dialogo-cabecera">
+      <h2 id="formulario-titulo">Formulario</h2>
+      <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <form id="formulario-cuerpo" class="formulario"></form>
+  </dialog>
+
   <script src="/static/admin.js" defer></script>
+  <script src="/static/admin_gym.js" defer></script>
 </body>
 </html>

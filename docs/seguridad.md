@@ -83,7 +83,7 @@ El chat web reutiliza **sin cambios** las defensas del agente (A1–A6, A8): gua
 
 | # | Amenaza | Mitigación | Dónde | Prueba |
 |---|---|---|---|---|
-| C1 | **Acceso no autorizado al panel de entrenador** | `ADMIN_PASSWORD` en `.env` (sin ella, el panel falla cerrado: 503). Clave comparada con `hmac.compare_digest`, 5 intentos/min por IP, sesión propia (`gc_admin`, HttpOnly, SameSite=Strict, `Path=/api/admin`, 30 min). Una sesión de socio no abre el panel. Solo lectura. | `web/admin.py` | `test_el_panel_exige_la_clave`, `test_intentos_de_clave_limitados_por_ip`, `test_sin_clave_configurada…` |
+| C1 | **Acceso no autorizado o escalada de privilegios en el panel** | Un solo login; cada ruta exige un permiso leído de la base de datos en cada petición. Nadie puede dar permisos que no tiene, tocar cuentas superiores, cambiar su propio rol ni eliminarse. Cambios con anti-CSRF y registro de actividad. | `web/admin.py`, `core/permisos.py` | `tests/test_roles.py` |
 | C2 | **Fuga de datos de contacto en el panel** | El detalle excluye `telegram_chat_id`; solo se muestra si hay Telegram vinculado (booleano). | `web/admin.py`, `core/panel.py` | `test_el_panel_no_expone_el_telegram…` |
 | C3 | **Subida de archivos maliciosos como "foto"** | Se valida la **firma real** del archivo (JPEG/PNG/WebP), no el nombre ni el `Content-Type`; máx. 6 MB leídos por trozos; máx. 40 fotos por socio y 10 subidas/min; el nombre en disco lo genera el servidor (`token_hex`) y se comprueba que quede dentro de `data/fotos/<socio>/` (sin *path traversal*). El navegador reduce y recodifica a JPEG (sin EXIF). | `web/rutas_extra.py`, `web/static/medidas.js` | `test_solo_se_aceptan_imagenes_reales…`, `test_el_nombre_del_archivo_lo_decide_el_servidor` |
 | C4 | **Ver o borrar fotos, medidas o comidas de otro socio** | Todas las consultas filtran por el `socio_id` de la sesión (nunca del cliente); una foto ajena devuelve 404. Las fotos se sirven con `Cache-Control: no-store` y no entran en la caché del service worker. | `core/repositorio.py`, `web/rutas_extra.py`, `web/static/sw.js` | `test_las_fotos_de_un_socio_no_las_ve_ni_borra_otro`, `test_el_diario_es_privado…` |
@@ -101,3 +101,9 @@ La web ya no admite entrar solo con el ID de socio.
 | D3 | Apropiarse de la cuenta registrando antes el correo ajeno | Google no se enlaza solo a una cuenta que ya tiene contraseña. | `test_google_no_se_apropia…` |
 
 Limitaciones: el registro con contraseña no verifica que el correo sea de quien lo escribe y no hay recuperación por email.
+
+## Micrófono (dictado)
+`Permissions-Policy` permite el micrófono solo a la propia app (`microphone=(self)`). El reconocimiento de voz lo hace el navegador y puede enviar el audio a su proveedor (Google en Chrome); GymCoach no recibe ni guarda audio. El texto dictado pasa por los mismos guardrails que el escrito.
+
+## Recuperar contraseña
+Código de 8 dígitos por correo (SMTP con STARTTLS): 15 minutos, 5 intentos, un solo uso y solo su hash en memoria. La respuesta no revela si el correo tiene cuenta. Los pagos son un registro: la app no cobra ni guarda datos de tarjetas.

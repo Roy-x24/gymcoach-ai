@@ -26,3 +26,12 @@
 
 ## 1.7 – 2026-12-04
 - Animaciones de los 37 movimientos de calentamiento y estiramiento (botón «Ver»).
+
+## 1.8 – 2026-12-13
+- El chat muestra qué hizo cada agente en cada respuesta.
+- Dictado por voz en el chat (lo procesa el navegador; el mensaje no se envía solo).
+- Reporte semanal imprimible o en PDF.
+- Un solo inicio de sesión con roles (socio y admin); se elimina la clave aparte del panel.
+- Panel de entrenador: buscador, orden, «necesitan atención», reparto por objetivo y nivel, evolución del peso y exportar CSV.
+- Roles y permisos: crear roles, asignarlos, gestionar usuarios y socios, y registro de actividad.
+- Rutina asignada por el entrenador, mensajes al socio, membresías y pagos, clases con cupo y recuperación de contraseña por correo.

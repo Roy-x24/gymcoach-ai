@@ -41,11 +41,15 @@ class Settings(BaseSettings):
     agente_revisor: bool | None = None
     # Bot interactivo (long polling dentro del proceso de la API). Requiere el token.
     telegram_bot_activo: bool = False
-    # Clave del panel de entrenador (/admin). Sin ella el panel queda deshabilitado.
-    admin_password: SecretStr | None = None
     # «Continuar con Google»: credenciales OAuth de Google Cloud (tipo aplicación web).
     google_client_id: str = ""
     google_client_secret: SecretStr | None = None
+    # Correo para «¿Olvidaste tu contraseña?» (SMTP con STARTTLS). Sin configurar, queda desactivado.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: SecretStr | None = None
+    smtp_from: str = ""
 
     @property
     def db_path(self) -> Path:

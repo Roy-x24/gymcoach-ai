@@ -135,6 +135,7 @@ function datosRegistro() {
 
 async function iniciarSesion(ruta, cuerpo) {
   const socio = await api(ruta, { metodo: 'POST', cuerpo });
+  if (socio.permisos?.length) { location.assign('/admin'); return; }
   mostrarApp(socio);
   if (ruta !== '/entrar') avisar('¡Cuenta creada! Bienvenido/a a GymCoach AI.');
 }
@@ -155,6 +156,7 @@ function iniciales(nombre) {
 
 function mostrarApp(socio) {
   estado.socio = socio;
+  $('#ir-panel').hidden = !socio.permisos?.length;
   $('#usuario-nombre').textContent = socio.nombre;
   $('#usuario-avatar').textContent = iniciales(socio.nombre);
   $('#vista-acceso').hidden = true;
@@ -164,6 +166,7 @@ function mostrarApp(socio) {
     'registrar tu progreso y resumir tu avance. ¿Por dónde empezamos?');
   cambiarPanel('chat');
   mostrarHoy();
+  avisoGimnasio();
 }
 
 // ------------------------------------------------------------ tarjeta «Hoy»
@@ -237,6 +240,7 @@ function cambiarPanel(nombre) {
   if (nombre === 'rutina') cargarRutina();
   if (nombre === 'progreso') cargarProgreso();
   if (nombre === 'nutricion') cargarNutricion();
+  if (nombre === 'gimnasio') cargarGimnasio();
 }
 
 // -------------------------------------------------------------------------- chat
@@ -313,10 +317,14 @@ async function enviarMensaje(texto) {
   ajustarAltura();
   const espera = indicadorEscribiendo();
   try {
-    const { respuesta, agentes } = await api('/chat', { metodo: 'POST', cuerpo: { mensaje } });
+    const { respuesta, agentes, pasos } = await api('/chat', { metodo: 'POST', cuerpo: { mensaje } });
     espera.remove();
     const burbuja = agregarMensaje('coach', respuesta);
-    if (agentes?.length) burbuja.append(el('p', { class: 'agentes' }, agentes.map(etiqueta).join(' → ')));
+    if (agentes?.length) {
+      burbuja.append(el('details', { class: 'agentes' },
+        el('summary', {}, agentes.map(etiqueta).join(' → ')),
+        el('ol', {}, (pasos || []).map((paso) => el('li', {}, paso)))));
+    }
   } catch (error) {
     espera.remove();
     if (error.estado === 401) { mostrarAcceso(); avisar('Tu sesión expiró. Entra de nuevo.', true); }

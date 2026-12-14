@@ -13,6 +13,11 @@ erDiagram
   socios ||--o{ comidas : tiene
   socios ||--o{ agua : tiene
   socios ||--o{ descargas : tiene
+  roles ||--o{ cuentas : agrupa
+  socios ||--o{ mensajes : recibe
+  socios ||--o{ pagos : tiene
+  socios ||--o{ reservas : hace
+  clases ||--o{ reservas : tiene
   ejercicios ||--o{ rutina_ejercicios : aparece
   ejercicios ||--o{ series : registra
   socios {
@@ -33,6 +38,45 @@ erDiagram
     TEXT correo
     TEXT clave_hash
     TEXT google_sub
+    TEXT rol
+  }
+  roles {
+    TEXT nombre
+    TEXT descripcion
+    TEXT permisos
+  }
+  auditoria {
+    INTEGER id
+    TEXT fecha
+    TEXT actor
+    TEXT accion
+  }
+  mensajes {
+    INTEGER id
+    INTEGER socio_id
+    TEXT autor
+    TEXT texto
+    TEXT fecha
+    INTEGER leido
+  }
+  pagos {
+    INTEGER id
+    INTEGER socio_id
+    TEXT plan
+    REAL monto
+    TEXT desde
+    TEXT hasta
+    TEXT registrado_por
+  }
+  clases {
+    INTEGER id
+    TEXT nombre
+    TEXT inicio
+    INTEGER cupo
+  }
+  reservas {
+    INTEGER clase_id
+    INTEGER socio_id
   }
   ejercicios {
     INTEGER id
@@ -100,3 +144,9 @@ erDiagram
     TEXT inicio
   }
 ```
+
+## Roles y actividad
+- `cuentas.rol`: nombre del rol de la cuenta (`socio` por defecto).
+- `roles(nombre, descripcion, permisos)`: `admin` y `socio` son fijos; el resto se gestiona desde el panel.
+- `auditoria(id, fecha, actor, accion)`: cambios hechos desde el panel.
+- `mensajes`, `pagos`, `clases` y `reservas`: ligados al socio; se borran en cascada con él.

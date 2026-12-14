@@ -5,7 +5,7 @@ en closures). El `socio_id` sale siempre de la sesión.
 """
 
 import secrets
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -22,6 +22,7 @@ from core.models import (
     EjercicioId,
     MedidasIn,
 )
+from core.resumen import DIAS_SEMANA, resumen_semanal
 from web.limitador import LimitadorVentana
 from web.seguridad import exigir_csrf
 
@@ -89,6 +90,20 @@ def montar_extra(router: APIRouter, ctx: Any, actual: Any) -> None:
     @router.delete("/descarga", dependencies=anti_csrf)
     def terminar_descarga(sesion: Sesion) -> dict[str, Any]:
         return ctx.servicio(sesion).terminar_descarga(sesion.socio_id)
+
+    # -------------------------------------------------------------------- reporte
+
+    @router.get("/reporte")
+    def reporte(sesion: Sesion) -> dict[str, Any]:
+        hoy = date.today()
+        socio = ctx.repo.obtener_socio(sesion.socio_id)
+        datos = resumen_semanal(ctx.repo, socio, hoy).model_dump(mode="json", exclude={"telegram_chat_id", "mensaje"})
+        registros = ctx.repo.listar_progreso(socio.id, hoy - timedelta(days=DIAS_SEMANA - 1), hoy, DIAS_SEMANA)
+        datos["dias"] = [
+            {"fecha": r.fecha.isoformat(), "peso_kg": r.peso_kg, "completado": r.entrenamiento_completado}
+            for r in sorted(registros, key=lambda r: r.fecha)
+        ]
+        return datos
 
     # -------------------------------------------------------------------- medidas
 

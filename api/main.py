@@ -29,6 +29,7 @@ from telegram_bot.api import TelegramAPI
 from telegram_bot.bot import BotTelegram, CoachConSesiones
 from telegram_bot.vinculos import CodigosVinculo
 from web.acceso import ConfigGoogle
+from web.recuperar import Enviar, enviador_smtp
 from web.rutas import EstadoTelegram, montar_web
 from web.sesiones import GestorSesiones
 
@@ -69,8 +70,8 @@ def create_app(
     api_key: str | None = None,
     llm_factory: Callable[[], LLMClient] | None = None,
     bot: bool | None = None,
-    admin_clave: str | None = None,
     google: ConfigGoogle | None = None,
+    enviar_correo: Enviar | None = None,
 ) -> FastAPI:
     """Construye la aplicación FastAPI.
 
@@ -114,10 +115,13 @@ def create_app(
     app = FastAPI(title="GymCoach AI", docs_url=None, redoc_url=None, openapi_url=None, lifespan=ciclo_de_vida)
     _registrar_recordatorios(app, repositorio, esperada)
     app.state.telegram = telegram  # lo usan las pruebas para simular el bot
-    if admin_clave is None:
-        admin_clave = settings.admin_password.get_secret_value() if settings.admin_password else ""
     if google is None:
         secreto = settings.google_client_secret.get_secret_value() if settings.google_client_secret else ""
         google = ConfigGoogle(settings.google_client_id, secreto)
-    montar_web(app, repositorio, gestor, telegram, admin_clave, google)
+    if enviar_correo is None and repo is None:  # las pruebas no envían correo real
+        smtp_clave = settings.smtp_password.get_secret_value() if settings.smtp_password else ""
+        enviar_correo = enviador_smtp(
+            settings.smtp_host, settings.smtp_port, settings.smtp_user, smtp_clave, settings.smtp_from
+        )
+    montar_web(app, repositorio, gestor, telegram, google, enviar_correo)
     return app

@@ -21,3 +21,12 @@
 - **¿Qué es el RAG?** Se recuperan las fichas relevantes (embeddings y BM25) y se pasan al agente Técnico.
 - **¿Cómo evitas inyección de prompts?** Guardrails, datos delimitados, lista blanca de herramientas y aislamiento en el servidor.
 - **¿Qué falla todavía?** El modelo local de 3B a veces resume mal; el login con Google depende de la red.
+
+## Novedades para mencionar (si hay tiempo)
+- Un solo inicio de sesión con **roles y permisos**; el panel registra cada cambio.
+- El entrenador **asigna rutinas**, escribe al socio y gestiona **membresías y clases**.
+- El chat muestra **qué hizo cada agente**.
+
+## Más preguntas probables
+- **¿Cómo evitas que alguien se haga admin?** El registro rechaza el campo rol, el primer admin se asigna en el equipo, cada ruta comprueba el permiso y nadie puede dar uno que no tiene.
+- **¿La app cobra?** No. Los pagos son un registro; no se guardan datos de tarjetas.

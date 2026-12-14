@@ -5,11 +5,13 @@ flowchart LR
   subgraph Clientes
     W[Web / PWA]
     T[Telegram]
-    A[Panel /admin]
+    A[Panel /admin por roles]
     C[Consola]
   end
   subgraph API[FastAPI]
-    AUTH[Cuentas: correo o Google]
+    AUTH[Login único: correo o Google]
+    RBAC[Permisos por rol]
+    GYM[Gimnasio: clases, pagos, mensajes]
     RUTAS[Rutas /api]
     BOT[Bot long polling]
   end
@@ -28,7 +30,10 @@ flowchart LR
   N8N[n8n + cron]
 
   W --> AUTH --> RUTAS
-  A --> RUTAS
+  A --> AUTH
+  RUTAS --> RBAC
+  RUTAS --> GYM --> DB
+  AUTH --> SMTP[(Correo SMTP opcional)]
   T --> BOT
   C --> G
   RUTAS --> G
@@ -61,3 +66,4 @@ Modalidad: **orquestador con especialistas** (enrutamiento) más **revisor** (ev
 - La seguridad no depende de los agentes: guardrails, filtro de intención, mínimo privilegio y scope del servidor MCP son código determinista.
 - Planner, progresión y nutrición son deterministas; el LLM conversa y elige herramientas.
 - RAG léxico (BM25): sin embeddings ni descargas, suficiente para 38 documentos.
+- Un solo inicio de sesión; cada ruta del panel exige un permiso concreto y nadie puede dar uno que no tiene.

@@ -28,3 +28,26 @@
 .detalle-datos { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
 .detalle-rutina { margin: 0; padding-left: 1.1rem; display: grid; gap: .25rem; font-size: .9rem; }
 @media (max-width: 900px) { .admin-kpis { grid-template-columns: 1fr 1fr; } }
+
+.atencion, .reparto { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.atencion li { display: flex; align-items: center; gap: .6rem; }
+.atencion button { font: inherit; color: var(--texto); background: none; border: 0; cursor: pointer; text-align: left; }
+.reparto li { display: grid; grid-template-columns: 9rem 1fr 2rem; align-items: center; gap: .6rem; font-size: .9rem; }
+.reparto progress { width: 100%; accent-color: var(--acento); }
+.admin-herramientas { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
+.admin-herramientas input { flex: 1; min-width: 12rem; }
+.admin-herramientas select { width: auto; }
+.grafica-peso { width: 100%; height: auto; }
+.grafica-peso polyline { fill: none; stroke: var(--acento); stroke-width: 2.5; }
+.admin .grafica-peso text { fill: var(--suave); font-size: 10px; }
+
+.admin-seccion { display: grid; gap: 1rem; }
+.admin-seccion[hidden] { display: none; }
+.admin-pestanas button { font-size: .9rem; padding: .4rem 1rem; }
+.lista-roles { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.lista-roles li { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; border-bottom: 1px solid var(--borde-suave); padding-bottom: .8rem; }
+.permisos-chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
+.detalle-acciones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.boton.peligro { background: transparent; color: var(--peligro); border-color: var(--peligro); }
+.casillas { display: grid; gap: .3rem; font-size: .9rem; }
+.casillas input { width: auto; }
