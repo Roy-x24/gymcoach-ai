@@ -263,6 +263,10 @@ python -m scripts.crear_cuenta --socio 1
 
 Abre la app siempre con `http://127.0.0.1:8000` (no `localhost`) para que coincida con el URI autorizado.
 
-## Motivacion
+## Motivación
 
 Elegí este tema porque muchos socios de gimnasio, sobre todo principiantes, no saben qué entrenar, no registran su avance y terminan abandonando. Los entrenadores no pueden atender a todos de forma personalizada. GymCoach AI les da una rutina a su medida, registra su progreso y les recuerda entrenar, sin dar consejos médicos y protegiendo sus datos.
+
+## Autor
+
+Roy Barrera · Grupo 1GS242 · Tópicos Especiales II (UTP) · Prof. Regis Rivera
