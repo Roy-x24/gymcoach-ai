@@ -17,7 +17,7 @@
 ## Cuentas y datos
 - Correo único; contraseña de 8 a 128 caracteres. Google no se enlaza solo a una cuenta con contraseña.
 - Telegram solo se vincula con un código de un solo uso (10 min).
-- Cada socio solo ve y modifica sus datos. El panel de entrenador es de solo lectura.
+- Cada socio solo ve y modifica sus datos. En el panel, cada cambio exige el permiso correspondiente y queda registrado en Actividad.
 - Fotos: JPG/PNG/WebP, 6 MB, máximo 40 por socio.
 
 ## Agente

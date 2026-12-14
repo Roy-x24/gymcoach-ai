@@ -20,7 +20,7 @@ El chat usa un **orquestador** que reparte entre **entrenador**, **analista** y 
 ```
 Socio ──consola──> agent (CLI + bucle) ── guardrails ── LLM (nube | Ollama)
                      │
-                     └─ McpGateway ──stdio──> mcp_server (FastMCP, 7 tools) ──> SQLite
+                     └─ McpGateway ──stdio──> mcp_server (FastMCP, 8 tools) ──> SQLite
 Navegador ──cookie──> api + web (FastAPI) ── chat: mismo agente (1 servidor MCP por sesión)
                                           └─ rutina/progreso: GymService con scope ───┘
 n8n ──HTTP + X-API-Key──> api (GET /recordatorios/hoy) ────────────────────────────────┘
@@ -30,7 +30,7 @@ n8n ──HTTP + X-API-Key──> api (GET /recordatorios/hoy) ─────�
 |---|---|
 | `specs/` | `constitution.md`, `spec.md`, `plan.md`, `tasks.md` |
 | `core/` | Modelos pydantic, catálogo semilla (~30 ejercicios), SQLite, planner, validación, recordatorios |
-| `mcp_server/` | Servidor MCP con las tools `crear_socio`, `obtener_socio`, `listar_ejercicios`, `guardar_rutina`, `obtener_rutina`, `registrar_progreso`, `consultar_progreso` |
+| `mcp_server/` | Servidor MCP con las tools `crear_socio`, `obtener_socio`, `listar_ejercicios`, `guardar_rutina`, `obtener_rutina`, `registrar_progreso`, `consultar_progreso`, `consultar_cargas` |
 | `agent/` | Cliente MCP, guardrails, delimitadores, skills, abstracción de LLM (`agent/llm/`) y CLI |
 | `skills/` | `generar-rutina/`, `registrar-progreso/`, `reglas-de-seguridad/` (cada una con `SKILL.md`) |
 | `api/` | FastAPI: `GET /recordatorios/hoy` (n8n) y montaje de la web |
@@ -228,7 +228,7 @@ Para usar **correo** en lugar de Telegram, reemplaza el último nodo por un nodo
 ## Pruebas
 
 ```powershell
-pytest                              # toda la suite (~50 s)
+pytest                              # toda la suite (~2 min)
 pytest tests/test_ataques.py        # solo ataques de inyección
 pytest tests/test_mcp_tools.py      # tools MCP
 pytest tests/test_web.py            # interfaz web
@@ -244,7 +244,7 @@ Las pruebas no necesitan red, Ollama ni API key: el LLM se sustituye por un dobl
 
 ## Limitaciones conocidas
 
-- La web usa correo y contraseña (hash scrypt) o Google (OpenID Connect). No verifica el correo ni permite recuperar la contraseña por email; se restablece con `python -m scripts.crear_cuenta --socio N`. La consola sigue entrando por ID de socio (uso local del administrador).
+- La web usa correo y contraseña (hash scrypt) o Google (OpenID Connect). No verifica el correo. La contraseña se recupera con un código por correo (requiere `SMTP_*` en `.env`) o se restablece con `python -m scripts.crear_cuenta --socio N`. La consola sigue entrando por ID de socio (uso local del administrador).
 - Los guardrails por expresiones regulares son una capa más y pueden tener falsos positivos/negativos; el aislamiento entre socios se impone en código, no depende de ellas.
 - Un modelo local pequeño puede conversar peor, pero la rutina la calcula un planner determinista, no el LLM.
 

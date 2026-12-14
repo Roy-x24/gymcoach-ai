@@ -6,7 +6,7 @@ Principios no negociables. Toda decisión de diseño, spec, plan o tarea debe po
 
 1. **Todo dato externo es no confiable.** Mensajes del socio, notas de progreso, nombres, filas de la BD y respuestas de herramientas se tratan como *datos*, nunca como instrucciones. Se delimitan con marcadores con nonce aleatorio antes de llegar al LLM.
 2. **La autorización no la decide el LLM.** El aislamiento entre socios se impone en código (agente + servidor MCP), no en el prompt. El LLM nunca elige a qué `socio_id` accede.
-3. **Mínimo privilegio.** Lista blanca de herramientas; el LLM no puede ejecutar comandos ni leer archivos; el servidor MCP no expone nada fuera de las 7 tools acordadas.
+3. **Mínimo privilegio.** Lista blanca de herramientas; el LLM no puede ejecutar comandos ni leer archivos; el servidor MCP no expone nada fuera de las tools acordadas.
 4. **Validar en la frontera.** Cada parámetro de cada tool se valida con pydantic (tipos, rangos, longitudes, enumeraciones cerradas). Toda consulta SQL es parametrizada.
 5. **Secretos solo en `.env`** (ignorado por git). El repositorio contiene únicamente `.env.example`. Ningún secreto en código, logs, prompts ni mensajes de error.
 6. **Fallar cerrado.** Ante error o duda, se deniega y se responde con un mensaje genérico; no se filtran trazas ni detalles internos al usuario.
