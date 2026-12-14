@@ -265,7 +265,13 @@ Abre la app siempre con `http://127.0.0.1:8000` (no `localhost`) para que coinci
 
 ## Motivación
 
-Elegí este tema porque muchos socios de gimnasio, sobre todo principiantes, no saben qué entrenar, no registran su avance y terminan abandonando. Los entrenadores no pueden atender a todos de forma personalizada. GymCoach AI les da una rutina a su medida, registra su progreso y les recuerda entrenar, sin dar consejos médicos y protegiendo sus datos.
+## Motivación
+
+Elegí el tema del gimnasio porque es un entorno cotidiano donde la tecnología puede aportar orden y acompañamiento real, y además me permitía aplicar arquitecturas modernas como agentes con herramientas (MCP) y automatizaciones a un caso práctico. 
+
+Un problema muy común que he visto —y que también pasa cuando uno empieza— es entrar al gimnasio sin un plan claro: hacer ejercicios al azar, no anotar cuánto peso se levantó la semana pasada y perder la motivación al no notar avances, mientras los entrenadores de sala tienen demasiada gente como para dar seguimiento diario a cada uno.
+
+Con GymCoach AI quiero resolver esa falta de estructura y constancia. Busco que cualquier persona tenga una rutina adaptada a su nivel y equipo disponible, pueda guiar su entrenamiento serie por serie viendo su progreso real y reciba recordatorios diarios para no perder el hábito, todo dentro de límites seguros y cuidando la privacidad de sus datos.
 
 ## Autor
 
