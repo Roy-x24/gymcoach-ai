@@ -29,7 +29,7 @@ Hasta el 2026-12-02 se trabajó directamente en `main`, sin issues ni PRs. No se
 ## Limitaciones conocidas
 - El modelo local de 3B a veces resume mal o llama mal a una herramienta.
 - Las pruebas del login con Google usan respuestas simuladas; con cuentas reales ya hay accesos enlazados.
-- El envío de correo de recuperación no se ha probado contra un servidor SMTP real.
+- La recuperación de contraseña por correo se probó con Gmail el 2026-12-13 (prueba manual del director).
 
 ## Flujo de agentes en el desarrollo (lab 16)
 `python -m tools.flujo_agentes proponer|revisar`: **Planificador** e **Implementador** (y luego **Revisor**) con `qwen2.5-coder:3b`,
