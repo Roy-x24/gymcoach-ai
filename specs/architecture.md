@@ -65,5 +65,5 @@ Modalidad: **orquestador con especialistas** (enrutamiento) más **revisor** (ev
 ## Decisiones
 - La seguridad no depende de los agentes: guardrails, filtro de intención, mínimo privilegio y scope del servidor MCP son código determinista.
 - Planner, progresión y nutrición son deterministas; el LLM conversa y elige herramientas.
-- RAG léxico (BM25): sin embeddings ni descargas, suficiente para 38 documentos.
+- RAG léxico (BM25) por defecto, suficiente para 38 documentos; embeddings locales opcionales con `RAG_EMBEDDINGS=true`.
 - Un solo inicio de sesión; cada ruta del panel exige un permiso concreto y nadie puede dar uno que no tiene.
