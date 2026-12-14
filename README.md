@@ -265,8 +265,6 @@ Abre la app siempre con `http://127.0.0.1:8000` (no `localhost`) para que coinci
 
 ## Motivación
 
-## Motivación
-
 Elegí el tema del gimnasio porque es un entorno cotidiano donde la tecnología puede aportar orden y acompañamiento real, y además me permitía aplicar arquitecturas modernas como agentes con herramientas (MCP) y automatizaciones a un caso práctico. 
 
 Un problema muy común que he visto —y que también pasa cuando uno empieza— es entrar al gimnasio sin un plan claro: hacer ejercicios al azar, no anotar cuánto peso se levantó la semana pasada y perder la motivación al no notar avances, mientras los entrenadores de sala tienen demasiada gente como para dar seguimiento diario a cada uno.
