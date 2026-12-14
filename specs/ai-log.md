@@ -40,3 +40,5 @@ errores y se corrigió (ver `evidencias/02b_decisiones.md`). CI en `.github/work
 El 2026-12-02 el director pidió a Claude Code fusionar los PRs #2, #5, #7 y #9. No hubo revisión humana línea por línea antes de la fusión.
 
 El 2026-12-04 el director pidió a Claude Code fusionar los PRs #10 y #12, sin revisión humana línea por línea antes de la fusión. El 2026-12-13 el director indicó que sí hizo una revisión humana.
+
+El 2026-12-13 el director pidió subir la v1.8 y publicar el repositorio; Claude Code fusionó el PR #14 sin revisión humana línea por línea antes de la fusión.
