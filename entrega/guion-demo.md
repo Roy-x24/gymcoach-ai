@@ -6,7 +6,7 @@
 | 0:30–1:15 | 2. Arquitectura | De un agente a orquestador, especialistas y revisor; la seguridad es código determinista. |
 | 1:15–2:00 | 3. Evidencias | Git (ramas, issues, PRs), pruebas con CI, specs y modelo de datos. |
 | 2:00–2:45 | 4. AI Log | Roles, un error real del implementador y qué lo detuvo. |
-| 2:45–4:00 | 5. Demo | Los seis pasos de la lámina. |
+| 2:45–4:00 | 5. Demo | Los seis pasos de la lámina; si falta tiempo, saltar Telegram. |
 
 ## Antes de entrar
 - Abrir `Iniciar-GymCoach.bat` (doble clic) antes de salir.
@@ -18,7 +18,7 @@
 - **¿Por qué multiagentes?** Cada uno recibe solo sus herramientas e instrucciones; menos errores y menos riesgo.
 - **¿Cómo decide el orquestador?** Reglas por palabras clave; si no bastan, pregunta al LLM.
 - **¿Qué es MCP aquí?** El único camino de los agentes a los datos, limitado al socio de la sesión.
-- **¿Qué es el RAG?** Se recuperan las fichas relevantes (embeddings y BM25) y se pasan al agente Técnico.
+- **¿Qué es el RAG?** Se recuperan las fichas relevantes (BM25; los embeddings locales son opcionales) y se pasan al agente Técnico.
 - **¿Cómo evitas inyección de prompts?** Guardrails, datos delimitados, lista blanca de herramientas y aislamiento en el servidor.
 - **¿Qué falla todavía?** El modelo local de 3B a veces resume mal; el login con Google depende de la red.
 
