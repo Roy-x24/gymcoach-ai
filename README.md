@@ -37,7 +37,7 @@ n8n ──HTTP + X-API-Key──> api (GET /recordatorios/hoy) ─────�
 | `web/` | Interfaz web: landing (`/`), app (`/app`), rutas `/api/*`, sesiones, límites, cabeceras de seguridad y `static/` (HTML/CSS/JS sin frameworks) |
 | `n8n/` | `recordatorios.json` y `resumen_semanal.json` (workflows importables) |
 | `telegram_bot/` | Bot de Telegram interactivo (long polling dentro de la API) y códigos de vinculación |
-| `tests/` | Suite pytest (458 pruebas, sin red ni LLM real) |
+| `tests/` | Suite pytest (474 pruebas, sin red ni LLM real) |
 | `docs/` | [`proceso-ia.md`](docs/proceso-ia.md), [`seguridad.md`](docs/seguridad.md), [`antipatrones.md`](docs/antipatrones.md) |
 
 ## Requisitos
@@ -126,7 +126,9 @@ Abre **http://127.0.0.1:8000** en el navegador: verás la landing de presentaci�
 - **Entrenos más inteligentes:** el entreno guiado empieza con un **calentamiento** y termina con **estiramientos** según los músculos del día; con **⇄** cambias un ejercicio por otro equivalente (mismo grupo, tu equipo y nivel) en *Mi rutina* o en pleno entreno; y tras 5 semanas seguidas te propone una **semana de descarga** (cargas −10 % y la mitad de las series).
 - **Diario de comidas y agua:** en *Nutrición* anotas lo que comes (con un catálogo de 38 alimentos o a mano) y los vasos de agua, y ves calorías y proteína consumidas frente a tu objetivo.
 - **Medidas y fotos:** cintura, pecho, brazo, muslo y % de grasa con gráfica e IMC, y fotos de progreso con comparador antes/después. Las fotos se reducen en el navegador (se pierde el EXIF/ubicación), se guardan solo en `data/fotos/` y solo las ve su dueño.
-- **Panel de entrenador (`/admin`):** vista de solo lectura para el gimnasio: socios activos, en riesgo e inactivos, adherencia, entrenos por día y por semana y detalle de cada socio. Requiere `ADMIN_PASSWORD` en `.env`; sin ella queda deshabilitado.
+- **Panel de administración (`/admin`):** se entra con el mismo inicio de sesión. Secciones según tus permisos: **Resumen** (métricas y quién necesita atención), **Socios** (buscar, ordenar, detalle, editar, regenerar rutina, eliminar, exportar CSV), **Usuarios** (crear, asignar rol, cambiar contraseña), **Roles** (crear roles con permisos) y **Actividad** (registro de cambios). El primer admin se asigna con `python -m scripts.rol correo@ejemplo.com admin`.
+- **Tu gimnasio:** el socio ve su membresía, reserva clases con cupo y lee los mensajes de su entrenador; desde el panel se asignan rutinas, se registran pagos (no se cobra nada) y se programan clases.
+- **Recuperar contraseña:** código por correo; requiere `SMTP_*` en `.env`.
 - **App instalable (PWA):** botón *Instalar* (Chrome/Edge) y modo sin conexión para ver rutina, progreso y demos. En el celular requiere HTTPS (p. ej. un túnel como Tailscale Serve o Cloudflare Tunnel); en `localhost` funciona en el PC.
 - **Fichas con demo animada:** toca cualquier ejercicio (▶) para ver una **animación en bucle** del movimiento (figura articulada con cinemática inversa, con pausa y velocidad 0.5×), un breve *Qué es*, músculos, pasos y consejos de técnica. Las 38 demos están en `web/static/animaciones.js` (sin videos externos: funciona sin internet) y los textos en `web/static/fichas.json`.
 - **Mi rutina:** franja semanal, colores por grupo muscular y botón *Generar mi rutina* (usa el planner determinista: **no necesita LLM**).

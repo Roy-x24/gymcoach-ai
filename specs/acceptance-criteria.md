@@ -13,3 +13,14 @@ Los CA-01…CA-30 (primera versión y web) están en `spec.md` §7.
 | CA-37 | Dada una pregunta de técnica, cuando llega al chat, entonces responde el técnico con fichas recuperadas | `test_multiagente.py` |
 | CA-38 | Dado un agente, cuando pide una tool de otro rol, entonces se deniega | `test_multiagente.py` |
 | CA-39 | Dado un borrador que contradice los datos, cuando el revisor lo rechaza, entonces se reescribe | `test_multiagente.py` |
+
+## v1.8
+| Criterio | Prueba |
+|---|---|
+| Sin sesión el panel responde 401 y sin permiso 403 | `tests/test_v13.py`, `tests/test_roles.py` |
+| No se puede escalar privilegios | `test_nadie_puede_darse_ni_dar_mas_permisos_de_los_que_tiene` |
+| La rutina asignada se valida | `test_el_entrenador_asigna_una_rutina_valida` |
+| Los pagos se acumulan y los mensajes llegan al socio | `test_mensajes_y_membresia_llegan_solo_al_socio` |
+| Las clases respetan el cupo | `test_las_clases_respetan_el_cupo` |
+| Recuperación de contraseña sin revelar cuentas | `test_recuperar_la_clave_con_el_codigo_del_correo` |
+| El chat dice qué hizo cada agente | `tests/test_agentes_vista.py` |

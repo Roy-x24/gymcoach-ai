@@ -24,3 +24,13 @@
 - Escribe (generar, guardar, registrar) solo si el mensaje lo pide.
 - Consultas médicas y de dieta se rechazan antes del modelo.
 - Máximo 1 000 caracteres por mensaje y 6 pasos de herramientas por turno.
+
+## Roles, gimnasio y acceso (v1.8)
+- Hay un solo inicio de sesión; el rol de la cuenta decide si ve el panel.
+- `admin` tiene todos los permisos y `socio` ninguno; ambos son fijos. Los demás roles se crean en el panel.
+- Nadie puede dar ni administrar un permiso que no tiene, cambiar su propio rol ni eliminarse.
+- El primer admin se asigna en el equipo del gimnasio con `scripts.rol`.
+- Una rutina asignada a mano respeta equipo, nivel, días y máximo de series del socio.
+- Una membresía nueva se suma a continuación de la vigente. La app registra pagos, no cobra.
+- Una clase no admite más reservas que su cupo ni se crea en el pasado.
+- El código de recuperación vale 15 minutos, 5 intentos y un solo uso.

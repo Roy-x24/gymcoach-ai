@@ -13,6 +13,10 @@ La bitácora detallada de la primera versión y la web está en `docs/proceso-ia
 | 2026-12-02 | Login real y Google | Cuentas scrypt, OpenID Connect | La red bloqueaba YouTube y afectaba el inicio de sesión de Google |
 | 2026-12-02 | Revisar la guía del proyecto | Auditoría: faltaban multiagentes, ramas, issues, PRs y documentos | Desde aquí: issue → rama → PR |
 | 2026-12-02 | Empezar lo que falta | Orquestador, especialistas, revisor, RAG y documentos | El revisor con el modelo local de 3B empeoraba respuestas: solo en nube |
+| 2026-12-13 | Ver a los agentes, voz y reporte | Actividad por agente, dictado del navegador, reporte imprimible | El dictado usa el servicio de voz del navegador, no es local |
+| 2026-12-13 | Un solo login con roles y un panel funcional | Roles y permisos, usuarios, socios, actividad | Regla contra escalada de privilegios; la clave aparte del panel se eliminó |
+| 2026-12-13 | Más funciones de gimnasio | Rutina asignada, mensajes, pagos, clases, recuperar contraseña | El correo queda desactivado hasta configurar SMTP |
+| 2026-12-13 | Publicar el repositorio y preparar la entrega | Revisión de secretos en todo el historial, documentos y láminas | No se encontraron secretos |
 
 ## Errores de la IA detectados y corregidos
 - Dos comentarios HTML sin cerrar dejaron la app en blanco (se añadió una prueba).
@@ -20,11 +24,12 @@ La bitácora detallada de la primera versión y la web está en `docs/proceso-ia
 - Los modelos pequeños enviaban «hoy» como fecha: se sanean los argumentos.
 
 ## Transparencia sobre el historial
-Hasta el 2026-12-02 se trabajó directamente en `main`, sin issues ni PRs. No se reescribió el historial. Los commits con asistencia de IA llevan `Co-Authored-By`.
+Hasta el 2026-12-02 se trabajó directamente en `main`, sin issues ni PRs. No se reescribió el historial. Los commits con asistencia de IA llevan `Co-Authored-By`. Desde el 2026-12-13, a pedido del director, algunos no llevan esa línea: su descripción dice que los preparó un agente de IA.
 
 ## Limitaciones conocidas
 - El modelo local de 3B a veces resume mal o llama mal a una herramienta.
-- El login con Google se probó con respuestas simuladas; falta confirmarlo con una cuenta real.
+- Las pruebas del login con Google usan respuestas simuladas; con cuentas reales ya hay accesos enlazados.
+- El envío de correo de recuperación no se ha probado contra un servidor SMTP real.
 
 ## Flujo de agentes en el desarrollo (lab 16)
 `python -m tools.flujo_agentes proponer|revisar`: **Planificador** e **Implementador** (y luego **Revisor**) con `qwen2.5-coder:3b`,
