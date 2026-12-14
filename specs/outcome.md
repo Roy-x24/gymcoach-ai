@@ -12,4 +12,4 @@
 | Recordatorio el día correcto | 100 % | `test_api.py` |
 
 ## Cambios de alcance respecto al planteamiento original
-Se añadieron: cargas y récords, estimación nutricional orientativa (no planes de dieta), diario, medidas y fotos, panel de entrenador, cuentas con contraseña o Google, bot de Telegram interactivo, PWA, multiagentes y RAG. Siguen fuera: consejo médico, planes de dieta, pagos y despliegue público.
+Se añadieron: cargas y récords, estimación nutricional orientativa (no planes de dieta), diario, medidas y fotos, panel de entrenador, cuentas con contraseña o Google, bot de Telegram interactivo, PWA, multiagentes y RAG. Siguen fuera: consejo médico, planes de dieta, cobro de membresías (los pagos solo se registran) y despliegue público.
