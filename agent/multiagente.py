@@ -89,7 +89,7 @@ def describir_pasos(nombre: str, nuevos: Sequence[Message]) -> list[str]:
 _RUTAS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("tecnico", re.compile(r"\bcomo (se )?(hace|hacen|hago|realiza|ejecuta)|\btecnica\b|\bpostura\b|\bque musculos\b|\bpara que sirve\b|\bque es (el|la|un|una)\b")),
     ("analista", re.compile(r"\b(progreso|avance|peso|pese|racha|records?|cargas?|registr\w+|anota\w*|apunta\w*|complete|termine|como voy|falte)\b")),
-    ("entrenador", re.compile(r"\b(rutina|entren\w+|ejercicio\w*|series|repeticiones|toca|hola|buenas|buenos)\b")),
+    ("entrenador", re.compile(r"\b(rutina|entren\w+|ejercicio\w*|series|repeticiones|toca|hola|buenas|buenos)\b|\brut[a-z]{0,2}n[a-z]{0,2}\b")),
 )
 
 # El técnico no tiene rutina que dar: si su respuesta habla de una, el modelo se desvió.
@@ -104,6 +104,11 @@ def ficha_si_se_desvia(pregunta: str, respuesta: str) -> str | None:
     if not encontradas:
         return None
     return re.sub(r" (Músculos|Pasos|Consejos):", r"\n\n\1:", encontradas[0].texto)
+
+
+# Un modelo pequeño a veces escribe la llamada a una herramienta como texto: eso no se enseña.
+_LLAMADA_SUELTA = re.compile(r'\{\s*"name"\s*:')
+NO_ENTENDI = "No entendí bien tu mensaje. ¿Puedes escribirlo de otra forma? Por ejemplo: «muéstrame mi rutina»."
 
 
 PROMPT_ORQUESTADOR = (
@@ -229,6 +234,9 @@ class Orquestador:
             agente.cargar_historial([*agente.historial[:-1], Message("assistant", ficha)])
             self.pasos.append("Técnico: la respuesta se desvió; se muestra la ficha del ejercicio")
             final = ficha
+        if _LLAMADA_SUELTA.search(final):
+            agente.cargar_historial([*agente.historial[:-1], Message("assistant", NO_ENTENDI)])
+            final = NO_ENTENDI
         if nombre == TECNICO.nombre:
             self._largo_tecnico = len(agente.historial)
         agente.cargar_historial([*previo[:len(previo) - len(contexto)], *agente.historial])
