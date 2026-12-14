@@ -179,3 +179,14 @@ async def test_si_el_tecnico_responde_con_una_rutina_se_muestra_la_ficha(db_path
         respuesta = await orq.responder("¿Cómo se hacen las dominadas?")
     assert respuesta.startswith("Dominadas.") and "Pasos:" in respuesta
     assert orq.historial[-1].content == respuesta
+
+
+@pytest.mark.parametrize("mensaje", ["muéstrame mi rutin", "quiero mi rutna"])
+def test_una_rutina_mal_escrita_va_al_entrenador(mensaje: str) -> None:
+    assert enrutar_por_reglas(mensaje) == "entrenador"
+
+
+async def test_una_llamada_escrita_como_texto_no_se_muestra(db_path: Path) -> None:
+    async with sistema(db_path, [texto('{"name":"generar_rutina","parameters":{}}')], revisor=False) as (orq, _):
+        respuesta = await orq.responder("hola")
+    assert "generar_rutina" not in respuesta and orq.historial[-1].content == respuesta
