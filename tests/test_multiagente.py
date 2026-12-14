@@ -159,3 +159,23 @@ def test_si_ollama_no_responde_se_usa_bm25(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(rag, "indice_vectorial", cae)
     monkeypatch.setattr(rag.get_settings(), "rag_embeddings", True)
     assert rag.recuperar("dominadas", 2)[0].titulo == "Dominadas"
+
+
+async def test_el_tecnico_no_arrastra_la_rutina_anterior(db_path: Path) -> None:
+    guion = [texto("Lunes: press de banca."), texto("Baja la cadera."), texto("Las piernas.")]
+    async with sistema(db_path, guion, revisor=False) as (orq, llm):
+        await orq.responder("muéstrame mi rutina")
+        await orq.responder("¿cómo se hace la sentadilla con barra?")
+        await orq.responder("¿qué músculos trabaja?")
+    primera, seguida = ([m.content for m in llamada[1]] for llamada in llm.llamadas[1:])
+    assert not any("press de banca" in c for c in primera + seguida)
+    assert "Baja la cadera." in seguida  # la charla de técnica sí se recuerda
+    assert [m.content for m in orq.historial if m.role == "assistant"] == [
+        "Lunes: press de banca.", "Baja la cadera.", "Las piernas."]
+
+
+async def test_si_el_tecnico_responde_con_una_rutina_se_muestra_la_ficha(db_path: Path) -> None:
+    async with sistema(db_path, [texto("Para tu rutina semanal: Lunes, press.")], revisor=False) as (orq, _):
+        respuesta = await orq.responder("¿Cómo se hacen las dominadas?")
+    assert respuesta.startswith("Dominadas.") and "Pasos:" in respuesta
+    assert orq.historial[-1].content == respuesta
