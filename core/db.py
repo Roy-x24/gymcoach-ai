@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from core.catalogo import CATALOGO_SEMILLA
+from core.permisos import ROLES_SEMILLA
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS socios (
@@ -27,7 +28,47 @@ CREATE TABLE IF NOT EXISTS cuentas (
     socio_id INTEGER PRIMARY KEY REFERENCES socios(id) ON DELETE CASCADE,
     correo TEXT NOT NULL UNIQUE,
     clave_hash TEXT,
-    google_sub TEXT UNIQUE
+    google_sub TEXT UNIQUE,
+    rol TEXT NOT NULL DEFAULT 'socio'
+);
+CREATE TABLE IF NOT EXISTS mensajes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    socio_id INTEGER NOT NULL REFERENCES socios(id) ON DELETE CASCADE,
+    autor TEXT NOT NULL,
+    texto TEXT NOT NULL,
+    fecha TEXT NOT NULL,
+    leido INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS pagos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    socio_id INTEGER NOT NULL REFERENCES socios(id) ON DELETE CASCADE,
+    plan TEXT NOT NULL,
+    monto REAL NOT NULL,
+    desde TEXT NOT NULL,
+    hasta TEXT NOT NULL,
+    registrado_por TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS clases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    inicio TEXT NOT NULL,
+    cupo INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reservas (
+    clase_id INTEGER NOT NULL REFERENCES clases(id) ON DELETE CASCADE,
+    socio_id INTEGER NOT NULL REFERENCES socios(id) ON DELETE CASCADE,
+    PRIMARY KEY (clase_id, socio_id)
+);
+CREATE TABLE IF NOT EXISTS roles (
+    nombre TEXT PRIMARY KEY,
+    descripcion TEXT NOT NULL DEFAULT '',
+    permisos TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS auditoria (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    fecha TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    accion TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS ejercicios (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -130,6 +171,15 @@ def init_db(ruta: Path | str) -> None:
         # Bases creadas antes de guardar el sexo en el perfil.
         if "sexo" not in {f["name"] for f in conexion.execute("PRAGMA table_info(socios)")}:
             conexion.execute("ALTER TABLE socios ADD COLUMN sexo TEXT NOT NULL DEFAULT 'no_indicar'")
+        # Bases creadas antes de que las cuentas tuvieran rol.
+        if "rol" not in {f["name"] for f in conexion.execute("PRAGMA table_info(cuentas)")}:
+            conexion.execute("ALTER TABLE cuentas ADD COLUMN rol TEXT NOT NULL DEFAULT 'socio'")
+        # Los roles de ejemplo solo se crean la primera vez: lo que se borre no reaparece.
+        if not conexion.execute("SELECT 1 FROM roles LIMIT 1").fetchone():
+            conexion.executemany(
+                "INSERT INTO roles (nombre, descripcion, permisos) VALUES (?, ?, ?)",
+                [(n, d, ",".join(p)) for n, d, p in ROLES_SEMILLA],
+            )
         conexion.executemany(
             "INSERT OR IGNORE INTO ejercicios (nombre, grupo_muscular, equipo, nivel, medida) "
             "VALUES (?, ?, ?, ?, ?)",

@@ -36,7 +36,7 @@ def _token(**cambios: object) -> str:
 
 @pytest.fixture()
 def web(repo: Repositorio) -> Iterator[TestClient]:
-    app = create_app(repo, "k", bot=False, admin_clave="", google=ConfigGoogle(CLIENTE, "secreto"))
+    app = create_app(repo, "k", bot=False, google=ConfigGoogle(CLIENTE, "secreto"))
     with TestClient(app) as cliente:
         yield cliente
 

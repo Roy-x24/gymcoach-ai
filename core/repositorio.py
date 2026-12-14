@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from core.db import init_db, transaccion
+from core.permisos import ROL_ADMIN, ROLES_FIJOS, TODOS
 from core.models import (
     MEDIDAS_CAMPOS,
     ComidaIn,
@@ -40,6 +41,7 @@ class Cuenta:
     correo: str
     clave_hash: str | None
     google_sub: str | None
+    rol: str = "socio"
 
 
 def _a_socio(fila: sqlite3.Row) -> Socio:
@@ -495,6 +497,89 @@ class Repositorio:
                 "ON CONFLICT (socio_id) DO UPDATE SET correo = excluded.correo, clave_hash = excluded.clave_hash",
                 (socio_id, correo.lower(), clave_hash),
             )
+
+    def rol_de(self, socio_id: int) -> str:
+        """Rol de la cuenta del socio (`socio` si no tiene cuenta)."""
+        cuenta = self._cuenta("socio_id", socio_id)
+        return cuenta.rol if cuenta else "socio"
+
+    def cuenta_de(self, socio_id: int) -> Cuenta | None:
+        """Cuenta de un socio, si tiene."""
+        return self._cuenta("socio_id", socio_id)
+
+    def permisos_de(self, socio_id: int) -> frozenset[str]:
+        """Permisos efectivos del socio según su rol."""
+        rol = self.rol_de(socio_id)
+        if rol == ROL_ADMIN:
+            return TODOS
+        datos = self.rol(rol)
+        return frozenset(datos["permisos"]) if datos else frozenset()
+
+    def cambiar_rol(self, correo: str, rol: str) -> bool:
+        """Asigna un rol existente a una cuenta; `False` si la cuenta no existe."""
+        if self.rol(rol) is None:
+            raise ValueError("Ese rol no existe.")
+        with transaccion(self._ruta) as c:
+            return c.execute("UPDATE cuentas SET rol = ? WHERE correo = ?", (rol, correo.lower())).rowcount == 1
+
+    # -------------------------------- roles -------------------------------- #
+
+    def roles(self) -> list[dict]:
+        """Todos los roles con sus permisos y cuántas cuentas los usan."""
+        with transaccion(self._ruta) as c:
+            filas = c.execute(
+                "SELECT r.nombre, r.descripcion, r.permisos, COUNT(u.socio_id) AS usuarios "
+                "FROM roles r LEFT JOIN cuentas u ON u.rol = r.nombre GROUP BY r.nombre ORDER BY r.nombre"
+            ).fetchall()
+        return [
+            {
+                **dict(f),
+                "permisos": sorted(p for p in f["permisos"].split(",") if p in TODOS),
+                "fijo": f["nombre"] in ROLES_FIJOS,
+            }
+            for f in filas
+        ]
+
+    def rol(self, nombre: str) -> dict | None:
+        """Un rol por nombre."""
+        return next((r for r in self.roles() if r["nombre"] == nombre), None)
+
+    def guardar_rol(self, nombre: str, descripcion: str, permisos: list[str]) -> None:
+        """Crea o actualiza un rol."""
+        with transaccion(self._ruta) as c:
+            c.execute(
+                "INSERT INTO roles (nombre, descripcion, permisos) VALUES (?, ?, ?) "
+                "ON CONFLICT (nombre) DO UPDATE SET descripcion = excluded.descripcion, permisos = excluded.permisos",
+                (nombre, descripcion, ",".join(sorted(set(permisos)))),
+            )
+
+    def borrar_rol(self, nombre: str) -> None:
+        """Borra un rol."""
+        with transaccion(self._ruta) as c:
+            c.execute("DELETE FROM roles WHERE nombre = ?", (nombre,))
+
+    def eliminar_socio(self, socio_id: int) -> None:
+        """Borra un socio; las claves foráneas borran en cascada todos sus datos."""
+        with transaccion(self._ruta) as c:
+            c.execute("DELETE FROM socios WHERE id = ?", (socio_id,))
+
+    # ------------------------------ auditoría ------------------------------ #
+
+    def auditar(self, actor: str, accion: str) -> None:
+        """Deja constancia de una acción hecha desde el panel."""
+        with transaccion(self._ruta) as c:
+            c.execute(
+                "INSERT INTO auditoria (fecha, actor, accion) VALUES (?, ?, ?)",
+                (datetime.now().isoformat(timespec="seconds"), actor, accion),
+            )
+
+    def actividad(self, limite: int = 100) -> list[dict]:
+        """Últimas acciones del panel, la más reciente primero."""
+        with transaccion(self._ruta) as c:
+            filas = c.execute(
+                "SELECT fecha, actor, accion FROM auditoria ORDER BY id DESC LIMIT ?", (limite,)
+            ).fetchall()
+        return [dict(f) for f in filas]
 
     def enlazar_google(self, socio_id: int, sub: str) -> None:
         """Asocia la identidad de Google a la cuenta."""

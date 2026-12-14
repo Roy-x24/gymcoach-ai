@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -36,7 +37,6 @@ from core.repositorio import Repositorio
 from mcp_server.services import GymService
 from tests.conftest import acceso, datos_socio
 from tests.test_web import CSRF, Entorno, entorno  # noqa: F401  (fixture)
-from web.admin import SesionesAdmin
 
 RAIZ_WEB = Path(__file__).resolve().parent.parent / "web" / "static"
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
@@ -364,83 +364,76 @@ def test_la_adherencia_no_pasa_de_100(repo: Repositorio) -> None:
 def admin(repo: Repositorio):  # type: ignore[no-untyped-def]
     socio = _socio_activo(repo, "Ana Pérez", [1, 2])
     repo.actualizar_telegram(socio.id, "123456")
-    with TestClient(create_app(repo, "k", bot=False, admin_clave="clave-del-gimnasio")) as cliente:
+    with TestClient(create_app(repo, "k", bot=False)) as cliente:
         yield cliente, socio
 
 
-def _entrar_admin(cliente: TestClient, clave: str = "clave-del-gimnasio"):  # type: ignore[no-untyped-def]
-    return cliente.post("/api/admin/entrar", json={"clave": clave}, headers=CSRF)
+def _registrar(cliente: TestClient, correo: str) -> int:
+    datos = {**datos_socio(nombre="Entrenadora"), "correo": correo, "clave": "clave-de-prueba-1"}
+    datos.pop("telegram_chat_id", None)
+    r = cliente.post("/api/registro", json=datos, headers=CSRF)
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
 
 
-def test_el_panel_exige_la_clave(admin) -> None:  # type: ignore[no-untyped-def]
-    cliente, socio = admin
-    for ruta in ("/api/admin/resumen", "/api/admin/socios", f"/api/admin/socios/{socio.id}"):
-        assert cliente.get(ruta).status_code == 401
-    assert _entrar_admin(cliente, "equivocada").status_code == 401
-    assert cliente.get("/api/admin/resumen").status_code == 401
-    assert cliente.post("/api/admin/entrar", json={"clave": "clave-del-gimnasio"}).status_code == 403  # sin CSRF
-    assert _entrar_admin(cliente).status_code == 200
-    assert cliente.get("/api/admin/resumen").json()["total"] == 1
+def _entrar_admin(cliente: TestClient, repo: Repositorio) -> None:
+    _registrar(cliente, "jefa@example.test")
+    assert repo.cambiar_rol("JEFA@example.test", "admin")
 
 
-def test_la_sesion_de_socio_no_abre_el_panel(admin, repo: Repositorio) -> None:  # type: ignore[no-untyped-def]
-    cliente, socio = admin
-    cliente.post("/api/entrar", json=acceso(repo, socio.id), headers=CSRF)
-    assert cliente.get("/api/admin/socios").status_code == 401
-    _entrar_admin(cliente)
-    cliente.post("/api/salir", headers=CSRF)  # salir como socio no cierra la sesión de entrenador
-    assert cliente.get("/api/admin/socios").status_code == 200
-    cliente.post("/api/admin/salir", headers=CSRF)
-    assert cliente.get("/api/admin/socios").status_code == 401
+RUTAS_PANEL = ("/api/admin/resumen", "/api/admin/socios", "/api/admin/socios/1")
 
 
-def test_la_cookie_de_entrenador_esta_acotada(admin) -> None:  # type: ignore[no-untyped-def]
+def test_el_panel_exige_sesion_y_rol(admin, repo: Repositorio) -> None:  # type: ignore[no-untyped-def]
     cliente, _ = admin
-    cookie = _entrar_admin(cliente).headers["set-cookie"].lower()
-    assert "httponly" in cookie and "samesite=strict" in cookie and "path=/api/admin" in cookie
+    assert [cliente.get(r).status_code for r in RUTAS_PANEL] == [401, 401, 401]
+    _registrar(cliente, "socio@example.test")
+    assert [cliente.get(r).status_code for r in RUTAS_PANEL] == [403, 403, 403]
+    assert cliente.get("/api/yo").json()["rol"] == "socio"
 
 
-def test_intentos_de_clave_limitados_por_ip(admin) -> None:  # type: ignore[no-untyped-def]
+def test_un_solo_login_detecta_el_rol_y_quitarlo_es_inmediato(admin, repo: Repositorio) -> None:  # type: ignore[no-untyped-def]
     cliente, _ = admin
-    for _ in range(5):
-        assert _entrar_admin(cliente, "mala").status_code == 401
-    assert _entrar_admin(cliente, "mala").status_code == 429
-    assert _entrar_admin(cliente).status_code == 429  # ni con la buena durante el bloqueo
+    _entrar_admin(cliente, repo)
+    credenciales = {"correo": "jefa@example.test", "clave": "clave-de-prueba-1"}
+    assert cliente.post("/api/entrar", json=credenciales, headers=CSRF).json()["rol"] == "admin"
+    assert cliente.get("/api/admin/resumen").json()["total"] == 2
+    repo.cambiar_rol("jefa@example.test", "socio")
+    assert cliente.get("/api/admin/resumen").status_code == 403
 
 
-def test_el_panel_no_expone_el_telegram_ni_permite_escribir(admin) -> None:  # type: ignore[no-untyped-def]
+def test_el_registro_no_permite_elegir_el_rol(admin) -> None:  # type: ignore[no-untyped-def]
+    cliente, _ = admin
+    datos = {**datos_socio(), "correo": "x@example.test", "clave": "clave-de-prueba-1", "rol": "admin"}
+    datos.pop("telegram_chat_id", None)
+    assert cliente.post("/api/registro", json=datos, headers=CSRF).status_code == 422
+
+
+def test_las_bases_antiguas_ganan_el_rol_de_socio(tmp_path: Path) -> None:
+    ruta = tmp_path / "vieja.db"
+    with sqlite3.connect(ruta) as c:
+        c.execute("CREATE TABLE cuentas (socio_id INTEGER PRIMARY KEY, correo TEXT NOT NULL UNIQUE, clave_hash TEXT, google_sub TEXT UNIQUE)")
+        c.execute("INSERT INTO cuentas VALUES (1, 'a@example.test', NULL, NULL)")
+    c.close()
+    assert Repositorio(ruta).cuenta_por_correo("a@example.test").rol == "socio"
+
+
+def test_el_panel_no_expone_el_telegram_y_el_entrenador_no_escribe(admin, repo: Repositorio) -> None:  # type: ignore[no-untyped-def]
     cliente, socio = admin
-    _entrar_admin(cliente)
+    _entrar_admin(cliente, repo)
     detalle = cliente.get(f"/api/admin/socios/{socio.id}")
     assert detalle.status_code == 200 and "123456" not in detalle.text and "telegram_chat_id" not in detalle.text
-    fila = cliente.get("/api/admin/socios").json()["socios"][0]
+    fila = next(f for f in cliente.get("/api/admin/socios").json()["socios"] if f["id"] == socio.id)
     assert fila["telegram"] is True and "123456" not in json.dumps(fila)
+    repo.cambiar_rol("jefa@example.test", "entrenador")
     for metodo in ("post", "put", "delete"):
-        assert getattr(cliente, metodo)(f"/api/admin/socios/{socio.id}", headers=CSRF).status_code in {404, 405}
+        assert getattr(cliente, metodo)(f"/api/admin/socios/{socio.id}", headers=CSRF).status_code in {403, 404, 405, 422}
     assert cliente.get("/api/admin/socios/9999").status_code == 404
-
-
-def test_sin_clave_configurada_el_panel_esta_deshabilitado(repo: Repositorio) -> None:
-    with TestClient(create_app(repo, "k", bot=False, admin_clave="")) as cliente:
-        assert cliente.get("/api/admin/estado").json() == {"configurado": False, "sesion": False}
-        assert cliente.post("/api/admin/entrar", json={"clave": ""}, headers=CSRF).status_code in {422, 503}
-        assert cliente.post("/api/admin/entrar", json={"clave": "x"}, headers=CSRF).status_code == 503
-        assert cliente.get("/api/admin/resumen").status_code == 503
-
-
-def test_la_sesion_de_entrenador_expira() -> None:
-    ahora = [0.0]
-    sesiones = SesionesAdmin(reloj=lambda: ahora[0])
-    token = sesiones.crear()
-    ahora[0] = 29 * 60
-    assert sesiones.valida(token)  # se renueva con el uso
-    ahora[0] += 31 * 60
-    assert not sesiones.valida(token) and not sesiones.valida(None) and not sesiones.valida("inventado")
 
 
 def test_la_pagina_del_panel_se_sirve_con_csp(entorno: Entorno) -> None:  # noqa: F811
     r = entorno.cliente.get("/admin")
-    assert r.status_code == 200 and "Panel de entrenador" in r.text
+    assert r.status_code == 200 and "Panel de administración" in r.text
     assert "script-src 'self'" in r.headers["content-security-policy"] and "'unsafe-inline'" not in r.headers["content-security-policy"]
 
 
@@ -480,7 +473,7 @@ def test_todos_los_scripts_de_la_app_estan_enlazados_y_en_orden() -> None:
     posiciones = [html.index(f'src="/static/{s}"') for s in orden]
     assert posiciones == sorted(posiciones)
     # Los scripts de la app no pueden faltar en el HTML: cada .js (salvo los de otras páginas) está enlazado.
-    otros = {"landing.js", "admin.js", "sw.js"}
+    otros = {"landing.js", "admin.js", "admin_gym.js", "sw.js"}
     for js in RAIZ_WEB.glob("*.js"):
         if js.name not in otros:
             assert f'src="/static/{js.name}"' in html, js.name

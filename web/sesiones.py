@@ -55,6 +55,7 @@ class SesionAgente:
         self._db_path = Path(db_path)
         self._llm = llm
         self.traza: list[str] = []  # agentes que intervinieron en la última respuesta
+        self.pasos: list[str] = []  # qué hizo cada agente en esa respuesta
         self._cola: asyncio.Queue[Item | None] = asyncio.Queue()
         self._listo = asyncio.Event()
         self._error: BaseException | None = None
@@ -96,6 +97,7 @@ class SesionAgente:
             try:
                 respuesta = await agente.responder(texto)
                 self.traza = list(agente.traza)
+                self.pasos = list(agente.pasos)
                 _resolver(futuro, respuesta, None)
             except Exception as error:  # noqa: BLE001 - el llamante decide cómo mostrarlo
                 _resolver(futuro, None, error)
@@ -189,6 +191,11 @@ class GestorSesiones:
         sesion = self._sesiones.pop(token, None)
         if sesion is not None and sesion.chat is not None:
             await sesion.chat.cerrar()
+
+    async def cerrar_de(self, socio_id: int) -> None:
+        """Cierra todas las sesiones de un socio (cambio de contraseña o cuenta eliminada)."""
+        for token in [t for t, s in self._sesiones.items() if s.socio_id == socio_id]:
+            await self.cerrar(token)
 
     async def purgar(self) -> None:
         """Cierra las sesiones expiradas."""

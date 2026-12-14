@@ -556,3 +556,7 @@ def test_el_registro_ignora_el_chat_de_telegram_enviado_por_el_cliente(entorno: 
 def test_los_estaticos_se_revalidan_para_ver_las_actualizaciones(entorno: Entorno) -> None:
     for ruta in ("/app", "/static/app.js", "/static/styles.css"):
         assert entorno.cliente.get(ruta).headers["cache-control"] == "no-cache", ruta
+
+
+def test_el_reporte_exige_sesion(entorno: Entorno) -> None:
+    assert entorno.cliente.get("/api/reporte").status_code == 401

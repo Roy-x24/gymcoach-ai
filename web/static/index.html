@@ -56,6 +56,7 @@
         <label class="campo"><span>Contraseña</span>
           <input id="entrar-clave" name="clave" type="password" required autocomplete="current-password" maxlength="128"></label>
         <button class="boton primario ancho grande" type="submit">Entrar</button>
+        <button type="button" id="olvide-clave" class="boton-enlace">¿Olvidaste tu contraseña?</button>
         <p class="ayuda">¿Aún no eres socio? Elige <strong>Registrarme</strong>.</p>
       </form>
 
@@ -118,8 +119,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7.5 15l4-4.5 3 3L20 7"/></svg><span>Mi progreso</span></button>
         <button type="button" role="tab" id="tab-nutricion" aria-selected="false" aria-controls="panel-nutricion" data-panel="nutricion">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2-3-7-2-7 3 0 4 3 9 7 9s7-5 7-9c0-5-5-6-7-3ZM12 7c0-2 1-3 3-4"/></svg><span>Nutrición</span></button>
+        <button type="button" role="tab" id="tab-gimnasio" aria-selected="false" aria-controls="panel-gimnasio" data-panel="gimnasio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg><span>Gimnasio</span></button>
       </nav>
       <div class="usuario">
+        <a id="ir-panel" class="boton secundario compacto" href="/admin" hidden>Panel</a>
         <button id="boton-instalar" type="button" class="boton secundario compacto" hidden title="Instalar GymCoach AI como app">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19h14"/></svg><span>Instalar</span></button>
         <button id="boton-perfil" type="button" class="boton-perfil" aria-label="Mi perfil" title="Mi perfil">
@@ -151,6 +155,8 @@
           <form id="form-chat" class="barra-chat">
             <label class="solo-lectores" for="entrada-chat">Mensaje</label>
             <textarea id="entrada-chat" rows="1" maxlength="1000" placeholder="Escribe tu mensaje…" autocomplete="off"></textarea>
+            <button id="dictar" class="boton secundario enviar" type="button" aria-label="Dictar mensaje" aria-pressed="false" title="Dictar (tu navegador convierte la voz en texto)" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></button>
             <button id="enviar-chat" class="boton primario enviar" type="submit" aria-label="Enviar">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span>Enviar</span></button>
           </form>
@@ -179,6 +185,7 @@
             <h2 class="titulo-panel">Tu progreso</h2>
             <p class="suave">Registra cada día y sigue tu evolución.</p>
           </div>
+          <button type="button" id="ver-reporte" class="boton secundario compacto">Reporte semanal</button>
         </div>
         <div id="prog-resumen" class="estadisticas"></div>
         <section id="prog-logros" class="tarjeta logros" aria-labelledby="titulo-logros">
@@ -269,6 +276,12 @@
       </section>
 
       <!-- Nutrición -->
+      <section id="panel-gimnasio" class="panel" role="tabpanel" aria-labelledby="tab-gimnasio" hidden>
+        <div class="encabezado-panel"><div><h2 class="titulo-panel">Tu gimnasio</h2><p class="suave">Membresía, clases y mensajes de tu entrenador.</p></div></div>
+        <div class="tarjeta"><h3>Membresía</h3><div id="gim-membresia"></div></div>
+        <div class="tarjeta"><h3>Clases</h3><ul id="gim-clases" class="gim-lista"></ul></div>
+        <div class="tarjeta"><h3>Mensajes</h3><ul id="gim-mensajes" class="gim-lista"></ul></div>
+      </section>
       <section id="panel-nutricion" class="panel" role="tabpanel" aria-labelledby="tab-nutricion" hidden>
         <div class="encabezado-panel">
           <div>
@@ -414,6 +427,19 @@
     </dialog>
   </div>
 
+  <dialog id="dialogo-recuperar" class="dialogo" aria-labelledby="rec-titulo">
+    <div class="dialogo-cabecera"><h2 id="rec-titulo">Recuperar contraseña</h2>
+      <button type="button" id="rec-cerrar" class="boton-cerrar" aria-label="Cerrar">✕</button></div>
+    <form id="form-recuperar" class="formulario">
+      <label class="campo"><span>Correo</span><input id="rec-correo" type="email" required maxlength="254" autocomplete="email"></label>
+      <div id="rec-paso2" hidden>
+        <label class="campo"><span>Código del correo</span><input id="rec-codigo" inputmode="numeric" maxlength="8" autocomplete="one-time-code"></label>
+        <label class="campo"><span>Contraseña nueva (mín. 8)</span><input id="rec-clave" type="password" minlength="8" maxlength="128" autocomplete="new-password"></label>
+      </div>
+      <button id="rec-enviar" class="boton primario ancho" type="submit">Enviar código</button>
+    </form>
+  </dialog>
+
   <script src="/static/app.js" defer></script>
   <script src="/static/animaciones.js" defer></script>
   <script src="/static/entreno.js" defer></script>
@@ -424,6 +450,9 @@
   <script src="/static/diario.js" defer></script>
   <script src="/static/nutricion.js" defer></script>
   <script src="/static/telegram.js" defer></script>
+  <script src="/static/voz.js" defer></script>
+  <script src="/static/reporte.js" defer></script>
+  <script src="/static/gimnasio.js" defer></script>
   <script src="/static/pwa.js" defer></script>
 </body>
 </html>

@@ -158,7 +158,7 @@ def montar_acceso(router: APIRouter, ctx: Any, config: ConfigGoogle, poner_cooki
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, MENSAJE_CREDENCIALES)
         socio = ctx.repo.obtener_socio(cuenta.socio_id)
         poner_cookie(response, request, await ctx.gestor.crear(cuenta.socio_id))
-        return socio.model_dump(mode="json")
+        return {**socio.model_dump(mode="json"), "rol": cuenta.rol, "permisos": sorted(ctx.repo.permisos_de(cuenta.socio_id))}
 
     # ------------------------------------------------------------------ Google
 
@@ -215,7 +215,7 @@ def montar_acceso(router: APIRouter, ctx: Any, config: ConfigGoogle, poner_cooki
                 cuenta = ctx.repo.cuenta_por_google(sub)
 
         if cuenta is not None:
-            respuesta = RedirectResponse("/app", status_code=303)
+            respuesta = RedirectResponse("/admin" if ctx.repo.permisos_de(cuenta.socio_id) else "/app", status_code=303)
             poner_cookie(respuesta, request, await ctx.gestor.crear(cuenta.socio_id))
         else:  # socio nuevo: falta completar el perfil
             respuesta = RedirectResponse("/app#completar", status_code=303)

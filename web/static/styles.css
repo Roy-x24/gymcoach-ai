@@ -842,3 +842,26 @@ td.notas { overflow-wrap: anywhere; color: var(--suave); }
 .extra-item { display: grid; grid-template-columns: 1fr auto; gap: .4rem; align-items: stretch; }
 .extra-ver { font: inherit; font-size: .8rem; font-weight: 700; color: var(--acento); background: var(--panel-2); border: 1px solid var(--borde-suave); border-radius: var(--radio-sm); padding: 0 .7rem; cursor: pointer; }
 .extra-ver:hover { border-color: var(--acento); }
+
+/* Actividad de los agentes, dictado y reporte semanal */
+details.agentes summary { cursor: pointer; }
+details.agentes ol { margin: .4rem 0 0; padding-left: 1.2rem; }
+#dictar[aria-pressed="true"] { border-color: var(--acento); color: var(--acento); }
+.reporte { position: fixed; inset: 0; z-index: 60; overflow: auto; padding: 1.5rem; background: rgb(0 0 0 / .65); }
+.reporte-hoja { max-width: 640px; margin: 0 auto; padding: 1.5rem; border-radius: 14px; background: #fff; color: #111; }
+.reporte-hoja table { width: 100%; border-collapse: collapse; margin: .8rem 0; }
+.reporte-hoja th, .reporte-hoja td { border-bottom: 1px solid #ddd; padding: .45rem; text-align: left; }
+.reporte-acciones { display: flex; gap: .6rem; justify-content: flex-end; }
+.reporte-acciones .secundario { color: #111; border-color: #bbb; }
+@media print {
+  body.con-reporte > :not(.reporte) { display: none !important; }
+  .reporte { position: static; padding: 0; background: none; }
+  .reporte-acciones { display: none; }
+}
+
+.gim-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.gim-lista li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; border-bottom: 1px solid var(--borde-suave); padding-bottom: .6rem; }
+.gim-lista li p { width: 100%; margin: 0; }
+.gim-lista small { color: var(--suave); }
+.boton-enlace { font: inherit; font-size: .85rem; color: var(--acento); background: none; border: 0; padding: 0; cursor: pointer; justify-self: start; }
+#gim-mensajes li { display: block; }

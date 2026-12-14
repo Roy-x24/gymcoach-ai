@@ -46,6 +46,8 @@ from web.acceso import ConfigGoogle, montar_acceso
 from web.admin import montar_admin
 from web.limitador import LimitadorVentana
 from web.rutas_extra import montar_extra
+from web.gimnasio import montar_socio
+from web.recuperar import Enviar, montar_recuperar
 from web.seguridad import aplicar_cabeceras, exigir_csrf
 from web.sesiones import TTL_SEGUNDOS, GestorSesiones, SesionWeb
 
@@ -187,7 +189,9 @@ def _rutas_sesion(router: APIRouter, ctx: Contexto) -> None:
 
     @router.get("/yo")
     def yo(sesion: Annotated[SesionWeb, Depends(actual)]) -> dict[str, Any]:
-        return ctx.servicio(sesion).obtener_socio(sesion.socio_id)
+        socio = ctx.servicio(sesion).obtener_socio(sesion.socio_id)
+        permisos = sorted(ctx.repo.permisos_de(sesion.socio_id))
+        return {**socio, "rol": ctx.repo.rol_de(sesion.socio_id), "permisos": permisos}
 
 
 def _ruta_opciones(router: APIRouter) -> None:
@@ -309,12 +313,13 @@ def _rutas_chat(router: APIRouter, ctx: Contexto) -> None:
         if not ctx.chat.permitir(sesion.token):
             raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, MENSAJE_CHAT)
         respuesta = await ctx.gestor.responder(sesion, datos.mensaje)
-        return {"respuesta": respuesta, "agentes": sesion.chat.traza if sesion.chat else []}
+        chat_ = sesion.chat
+        return {"respuesta": respuesta, "agentes": chat_.traza if chat_ else [], "pasos": chat_.pasos if chat_ else []}
 
 
 def montar_web(
     app: FastAPI, repo: Repositorio, gestor: GestorSesiones, telegram: EstadoTelegram | None = None,
-    admin_clave: str = "", google: ConfigGoogle | None = None,
+    google: ConfigGoogle | None = None, enviar_correo: Enviar | None = None,
 ) -> None:
     """Añade a `app` la interfaz web: página, archivos estáticos, `/api/*` y cabeceras."""
     ctx = Contexto(
@@ -331,7 +336,9 @@ def montar_web(
     _rutas_cargas_y_nutricion(router, ctx)
     _rutas_telegram(router, ctx)
     montar_extra(router, ctx, _dependencia_sesion(ctx))
-    montar_admin(router, repo, admin_clave)
+    montar_admin(router, repo, _dependencia_sesion(ctx), gestor)
+    montar_socio(router, repo, _dependencia_sesion(ctx))
+    montar_recuperar(router, ctx, enviar_correo, _limitar_acceso(ctx))
     _rutas_chat(router, ctx)
     app.include_router(router)
     registrar_manejadores(app)
