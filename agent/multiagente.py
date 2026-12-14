@@ -23,7 +23,7 @@ from agent.agent import MENSAJE_LARGO, MENSAJE_VACIO, GymCoachAgent, Locales, Pu
 from agent.guardrails import RESPUESTAS, Veredicto, normalizar, revisar_entrada, revisar_salida
 from agent.llm.base import LLMClient, LLMError, Message
 from agent.policy import MAX_ENTRADA
-from agent.rag import contexto_para
+from agent.rag import contexto_para, indice_fichas
 
 LOG = logging.getLogger("gymcoach.agentes")
 
@@ -51,7 +51,9 @@ ANALISTA = Rol(
 TECNICO = Rol(
     "tecnico",
     "Eres el agente TÉCNICO. Explicas cómo se hace cada ejercicio usando las FICHAS recuperadas que "
-    "acompañan al mensaje. Si las fichas no cubren la pregunta, dilo; no inventes.",
+    "acompañan al mensaje. Si las fichas no cubren la pregunta, dilo; no inventes. "
+    "Responde SOLO sobre el ejercicio preguntado, con sus pasos y consejos. Nunca escribas, propongas "
+    "ni cambies una rutina, y no llames herramientas si ya tienes la ficha.",
     frozenset({"listar_ejercicios"}),
     contexto_para,
 )
@@ -89,6 +91,20 @@ _RUTAS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("analista", re.compile(r"\b(progreso|avance|peso|pese|racha|records?|cargas?|registr\w+|anota\w*|apunta\w*|complete|termine|como voy|falte)\b")),
     ("entrenador", re.compile(r"\b(rutina|entren\w+|ejercicio\w*|series|repeticiones|toca|hola|buenas|buenos)\b")),
 )
+
+# El técnico no tiene rutina que dar: si su respuesta habla de una, el modelo se desvió.
+_DESVIO = re.compile(r"\b(lunes|martes|rutina semanal|(tu|mi|una) rutina|lo siento|hubo un error|herramienta)\b")
+
+
+def ficha_si_se_desvia(pregunta: str, respuesta: str) -> str | None:
+    """La ficha del ejercicio, tal cual, cuando el técnico contestó otra cosa."""
+    if not _DESVIO.search(normalizar(respuesta)):
+        return None
+    encontradas = indice_fichas().buscar(pregunta, k=1)
+    if not encontradas:
+        return None
+    return re.sub(r" (Músculos|Pasos|Consejos):", r"\n\n\1:", encontradas[0].texto)
+
 
 PROMPT_ORQUESTADOR = (
     "Eres el orquestador de un gimnasio. Decide qué agente atiende el mensaje del socio. "
@@ -137,6 +153,7 @@ class Orquestador:
         }
         self._mensajes: list[Message] = []
         self.ultimo_agente: str | None = None
+        self._largo_tecnico = 0  # mensajes de la charla de técnica en curso
         self.traza: list[str] = []  # agentes que intervinieron en el último turno
         self.pasos: list[str] = []  # qué hizo cada uno, para mostrarlo en el chat
 
@@ -194,13 +211,28 @@ class Orquestador:
             return RESPUESTAS[veredicto]
         nombre, motivo = await self._elegir(texto)
         agente = self._especialistas[nombre]
-        agente.cargar_historial(self._mensajes)
-        antes = len(self._mensajes)
+        previo = self._mensajes
+        contexto = previo
+        if nombre == TECNICO.nombre:
+            # Solo su propia charla: con rutinas anteriores a la vista, un modelo pequeño las copia
+            # en vez de explicar la técnica.
+            seguida = self.ultimo_agente == nombre and self._largo_tecnico and not contexto_para(texto)
+            contexto = previo[-self._largo_tecnico:] if seguida else []
+        agente.cargar_historial(contexto)
+        antes = len(contexto)
         final = await agente.responder(texto)
         self.ultimo_agente, self.traza = nombre, ["orquestador", nombre]
         nuevos = list(agente.historial)[antes:]
         self.pasos = [f"Orquestador: envió tu mensaje al {NOMBRES[nombre]} ({motivo})", *describir_pasos(nombre, nuevos)]
         final = await self._revisar(agente, final, nuevos)
+        if nombre == TECNICO.nombre and (ficha := ficha_si_se_desvia(texto, final)):
+            agente.cargar_historial([*agente.historial[:-1], Message("assistant", ficha)])
+            self.pasos.append("Técnico: la respuesta se desvió; se muestra la ficha del ejercicio")
+            final = ficha
+        if nombre == TECNICO.nombre:
+            self._largo_tecnico = len(agente.historial)
+        agente.cargar_historial([*previo[:len(previo) - len(contexto)], *agente.historial])
+        agente._recortar_historial()
         self._mensajes = list(agente.historial)
         LOG.info("Turno atendido por: %s", " → ".join(self.traza))
         return revisar_salida(final, self._canario, PROMPT_REVISOR)

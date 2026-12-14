@@ -37,7 +37,7 @@ n8n ──HTTP + X-API-Key──> api (GET /recordatorios/hoy) ─────�
 | `web/` | Interfaz web: landing (`/`), app (`/app`), rutas `/api/*`, sesiones, límites, cabeceras de seguridad y `static/` (HTML/CSS/JS sin frameworks) |
 | `n8n/` | `recordatorios.json` y `resumen_semanal.json` (workflows importables) |
 | `telegram_bot/` | Bot de Telegram interactivo (long polling dentro de la API) y códigos de vinculación |
-| `tests/` | Suite pytest (474 pruebas, sin red ni LLM real) |
+| `tests/` | Suite pytest (476 pruebas, sin red ni LLM real) |
 | `docs/` | [`proceso-ia.md`](docs/proceso-ia.md), [`seguridad.md`](docs/seguridad.md), [`antipatrones.md`](docs/antipatrones.md) |
 
 ## Requisitos
