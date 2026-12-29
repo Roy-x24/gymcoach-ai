@@ -113,13 +113,20 @@ Código de 8 dígitos por correo (SMTP con STARTTLS): 15 minutos, 5 intentos, un
 |---|---|---|
 | El agente cambia datos por error o por una inyección | Las herramientas de escritura no guardan: crean una propuesta validada. Solo un «sí» sin condiciones en el mensaje siguiente la ejecuta, y se vuelve a comprobar que los datos no cambiaron | `test_propuestas.py` |
 | El avance en vivo adelanta texto sin revisar | Los pasos son frases fijas del código; el texto del modelo llega entero después del control de salida | `test_propuestas.py` |
-| Pase de entrada copiado o adivinado | Código aleatorio de 8 caracteres (31⁸ combinaciones), 2 minutos, un solo uso, uno por socio; en memoria solo está su hash; 30 intentos por minuto y permiso `asistencia.registrar` | `test_v19_gimnasio.py` |
 | Dos personas toman el último lugar | Cupo y turno se comprueban dentro de la misma instrucción SQL | `test_v19_gimnasio.py` |
 | La demostración muestra o toca datos reales | Otra aplicación con otra base; se sustituye la cookie de sesión; si vence responde 401, también cuando la página sigue abierta y su cookie ya se borró; solo entra el rol admin; el modo sin conexión no la guarda | `test_demo.py` |
 | Meta de peso peligrosa | Se rechaza por debajo de IMC 18,5, a más de 1 % del peso por semana o para que un menor baje de peso | `test_v19_gimnasio.py` |
 | Perder la base | Copia diaria con la app encendida (se guardan 14) y antes de cada migración; se comprueba la integridad al restaurar | `test_copias.py` |
 
-La cámara se permite solo al propio sitio (`camera=(self)`), para leer pases en la recepción. El navegador pide permiso y la imagen no se envía al servidor.
+## Ampliaciones v1.10
+| Riesgo | Defensa | Prueba |
+|---|---|---|
+| La recepción ve de más | Con `asistencia.registrar` solo recibe nombre y estado de la membresía de cada socio | `test_v110_gimnasio.py` |
+| Alguien del personal lee mensajes que no le tocan | Los mensajes exigen `mensajes.enviar`, también dentro de la ficha del socio | `test_v110_gimnasio.py` |
+| Un socio inunda de mensajes al gimnasio | 10 por hora y socio; el siguiente recibe 429 | `test_v110_gimnasio.py` |
+| La afluencia revela quién va y cuándo | Solo se envía una media por hora, sin nombres | `test_v110_gimnasio.py` |
+
+La recepción busca al socio por su nombre, así que debe comprobar que es quien dice ser: la app no lo verifica. La app ya no usa la cámara: `Permissions-Policy` la bloquea (`camera=()`).
 
 ## OWASP Top 10 (2021)
 | Riesgo | Estado |

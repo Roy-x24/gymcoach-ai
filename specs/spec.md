@@ -80,6 +80,18 @@ Agente de IA en Python para un gimnasio. Conversa por consola con un socio, gene
 | RF-27 | Las sesiones web expiran a los 30 min de inactividad y hay un máximo de sesiones simultáneas; al expirar se cierra el servidor MCP asociado. |
 | RF-28 | `GET /api/opciones` devuelve las enumeraciones (niveles, objetivos, días, equipo) para los formularios, sin duplicarlas en el frontend. |
 
+### Gimnasio (v1.10)
+
+| ID | Requisito |
+|---|---|
+| RF-29 | La app abre en **Hoy**: el entreno del día, los entrenos de la semana, la membresía, la próxima clase reservada y los mensajes sin leer. Cada dato lleva a su sección. Si una parte falla, el resto se muestra. |
+| RF-30 | La recepción registra la **entrada** buscando al socio por su nombre: una por socio y día. La entrada de hoy se puede anular. Exige `asistencia.registrar`. |
+| RF-31 | El panel lista las **membresías vencidas o que vencen en 7 días** y avisa al socio con un clic; el mismo aviso no se repite. Exige `pagos.gestionar`. El socio ve los días que le quedan. |
+| RF-32 | El socio **responde a su entrenador** desde la app. El panel muestra las conversaciones, primero las que esperan respuesta. Exige `mensajes.enviar`. |
+| RF-33 | Quien tiene `mensajes.enviar` puede enviar un **aviso a todos** los socios. |
+| RF-34 | Una clase se puede programar de una vez para **varias semanas** (de 1 a 12), el mismo día y a la misma hora. |
+| RF-35 | El socio ve sus **visitas** de este mes y del anterior, y la **afluencia** por hora: la media de ese día de la semana en las últimas 4 semanas, sin nombres. |
+
 ## 6. Requisitos de seguridad
 
 | ID | Requisito |

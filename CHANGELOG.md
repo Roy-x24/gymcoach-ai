@@ -39,9 +39,19 @@
 ## 1.9 – sin publicar
 - El agente pide confirmación antes de guardar y muestra el antes y el después. El chat enseña cada paso en vivo.
 - Historial de rutinas con restauración, y metas de peso, carga o constancia.
-- Lista de espera para clases llenas y entrada con QR de un solo uso.
+- Lista de espera para clases llenas.
 - Demostración para el dueño, con datos inventados y base aparte.
 - Rediseño sobrio de la portada, la app y el panel; navegación con teclado y ajustes para celular.
 - Copias diarias, restauración y migraciones versionadas.
 - Evaluación automática del agente, lint, tipos y `scripts.verificar`.
 - Corrección: preguntar «¿cómo voy?» ya no responde que no hay registros cuando el modelo pide solo los de hoy.
+
+## 1.10 – sin publicar
+- Se quitan el pase con QR, la lectura con cámara y la dependencia `segno`. La recepción registra la entrada buscando al socio por su nombre y puede anular la de hoy.
+- La app abre en «Hoy»: entreno, semana, membresía, próxima clase y mensajes sin leer.
+- Membresías vencidas o por vencer en el panel, con aviso en un clic.
+- El socio puede responder a su entrenador, y el gimnasio puede avisar a todos.
+- Clases que se repiten hasta 12 semanas.
+- Visitas del mes y afluencia por hora.
+- Diseño: menú lateral en el panel, barra inferior en el celular, listas en lugar de tarjetas y un ejercicio animado en la portada.
+- Corrección: la ficha del socio mostraba «30 kg» en ejercicios sin peso; ahora dice segundos o repeticiones.

@@ -34,3 +34,12 @@
 - Una membresía nueva se suma a continuación de la vigente. La app registra pagos, no cobra.
 - Una clase no admite más reservas que su cupo ni se crea en el pasado.
 - El código de recuperación vale 15 minutos, 5 intentos y un solo uso.
+
+## Recepción, avisos y mensajes (v1.10)
+- La entrada la registra la recepción, buscando al socio por su nombre: una por socio y día. Solo se anula la de hoy.
+- La recepción ve de cada socio el nombre y si su membresía está al día; nada más de su perfil.
+- Una membresía sale en «Membresías» si ya venció o vence en 7 días. El mismo aviso no se envía dos veces.
+- El socio puede escribir 10 mensajes por hora. Solo los lee quien tiene el permiso de enviar mensajes.
+- Un aviso a todos no abre una conversación con cada socio.
+- Una clase se repite entre 1 y 12 semanas. Cada una se reserva y se borra por separado.
+- La afluencia es la media de las últimas 4 semanas del mismo día; el día en curso no cuenta y no se muestran nombres.

@@ -18,7 +18,7 @@ Principios no negociables. Toda decisión de diseño, spec, plan o tarea debe po
 1. La solución más simple que cumpla la spec. Sin frameworks ni capas "por si acaso" (sin RAG, sin ORM, sin colas).
 2. Una responsabilidad por módulo y por función; funciones cortas (objetivo: < 40 líneas).
 3. Sin duplicación: reglas de dominio (niveles, días, validación de rutinas) viven en un solo lugar (`core/`) y las reutilizan servidor, agente y API.
-4. Dependencias mínimas: `mcp`, `pydantic`, `fastapi`, `httpx`, `segno` (códigos QR) y, para desarrollo, `pytest`, `ruff` y `mypy`. Añadir otra requiere permiso del dueño.
+4. Dependencias mínimas: `mcp`, `pydantic`, `fastapi`, `httpx` y, para desarrollo, `pytest`, `ruff` y `mypy`. Añadir otra requiere permiso del dueño.
 5. Alcance cerrado: un solo gimnasio, con perfil, rutina, progreso, metas, recordatorios, clases, asistencia y registro de pagos. Nada de consejos médicos, planes de dieta, cobros en línea ni despliegue (la calculadora de calorías y macros es orientativa, con topes de seguridad, y siempre remite a un nutricionista). La interfaz web (v1.1) es local, sin frameworks de frontend ni paso de compilación.
 
 ## 3. Pruebas

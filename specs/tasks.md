@@ -52,3 +52,9 @@ Marcar `[x]` solo cuando la tarea esté implementada **y** sus pruebas pasen.
 - [x] T-33 `web/static/` (index.html, styles.css, app.js)
 - [x] T-34 `tests/test_web.py`
 - [x] T-35 README, docs/seguridad.md y docs/proceso-ia.md actualizados; verificación en navegador
+
+## Fase 9 – Gimnasio (v1.10)
+- [x] T-36 Quitar el pase con QR, la cámara y la dependencia `segno`
+- [x] T-37 `core/` y `web/gimnasio.py`: RF-30 a RF-35, con la migración 4
+- [x] T-38 `web/static/`: pantalla Hoy (RF-29), rediseño de la app, el panel y la portada; piezas comunes en `base.js`
+- [x] T-39 `tests/test_v110_gimnasio.py`, revisión en navegador y documentos

@@ -1,4 +1,4 @@
-# Plan – v1.9
+# Plan – v1.9 y v1.10
 
 Un solo gimnasio en Panamá, sin cobros en línea. Aprobado por el dueño el 2026-12-28.
 
@@ -40,6 +40,9 @@ Están en `specs/constitution.md` y `specs/business-rules.md`. Las de trabajo, e
 | 1 | Migraciones y copias | Una prueba restaura una copia con fotos y una base antigua migra sin perder datos |
 | 2 | Rediseño y modo demostración | Se usa a 375 px, en escritorio y con teclado; la demostración no toca la base real |
 | 3 | Historial de rutinas y metas | Se restaura una rutina validándola otra vez; las metas calculan su avance con datos reales |
-| 4 | Lista de espera y entrada con QR | Las pruebas impiden superar el cupo y reutilizar un código |
+| 4 | Lista de espera y entradas al gimnasio | Las pruebas impiden superar el cupo y registrar dos entradas el mismo día |
 | 5 | Confirmaciones, avance en vivo y evaluación | El agente no cambia datos sin un «sí» |
 | 6 | Seguridad y revisión final | Pasan pruebas, tipos, lint y navegador |
+
+## v1.10
+Pedida por el dueño el 2026-12-28: quitar el QR, mejorar el diseño y añadir requisitos. Los requisitos son RF-29 a RF-35 de `specs/spec.md`.
