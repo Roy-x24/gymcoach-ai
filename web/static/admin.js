@@ -1,33 +1,5 @@
 'use strict';
-/* GymCoach AI – panel de administración. Autónomo: no comparte código con app.js.
- * Todo texto externo se inserta como nodo de texto; nunca se inserta HTML (ver CSP). */
-
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-
-function el(etiqueta, atributos = {}, ...hijos) {
-  const nodo = document.createElement(etiqueta);
-  for (const [k, v] of Object.entries(atributos)) {
-    if (v === false || v == null) continue;
-    if (k === 'class') nodo.className = v; else nodo.setAttribute(k, v === true ? '' : v);
-  }
-  for (const h of hijos.flat()) { if (h == null || h === false) continue; nodo.append(h instanceof Node ? h : String(h)); }
-  return nodo;
-}
-const SVG = 'http://www.w3.org/2000/svg';
-function svg(etiqueta, atributos = {}, texto) {
-  const nodo = document.createElementNS(SVG, etiqueta);
-  for (const [k, v] of Object.entries(atributos)) nodo.setAttribute(k, v);
-  if (texto !== undefined) nodo.textContent = texto;
-  return nodo;
-}
-
-/** Ícono de `iconos.svg`. Siempre decorativo: el texto o el `aria-label` va aparte. */
-function icono(nombre) {
-  const dibujo = svg('svg', { class: 'icono', 'aria-hidden': 'true' });
-  dibujo.append(svg('use', { href: `/static/iconos.svg#${nombre}` }));
-  return dibujo;
-}
+/* GymCoach AI – panel de administración. Usa las utilidades de base.js; no comparte código con app.js. */
 
 const ETIQUETAS = { activo: 'Activo', en_riesgo: 'En riesgo', inactivo: 'Inactivo', nuevo: 'Sin entrenos', miercoles: 'Miércoles', sabado: 'Sábado',
   perder_grasa: 'Perder grasa', ganar_musculo: 'Ganar músculo' };
@@ -55,36 +27,24 @@ async function api(ruta, { metodo = 'GET', cuerpo } = {}) {
   return datos;
 }
 
-// ---------------------------------------------------------------------- gráficos
-function barras(contenedor, datos, { ancho = 520, alto = 170 } = {}) {
-  const maximo = Math.max(1, ...datos.map((d) => d.valor));
-  const margen = { abajo: 22, arriba: 16 };
-  const paso = ancho / datos.length;
-  const dibujo = svg('svg', { viewBox: `0 0 ${ancho} ${alto}`, 'aria-hidden': 'true' });
-  datos.forEach((d, i) => {
-    const h = ((alto - margen.abajo - margen.arriba) * d.valor) / maximo;
-    const x = i * paso + paso * 0.18;
-    dibujo.append(
-      svg('rect', { class: 'barra-dato', x, y: alto - margen.abajo - h, width: paso * 0.64, height: Math.max(h, 1), rx: 4 }),
-      svg('text', { x: x + paso * 0.32, y: alto - margen.abajo - h - 4, 'text-anchor': 'middle' }, String(d.valor)),
-      svg('text', { x: x + paso * 0.32, y: alto - 6, 'text-anchor': 'middle' }, d.rotulo));
-  });
-  contenedor.replaceChildren(dibujo);
-}
-
 // ------------------------------------------------------------------------ vistas
 function kpi(valor, rotulo, tono = '') {
-  return el('article', { class: `estadistica ${tono}` }, el('div', {}, el('b', {}, valor), el('span', {}, rotulo)));
+  return el('div', { class: `estadistica ${tono}`.trim() }, el('b', {}, valor), el('span', {}, rotulo));
 }
 
 function pintarResumen(r) {
   $('#admin-kpis').replaceChildren(
     kpi(r.total, 'Socios'), kpi(r.activos, 'Activos esta semana', 'bien'),
-    kpi(r.en_riesgo, 'En riesgo (8–14 días)', r.en_riesgo ? 'alerta' : ''),
-    kpi(r.inactivos, 'Inactivos (+14 días)', r.inactivos ? 'alerta' : ''),
+    kpi(r.en_riesgo, 'En riesgo, 8 a 14 días sin entrenar', r.en_riesgo ? 'alerta' : ''),
+    kpi(r.inactivos, 'Inactivos, más de 14 días', r.inactivos ? 'alerta' : ''),
     kpi(r.adherencia_media === null ? '—' : `${r.adherencia_media} %`, 'Adherencia media'));
-  barras($('#admin-dias'), DIAS.map((d) => ({ rotulo: etiqueta(d).slice(0, 3), valor: r.entrenos_por_dia[d] ?? 0 })));
-  barras($('#admin-semanas'), r.entrenos_por_semana.map((s) => ({ rotulo: s.semana.slice(5), valor: s.entrenos })));
+  const entrenos = (n) => plural(n, 'entreno', 'entrenos');
+  $('#admin-dias').replaceChildren(graficaBarras(DIAS.map((d) => {
+    const valor = r.entrenos_por_dia[d] ?? 0;
+    return { rotulo: etiqueta(d).slice(0, 3), valor, texto: `${etiqueta(d)}: ${entrenos(valor)}` };
+  })));
+  $('#admin-semanas').replaceChildren(graficaBarras(r.entrenos_por_semana.map((s) => (
+    { rotulo: fechaCorta(s.semana).replace(/ \d{4}$/, ''), valor: s.entrenos, texto: `Semana del ${fechaCorta(s.semana)}: ${entrenos(s.entrenos)}` }))));
   reparto($('#admin-objetivos'), r.por_objetivo, r.total);
   reparto($('#admin-niveles'), r.por_nivel, r.total);
 }
@@ -99,9 +59,10 @@ function reparto(lista, conteos, total) {
 function pintarAtencion() {
   const pendientes = estado.socios.filter((s) => s.estado === 'inactivo' || s.estado === 'en_riesgo').slice(0, 5);
   $('#admin-atencion').replaceChildren(...(pendientes.length ? pendientes.map((s) => {
-    const boton = el('button', { type: 'button' }, el('b', {}, s.nombre), ` · ${s.dias_sin_entrenar} días sin entrenar`);
-    boton.addEventListener('click', () => abrirDetalle(s.id));
-    return el('li', {}, pastilla(s.estado), boton);
+    const fila = el('button', { type: 'button', class: 'linea' }, el('span', { class: 'linea-texto' }, el('b', {}, s.nombre),
+      el('small', {}, `${plural(s.dias_sin_entrenar, 'día', 'días')} sin entrenar`)), pastilla(s.estado), icono('siguiente'));
+    fila.addEventListener('click', () => abrirDetalle(s.id));
+    return el('li', {}, fila);
   }) : [el('li', { class: 'suave' }, 'Nadie lleva más de una semana sin entrenar.')]));
 }
 
@@ -113,9 +74,9 @@ const ORDENES = {
 };
 
 function visibles() {
-  const texto = estado.busqueda.trim().toLowerCase();
+  const texto = sinAcentos(estado.busqueda.trim());
   const filas = estado.socios.filter((s) => (estado.filtro === 'todos' || s.estado === estado.filtro)
-    && s.nombre.toLowerCase().includes(texto));
+    && sinAcentos(s.nombre).includes(texto));
   return ORDENES[estado.orden] ? filas.sort(ORDENES[estado.orden]) : filas;
 }
 
@@ -133,8 +94,8 @@ function graficaPeso(registros) {
   const linea = puntos.map((r, i) => `${8 + (i * 384) / (puntos.length - 1)},${78 - ((r.peso_kg - min) * 62) / rango}`).join(' ');
   const dibujo = svg('svg', { viewBox: '0 0 400 100', class: 'grafica-peso', role: 'img', 'aria-label': `Peso de ${pesos[0]} a ${pesos.at(-1)} kg` });
   dibujo.append(svg('polyline', { points: linea }),
-    svg('text', { x: 8, y: 96 }, `${puntos[0].fecha}: ${pesos[0]} kg`),
-    svg('text', { x: 392, y: 96, 'text-anchor': 'end' }, `${puntos.at(-1).fecha}: ${pesos.at(-1)} kg`));
+    svg('text', { x: 8, y: 96 }, `${fechaCorta(puntos[0].fecha)}: ${pesos[0]} kg`),
+    svg('text', { x: 392, y: 96, 'text-anchor': 'end' }, `${fechaCorta(puntos.at(-1).fecha)}: ${pesos.at(-1)} kg`));
   return dibujo;
 }
 
@@ -148,9 +109,9 @@ function pintarTabla() {
   $('#admin-tabla').hidden = filas.length === 0;
   $('#admin-tabla tbody').replaceChildren(...filas.map((s) => {
     const fila = el('tr', { class: 'fila-socio' },
-      el('td', {}, el('button', { type: 'button', class: 'enlace-ficha' }, el('b', {}, s.nombre)), el('small', { class: 'sub' }, `#${s.id} · ${etiqueta(s.nivel)} · ${etiqueta(s.objetivo)}`)),
+      el('td', {}, el('button', { type: 'button', class: 'enlace-ficha' }, el('b', {}, s.nombre)), el('small', { class: 'sub' }, `N.º ${s.id}, ${etiqueta(s.nivel).toLowerCase()}, ${etiqueta(s.objetivo).toLowerCase()}`)),
       el('td', {}, pastilla(s.estado)),
-      el('td', {}, s.ultimo_entreno ? `${s.ultimo_entreno} (hace ${s.dias_sin_entrenar} d)` : '—'),
+      el('td', {}, s.ultimo_entreno ? [fechaCorta(s.ultimo_entreno), el('small', { class: 'sub' }, s.dias_sin_entrenar ? `hace ${plural(s.dias_sin_entrenar, 'día', 'días')}` : 'hoy')] : '—'),
       el('td', {}, String(s.entrenos_7d)),
       el('td', {}, s.adherencia_pct === null ? '—' : `${s.adherencia_pct} %`),
       el('td', {}, `${s.racha} ${s.racha === 1 ? 'día' : 'días'}`),
@@ -172,7 +133,7 @@ async function abrirDetalle(id) {
   try { d = await api(`/admin/socios/${id}`); } catch (e) { avisar(e.message, true); return; }
   const p = d.perfil;
   $('#detalle-titulo').textContent = p.nombre;
-  $('#detalle-sub').textContent = `${p.edad} años · ${p.altura_cm} cm · ${etiqueta(p.nivel)} · ${etiqueta(p.objetivo)}`;
+  $('#detalle-sub').textContent = `${p.edad} años, ${p.altura_cm} cm, ${etiqueta(p.nivel).toLowerCase()}, ${etiqueta(p.objetivo).toLowerCase()}`;
   const f = d.fila;
   $('#detalle-cuerpo').replaceChildren(
     el('div', { class: 'detalle-datos' }, pastilla(f.estado),
@@ -185,11 +146,11 @@ async function abrirDetalle(id) {
       ` ${dia.ejercicios.map((e) => e.nombre).join(', ')}`))) : el('p', { class: 'suave' }, 'Aún no tiene rutina.'),
     el('h4', {}, 'Récords'),
     d.records.length ? el('ul', { class: 'detalle-rutina' }, d.records.map((r) => el('li', {}, el('b', {}, r.nombre),
-      ` ${r.record.repeticiones ? `${r.record.valor} kg × ${r.record.repeticiones}` : `${r.record.valor}`}`))) : el('p', { class: 'suave' }, 'Sin cargas registradas.'),
+      ` ${textoRecord(r)}`))) : el('p', { class: 'suave' }, 'Sin cargas registradas.'),
     el('h4', {}, 'Últimos registros'),
     d.registros.length ? el('div', { class: 'tabla-envoltorio' }, el('table', {},
       el('thead', {}, el('tr', {}, el('th', {}, 'Fecha'), el('th', {}, 'Peso'), el('th', {}, 'Entreno'))),
-      el('tbody', {}, d.registros.slice(0, 10).map((r) => el('tr', {}, el('td', {}, r.fecha), el('td', {}, `${r.peso_kg.toFixed(1)} kg`),
+      el('tbody', {}, d.registros.slice(0, 10).map((r) => el('tr', {}, el('td', {}, fechaCorta(r.fecha)), el('td', {}, `${r.peso_kg.toFixed(1)} kg`),
         el('td', {}, r.entrenamiento_completado ? 'Sí' : 'No')))))) : el('p', { class: 'suave' }, 'Sin registros.'));
   const acciones = el('div', { class: 'detalle-acciones' });
   if (puede('socios.editar')) {
@@ -209,7 +170,7 @@ async function abrirDetalle(id) {
         await cargarSocios();
       }), 'peligro'));
   }
-  $('#detalle-cuerpo').append(acciones);
+  $('#detalle-cuerpo .detalle-datos').after(acciones);
   accionesGimnasio(id, p.nombre, acciones).catch((e) => avisar(e.message, true));
   const dialogo = $('#admin-detalle');
   if (!dialogo.open) dialogo.showModal();
@@ -218,8 +179,9 @@ async function abrirDetalle(id) {
 // --------------------------------------------------------------- permisos y formularios
 const puede = (permiso) => estado.yo?.permisos.includes(permiso);
 
-function boton(texto, accion, tono = 'secundario') {
-  const b = el('button', { type: 'button', class: `boton ${tono} compacto` }, texto);
+/** `nombre` es lo que oye un lector de pantalla cuando el texto solo no dice a quién afecta. */
+function boton(texto, accion, tono = 'secundario', nombre = null) {
+  const b = el('button', { type: 'button', class: `boton ${tono} compacto`, 'aria-label': nombre }, texto);
   b.addEventListener('click', accion);
   return b;
 }
@@ -311,7 +273,7 @@ async function pintarUsuarios() {
     }
     const acceso = [u.google && 'Google', u.con_clave && 'Contraseña'].filter(Boolean).join(' y ') || 'Ninguno';
     return el('tr', {},
-      el('td', {}, el('b', {}, u.nombre), el('small', { class: 'sub' }, `#${u.socio_id} · ${u.correo ?? 'sin correo'}${propio ? ' · tú' : ''}`)),
+      el('td', {}, el('b', {}, u.nombre), el('small', { class: 'sub' }, `N.º ${u.socio_id}, ${u.correo ?? 'sin correo'}${propio ? ' (tú)' : ''}`)),
       el('td', {}, acceso), el('td', {}, rol),
       el('td', {}, propio ? '' : boton(u.correo ? 'Cambiar clave' : 'Dar acceso', () => darAcceso(u))));
   }));
@@ -349,7 +311,7 @@ async function pintarRoles() {
   const { roles } = await api('/admin/roles');
   estado.roles = roles;
   $('#lista-roles').replaceChildren(...roles.map((r) => el('li', {},
-    el('div', {}, el('b', {}, etiqueta(r.nombre)), el('small', { class: 'sub' }, `${r.descripcion || 'Sin descripción'} · ${r.usuarios} usuario(s)`),
+    el('div', {}, el('b', {}, etiqueta(r.nombre)), el('small', { class: 'sub' }, `${r.descripcion || 'Sin descripción'}. ${plural(r.usuarios, 'usuario', 'usuarios')}.`),
       el('div', { class: 'permisos-chips' }, r.permisos.length
         ? r.permisos.map((p) => el('span', { class: 'estado' }, estado.yo.catalogo[p]))
         : el('span', { class: 'suave' }, 'Sin permisos de panel'))),
@@ -382,24 +344,37 @@ function editarRol(rol) {
 async function pintarActividad() {
   const { actividad } = await api('/admin/actividad');
   $('#tabla-actividad tbody').replaceChildren(...(actividad.length
-    ? actividad.map((a) => el('tr', {}, el('td', {}, a.fecha.replace('T', ' ')), el('td', {}, a.actor), el('td', {}, a.accion)))
+    ? actividad.map((a) => el('tr', {}, el('td', {}, fechaHora(a.fecha)), el('td', {}, a.actor), el('td', {}, a.accion)))
     : [el('tr', {}, el('td', { colspan: 3, class: 'suave' }, 'Todavía no hay actividad.'))]));
 }
 
 // ------------------------------------------------------------------ secciones
+// Cada sección: permiso que la muestra, para qué sirve, cómo se llena y su acción principal.
 const SECCIONES = [
-  ['resumen', 'Resumen', 'panel.ver', null],
-  ['socios', 'Socios', 'socios.ver', null],
-  ['usuarios', 'Usuarios', 'usuarios.gestionar', pintarUsuarios],
-  ['roles', 'Roles', 'roles.gestionar', pintarRoles],
-  ['actividad', 'Actividad', 'roles.gestionar', pintarActividad],
+  { id: 'resumen', texto: 'Resumen', permiso: 'panel.ver', detalle: 'Cómo va el gimnasio en los últimos 28 días.' },
+  { id: 'asistencia', texto: 'Asistencia', permiso: 'asistencia.registrar', detalle: 'Quién entró hoy.', pintar: () => pintarAsistencia() },
+  { id: 'socios', texto: 'Socios', permiso: 'socios.ver', detalle: 'Toca un socio para ver su ficha.' },
+  { id: 'clases', texto: 'Clases', permiso: 'clases.gestionar', detalle: 'Clases programadas y quién va.', pintar: () => pintarClases(), accion: ['Nueva clase', () => nuevaClase()] },
+  { id: 'membresias', texto: 'Membresías', permiso: 'pagos.gestionar', detalle: 'Vencidas o que vencen en 7 días.', pintar: () => pintarVencimientos() },
+  { id: 'mensajes', texto: 'Mensajes', permiso: 'mensajes.enviar', detalle: 'Conversaciones con los socios.', pintar: () => pintarMensajes(), accion: ['Aviso a todos', () => avisoATodos()] },
+  { id: 'usuarios', texto: 'Usuarios', permiso: 'usuarios.gestionar', detalle: 'Quién puede entrar y con qué rol.', pintar: () => pintarUsuarios(), accion: ['Nuevo usuario', () => nuevoUsuario()] },
+  { id: 'roles', texto: 'Roles', permiso: 'roles.gestionar', detalle: 'Qué puede hacer cada rol en el panel.', pintar: () => pintarRoles(), accion: ['Nuevo rol', () => editarRol(null)] },
+  { id: 'actividad', texto: 'Actividad', permiso: 'roles.gestionar', detalle: 'Cambios hechos desde el panel.', pintar: () => pintarActividad() },
 ];
 
 function abrirSeccion(id) {
   estado.seccion = id;
-  for (const [nombre] of SECCIONES) $(`#sec-${nombre}`).hidden = nombre !== id;
-  for (const b of $$('#admin-pestanas button')) b.setAttribute('aria-pressed', String(b.dataset.seccion === id));
-  SECCIONES.find((s) => s[0] === id)?.[3]?.().catch(fallo);
+  const seccion = SECCIONES.find((s) => s.id === id);
+  for (const s of SECCIONES) $(`#sec-${s.id}`).hidden = s.id !== id;
+  for (const b of $$('#admin-pestanas button')) {
+    if (b.dataset.seccion === id) { b.setAttribute('aria-current', 'page'); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    else b.removeAttribute('aria-current');
+  }
+  $('#admin-titulo').textContent = seccion?.texto ?? 'Panel';
+  $('#admin-detalle-seccion').textContent = seccion?.detalle ?? 'Tu rol no tiene secciones asignadas.';
+  $('#admin-accion').hidden = !seccion?.accion;
+  $('#admin-accion').textContent = seccion?.accion?.[0] ?? '';
+  seccion?.pintar?.().catch(fallo);
 }
 
 async function cargarSocios() {
@@ -415,18 +390,19 @@ async function cargarSocios() {
 async function cargar() {
   try {
     estado.yo = await api('/admin/yo');
-    $('#admin-quien').textContent = `${estado.yo.nombre} · rol ${etiqueta(estado.yo.rol)}`;
+    $('#admin-quien').textContent = `${estado.yo.nombre}, ${etiqueta(estado.yo.rol).toLowerCase()}`;
     if ($('#abrir-demo')) $('#abrir-demo').hidden = estado.yo.rol !== 'admin';
     $('#admin-exportar').hidden = !puede('socios.exportar');
-    const permitidas = SECCIONES.filter((s) => puede(s[2]));
-    $('#admin-pestanas').replaceChildren(...permitidas.map(([id, texto]) => {
-      const b = el('button', { type: 'button', 'data-seccion': id }, texto);
-      b.addEventListener('click', () => abrirSeccion(id));
+    const permitidas = SECCIONES.filter((s) => puede(s.permiso));
+    $('#admin-pestanas').replaceChildren(...permitidas.map((s) => {
+      const b = el('button', { type: 'button', 'data-seccion': s.id }, s.texto);
+      b.addEventListener('click', () => abrirSeccion(s.id));
       return b;
     }));
     await cargarSocios();
     $('#admin-vista').hidden = false;
-    abrirSeccion(permitidas.some((s) => s[0] === estado.seccion) ? estado.seccion : permitidas[0]?.[0]);
+    abrirSeccion(permitidas.some((s) => s.id === estado.seccion) ? estado.seccion : permitidas[0]?.id);
+    if (puede('mensajes.enviar')) marcarPendientes((await api('/admin/mensajes')).conversaciones);
   } catch (e) { fallo(e); }
 }
 
@@ -448,8 +424,7 @@ function iniciar() {
   $('#admin-buscar').addEventListener('input', (e) => { estado.busqueda = e.target.value; pintarTabla(); });
   $('#admin-orden').addEventListener('change', (e) => { estado.orden = e.target.value; pintarTabla(); });
   $('#admin-exportar').addEventListener('click', exportar);
-  $('#usuario-nuevo').addEventListener('click', nuevoUsuario);
-  $('#rol-nuevo').addEventListener('click', () => editarRol(null));
+  $('#admin-accion').addEventListener('click', () => SECCIONES.find((s) => s.id === estado.seccion)?.accion?.[1]());
   cargar();
 }
 

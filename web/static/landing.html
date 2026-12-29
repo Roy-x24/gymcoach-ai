@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <meta name="description" content="GymCoach AI: rutina semanal, progreso, clases y entrada de tu gimnasio, con un entrenador virtual que te pregunta antes de cambiar nada.">
-  <title>GymCoach AI · Tu semana de entreno</title>
+  <meta name="description" content="GymCoach AI: rutina semanal, progreso, clases y mensajes con tu gimnasio, con un entrenador virtual que te pregunta antes de cambiar nada.">
+  <title>GymCoach AI, tu semana de entreno</title>
   <meta name="theme-color" content="#16181b">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -26,22 +26,28 @@
 
   <main id="contenido">
     <section class="l-hero" aria-labelledby="l-titulo">
-      <h1 id="l-titulo">Tu semana de entreno, clara desde el lunes.</h1>
-      <p class="l-lema">Dinos qué días puedes, con qué equipo y qué buscas. GymCoach AI arma la rutina, guarda tu avance y te deja reservar las clases del gimnasio.</p>
-      <div class="l-acciones">
-        <a class="boton primario grande" href="/app#registro" data-cta="registro">Crear mi cuenta</a>
-        <a class="boton secundario grande" href="/app" data-cta="entrar">Ya tengo cuenta</a>
+      <div class="l-texto">
+        <h1 id="l-titulo">Tu semana de entreno, clara desde el lunes.</h1>
+        <p class="l-lema">Dinos qué días puedes, con qué equipo y qué buscas. GymCoach AI arma la rutina, guarda tu avance y te deja reservar las clases del gimnasio.</p>
+        <div class="l-acciones">
+          <a class="boton primario grande" href="/app#registro" data-cta="registro">Crear mi cuenta</a>
+          <a class="boton secundario grande" href="/app" data-cta="entrar">Ya tengo cuenta</a>
+        </div>
+      </div>
+      <div class="l-demo" hidden>
+        <p id="l-demo-nombre" class="l-demo-nombre" aria-live="polite"></p>
+        <div id="l-demo-figura"></div>
       </div>
     </section>
 
     <section aria-labelledby="t-semana">
-      <h2 id="t-semana" class="l-semana-titulo">Una semana de ejemplo: tres días, con mancuernas</h2>
+      <h2 id="t-semana" class="l-semana-titulo">Una semana de ejemplo, tres días con mancuernas. Elige un ejercicio y mira cómo se hace.</h2>
       <ol class="l-semana">
-        <li class="entrena"><b>Lunes</b><span>Sentadilla goblet</span><span>Remo con mancuerna</span><span>Plancha frontal</span></li>
+        <li class="entrena"><b>Lunes</b><button type="button" data-demo="Sentadilla goblet con kettlebell">Sentadilla goblet</button><button type="button" data-demo="Remo con mancuerna a una mano">Remo con mancuerna</button><button type="button" data-demo="Plancha frontal">Plancha frontal</button></li>
         <li><b>Martes</b><span>Descanso</span></li>
-        <li class="entrena"><b>Miércoles</b><span>Press con mancuernas</span><span>Zancadas</span><span>Curl de bíceps</span></li>
+        <li class="entrena"><b>Miércoles</b><button type="button" data-demo="Press con mancuernas en banco">Press con mancuernas</button><button type="button" data-demo="Zancadas con mancuernas">Zancadas</button><button type="button" data-demo="Curl de bíceps con mancuernas">Curl de bíceps</button></li>
         <li><b>Jueves</b><span>Descanso</span></li>
-        <li class="entrena"><b>Viernes</b><span>Peso muerto rumano</span><span>Elevaciones laterales</span><span>Puente de glúteos</span></li>
+        <li class="entrena"><b>Viernes</b><button type="button" data-demo="Press militar con mancuernas">Press militar</button><button type="button" data-demo="Elevaciones laterales con mancuernas">Elevaciones laterales</button><button type="button" data-demo="Puente de glúteos">Puente de glúteos</button></li>
         <li><b>Sábado</b><span>Descanso</span></li>
         <li><b>Domingo</b><span>Descanso</span></li>
       </ol>
@@ -54,7 +60,8 @@
         <div><dt>Ponerte metas</dt><dd>De peso, de carga o de constancia, con fecha límite y avance calculado con tus registros.</dd></div>
         <div><dt>Volver atrás</dt><dd>Cada rutina anterior queda guardada. Si la nueva no te gusta, restauras la que tenías.</dd></div>
         <div><dt>Reservar clases</dt><dd>Si está llena, te apuntas a la lista de espera y entras cuando alguien cancela.</dd></div>
-        <div><dt>Entrar al gimnasio</dt><dd>Un pase con código QR que vence en dos minutos y sirve una sola vez.</dd></div>
+        <div><dt>Ir cuando hay menos gente</dt><dd>Ves a qué hora entra más gente un día como hoy, con los datos de las últimas cuatro semanas.</dd></div>
+        <div><dt>Escribir a tu entrenador</dt><dd>Le preguntas desde la app y su respuesta te espera al entrar.</dd></div>
         <div><dt>Hablar con el entrenador virtual</dt><dd>Escribe «hoy pesé 71 kg y entrené» y te muestra lo que va a anotar antes de guardarlo.</dd></div>
       </dl>
     </section>
@@ -73,6 +80,8 @@
     <p>GymCoach AI, proyecto semestral. No sustituye a un profesional de la salud.</p>
   </footer>
 
+  <script src="/static/base.js" defer></script>
+  <script src="/static/animaciones.js" defer></script>
   <script src="/static/landing.js" defer></script>
   <script src="/static/pwa.js" defer></script>
 </body>

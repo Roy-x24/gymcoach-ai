@@ -2,7 +2,6 @@
 // Metas del socio (en «Mi progreso») y rutinas anteriores (en «Mi rutina»).
 
 const UNIDAD_META = { peso: 'kg', carga: 'kg', constancia: 'entrenos' };
-const fechaCorta = (iso) => new Date(`${iso.slice(0, 10)}T12:00`).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
 
 // ---------------------------------------------------------------------- metas
 function tituloMeta(m) {
@@ -20,7 +19,7 @@ function filaMeta(m) {
   });
   return el('li', { class: `meta meta-estado-${m.estado}` },
     el('div', {}, el('b', {}, tituloMeta(m)), el('br'),
-      el('small', {}, `Vas en ${kilos(m.actual)} ${UNIDAD_META[m.tipo]} · hasta el ${fechaCorta(m.limite)} · `, el('b', {}, quedan))),
+      el('small', {}, `Vas en ${kilos(m.actual)} ${UNIDAD_META[m.tipo]}. Tienes hasta el ${fechaCorta(m.limite)}: `, el('b', {}, quedan))),
     borrar,
     el('progress', { max: 100, value: m.porcentaje, 'aria-label': `Avance: ${m.porcentaje} %` }));
 }

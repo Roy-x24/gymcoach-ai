@@ -11,20 +11,12 @@ async function cargarCargas(forzar = false) {
 }
 
 const invalidarCargas = () => { cargasCache = null; };
-const kilos = (valor) => String(Math.round(valor * 100) / 100).replace('.', ',');
 const EQUIPOS_CON_CARGA = ['barra', 'maquina', 'polea', 'mancuernas', 'kettlebell'];
 const llevaCarga = (equipo) => EQUIPOS_CON_CARGA.includes(equipo);
 
 /** Progresión de un ejercicio por nombre (para la ficha y el entreno). */
 async function progresionDe(nombre) {
   try { return (await cargarCargas()).find((p) => p.nombre === nombre) ?? null; } catch { return null; }
-}
-
-function textoRecord(p) {
-  const r = p.records;
-  if (r.carga) return `${kilos(r.carga.valor)} kg × ${r.carga.repeticiones}`;
-  if (r.repeticiones) return `${r.repeticiones.valor} ${p.medida === 'segundos' ? 's' : 'reps'}`;
-  return '—';
 }
 
 /** Curva pequeña de la evolución (carga máxima o repeticiones por sesión). */
@@ -56,9 +48,9 @@ function filaFuerza(p) {
   return el('article', { class: `fuerza-fila g-${p.grupo_muscular}` },
     el('div', { class: 'fuerza-info' },
       botonEjercicio(ejercicio, 'fuerza-nombre'),
-      el('span', { class: 'fuerza-meta' }, `${plural(p.sesiones.length, 'sesión', 'sesiones')}${delta ? ` · ${delta}` : ''}`)),
+      el('span', { class: 'fuerza-meta' }, `${plural(p.sesiones.length, 'sesión', 'sesiones')}${delta ? `, ${delta}` : ''}`)),
     valores.length > 1 ? minigrafico(valores) : el('span', { class: 'minigrafico vacio-grafico' }, 'Falta 1 sesión más'),
-    el('div', { class: 'fuerza-record' }, el('span', {}, 'Récord'), el('b', {}, textoRecord(p)),
+    el('div', { class: 'fuerza-record' }, el('b', {}, el('span', { class: 'solo-lectores' }, 'Récord: '), textoRecord(p)),
       p.records.e1rm ? el('small', {}, `1RM estimado ${kilos(p.records.e1rm.valor)} kg`) : null),
     el('p', { class: `sugerencia sug-${p.sugerencia.accion}` },
       icono(ICONO_SUGERENCIA[p.sugerencia.accion]), ` ${p.sugerencia.texto}`));
@@ -75,5 +67,5 @@ async function pintarFuerza() {
         + 'aquí verás tus récords y cuándo subir de peso.')));
     return;
   }
-  contenedor.replaceChildren(...registrados.map(filaFuerza));
+  pintarPorPartes(contenedor, registrados.map(filaFuerza), 'todos los ejercicios');
 }

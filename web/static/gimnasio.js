@@ -1,83 +1,82 @@
 'use strict';
-// Pestaña «Gimnasio» (mensajes, membresía y clases) y recuperación de contraseña.
+// Pestaña «Gimnasio» (clases, membresía, visitas, afluencia y mensajes) y recuperación de contraseña.
 
-const MEMBRESIA = { sin: 'Sin membresía registrada', al_dia: 'Al día', vencida: 'Vencida' };
-const cuando = (iso) => new Date(iso).toLocaleString('es', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const MEMBRESIA = { sin: 'Sin membresía', al_dia: 'Al día', vencida: 'Vencida' };
 
 function marcarSinLeer(cuantos) {
-  const rotulo = $('#tab-gimnasio span');
-  rotulo.textContent = cuantos ? `Gimnasio (${cuantos})` : 'Gimnasio';
+  const globo = $('#tab-gimnasio .globo');
+  globo.hidden = !cuantos;
+  globo.textContent = cuantos;
+  $('#tab-gimnasio').setAttribute('aria-label', cuantos ? `Gimnasio, ${plural(cuantos, 'mensaje nuevo', 'mensajes nuevos')}` : 'Gimnasio');
 }
 
-async function avisoGimnasio() {
-  try { marcarSinLeer((await api('/gimnasio')).sin_leer); } catch { /* sin conexión: sin aviso */ }
+// --------------------------------------------------------------------- clases
+/** Qué puede hacer el socio con una clase: [texto, recurso, método, estilo]. */
+function accionClase(c) {
+  if (c.reservada) return ['Cancelar reserva', 'reserva', 'DELETE', 'secundario'];
+  if (c.turno) return ['Salir de la espera', 'espera', 'DELETE', 'secundario'];
+  if (c.ocupados >= c.cupo || c.en_espera) return ['Unirme a la espera', 'espera', 'POST', 'secundario'];
+  return ['Reservar', 'reserva', 'POST', 'primario'];
+}
+
+function lugares(c) {
+  if (c.reservada) return 'Tienes tu lugar';
+  if (c.turno) return `Llena. Eres el número ${c.turno} en la espera`;
+  if (c.ocupados >= c.cupo || c.en_espera) return `Llena, ${plural(c.en_espera, 'persona', 'personas')} en espera`;
+  const libres = c.cupo - c.ocupados;
+  return `${libres === 1 ? 'Queda' : 'Quedan'} ${plural(libres, 'lugar', 'lugares')} de ${c.cupo}`;
+}
+
+function filaClase(c) {
+  const [texto, recurso, metodo, estilo] = accionClase(c);
+  const boton = el('button', { type: 'button', class: `boton ${estilo} compacto`, 'aria-label': `${texto}: ${c.nombre}, ${fechaHora(c.inicio)}` }, texto);
+  boton.addEventListener('click', async () => {
+    if (await conBoton(boton, () => api(`/gimnasio/clases/${c.id}/${recurso}`, { metodo }))) {
+      avisar({ 'Cancelar reserva': 'Reserva cancelada.', 'Salir de la espera': 'Saliste de la espera.', 'Unirme a la espera': 'Estás en la espera. Te avisaremos si se libera un lugar.' }[texto] ?? 'Clase reservada.');
+    }
+    cargarGimnasio();
+  });
+  return el('li', { class: c.reservada ? 'reservada' : null },
+    bloqueFecha(c.inicio),
+    el('div', { class: 'agenda-texto' }, el('b', {}, c.nombre), el('span', {}, `${horaDe(c.inicio)}. ${lugares(c)}`)), boton);
+}
+
+// ------------------------------------------------------------ membresía y visitas
+function datosCuenta(d) {
+  const m = d.membresia;
+  const dato = (rotulo, valor, detalle, tono = '') => el('div', { class: tono || null }, el('dt', {}, rotulo), el('dd', {}, el('b', {}, valor), el('span', {}, detalle)));
+  const ultima = d.entradas[0];
+  return [
+    dato('Membresía', MEMBRESIA[m.estado], m.hasta ? `Plan ${m.plan}, ${textoVence(m.dias)} (${fechaCorta(m.hasta)})` : 'Pregunta en la recepción por los planes.', m.dias !== null && m.dias <= 7 ? 'alerta' : ''),
+    dato('Visitas este mes', d.visitas.este_mes, `${d.visitas.mes_anterior} el mes pasado.${ultima ? ` La última, el ${fechaCorta(ultima.fecha)} a las ${ultima.hora}.` : ''}`),
+  ];
 }
 
 async function cargarGimnasio() {
   let datos;
-  try { datos = await api('/gimnasio'); } catch (error) { avisar(error.message, true); return; }
-  const m = datos.membresia;
-  $('#gim-membresia').replaceChildren(el('p', {}, el('b', {}, MEMBRESIA[m.estado]),
-    m.hasta ? ` · plan ${m.plan} · hasta ${m.hasta}` : ''));
-  $('#gim-mensajes').replaceChildren(...(datos.mensajes.length
-    ? datos.mensajes.map((x) => el('li', {}, el('b', {}, x.autor), el('small', {}, ` · ${cuando(x.fecha)}${x.leido ? '' : ' · nuevo'}`), el('p', {}, x.texto)))
-    : [el('li', { class: 'suave' }, 'No tienes mensajes.')]));
-  $('#gim-clases').replaceChildren(...(datos.clases.length
-    ? datos.clases.map((c) => {
-      const llena = c.ocupados >= c.cupo || c.en_espera > 0;
-      const [texto, recurso, metodo] = c.reservada ? ['Cancelar reserva', 'reserva', 'DELETE']
-        : c.turno ? ['Salir de la espera', 'espera', 'DELETE'] : llena ? ['Unirme a la espera', 'espera', 'POST'] : ['Reservar', 'reserva', 'POST'];
-      const boton = el('button', { type: 'button', class: `boton compacto ${metodo === 'POST' && !llena ? 'primario' : 'secundario'}`, 'aria-label': `${texto}: ${c.nombre}` }, texto);
-      boton.addEventListener('click', async () => {
-        boton.disabled = true;
-        try { await api(`/gimnasio/clases/${c.id}/${recurso}`, { metodo }); }
-        catch (error) { avisar(error.message, true); }
-        cargarGimnasio();
-      });
-      return el('li', {}, el('div', {}, el('b', {}, c.nombre), el('small', {}, ` · ${cuando(c.inicio)} · ${c.ocupados}/${c.cupo} lugares${c.turno ? ` · eres el número ${c.turno} en espera` : c.en_espera ? ` · ${c.en_espera} en espera` : ''}`)), boton);
-    })
-    : [el('li', { class: 'suave' }, 'No hay clases programadas.')]));
-  $('#gim-entradas').textContent = datos.entradas.length ? `Última entrada: ${datos.entradas[0].fecha} a las ${datos.entradas[0].hora}.` : '';
+  try { datos = await api('/gimnasio'); } catch (error) { manejarError(error); return; }
+  $('#gim-cuenta').replaceChildren(...datosCuenta(datos));
+  $('#gim-afluencia').replaceChildren(...bloqueAfluencia(datos.afluencia));
+  $('#gim-clases').replaceChildren(...(datos.clases.length ? datos.clases.map(filaClase)
+    : [el('li', { class: 'suave' }, 'No hay clases programadas por ahora.')]));
+  $('#gim-mensajes').replaceChildren(hilo(datos.mensajes, (m) => m.del_socio, 'Aún no hay mensajes. Escribe el primero y tu entrenador lo verá en su panel.'));
   if (datos.sin_leer) {
     try { await api('/gimnasio/mensajes/leidos', { metodo: 'POST' }); } catch { return; }
   }
   marcarSinLeer(0);
 }
 
-// ------------------------------------------------------------ pase de entrada
-(() => {
-  const dialogo = $('#dialogo-pase');
-  let reloj = null;
+async function enviarAlGimnasio() {
+  const caja = $('#gim-texto');
+  const texto = caja.value.trim();
+  if (!texto) { caja.focus(); return; }
+  if (!await conBoton($('#form-gimnasio button'), () => api('/gimnasio/mensajes', { metodo: 'POST', cuerpo: { texto } }))) return;
+  caja.value = '';
+  avisar('Mensaje enviado.');
+  cargarGimnasio();
+}
 
-  function dibujarQR(filas) {
-    const margen = 4; // zona blanca que exige la norma del QR
-    const lado = filas.length + margen * 2;
-    const trazo = filas.flatMap((fila, y) => [...fila].map((c, x) => (c === '1' ? `M${x + margen} ${y + margen}h1v1h-1z` : ''))).join('');
-    const dibujo = svg('svg', { viewBox: `0 0 ${lado} ${lado}`, role: 'img', 'aria-label': 'Código QR del pase', 'shape-rendering': 'crispEdges' });
-    dibujo.append(svg('path', { d: trazo }));
-    $('#pase-qr').replaceChildren(dibujo);
-  }
-
-  async function pedir(boton) {
-    const pase = await conBoton(boton, () => api('/gimnasio/pase', { metodo: 'POST' }));
-    if (!pase) return;
-    dibujarQR(pase.qr);
-    $('#pase-codigo').textContent = `${pase.codigo.slice(0, 4)}-${pase.codigo.slice(4)}`;
-    const vence = Date.now() + pase.segundos * 1000;
-    const contar = () => {
-      const faltan = Math.max(0, Math.ceil((vence - Date.now()) / 1000));
-      $('#pase-tiempo').textContent = faltan ? `Vence en ${faltan} s` : 'Este pase ya venció. Genera otro.';
-      if (!faltan) { clearInterval(reloj); $('#pase-qr').replaceChildren(); $('#pase-codigo').textContent = ''; }
-    };
-    clearInterval(reloj);
-    reloj = setInterval(contar, 1000);
-    contar();
-    if (!dialogo.open) abrirDialogo(dialogo);
-  }
-
-  for (const id of ['#abrir-pase', '#pase-nuevo']) $(id).addEventListener('click', (e) => pedir(e.currentTarget));
-  dialogo.addEventListener('close', () => { clearInterval(reloj); cargarGimnasio(); });
-})();
+$('#form-gimnasio').addEventListener('submit', (e) => { e.preventDefault(); enviarAlGimnasio(); });
 
 // -------------------------------------------------------------- recuperar clave
 (() => {

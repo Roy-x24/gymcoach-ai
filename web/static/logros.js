@@ -101,7 +101,7 @@ function definirLogros(objetivo) {
 function tarjetaLogro(logro, stats) {
   const valor = logro.valor(stats);
   const hecho = valor >= logro.meta;
-  const progreso = el('progress', { max: String(logro.meta), value: String(Math.min(valor, logro.meta)) });
+  const progreso = hecho ? null : el('progress', { max: String(logro.meta), value: String(Math.min(valor, logro.meta)), 'aria-label': logro.titulo });
   const texto = hecho ? 'Conseguido'
     : `${logro.decimales ? Math.min(valor, logro.meta).toFixed(1) : Math.min(valor, logro.meta)} / ${logro.meta}`;
   return el('li', { class: `logro ${hecho ? 'conseguido' : 'bloqueado'}`, title: logro.descripcion },

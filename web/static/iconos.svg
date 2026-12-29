@@ -22,5 +22,4 @@
   <symbol id="vacio" viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z"/></symbol>
   <symbol id="ciclo" viewBox="0 0 24 24"><path d="M19 8a8 8 0 1 0 1 5M19 4v4h-4"/></symbol>
   <symbol id="mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="codigo" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM20 14v6h-6"/></symbol>
 </svg>
