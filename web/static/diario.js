@@ -40,7 +40,7 @@ function vasos(mlActuales, metaMl) {
   const llenos = Math.floor(mlActuales / VASO_ML);
   return el('div', { class: 'vasos', role: 'group', 'aria-label': 'Vasos de agua' },
     Array.from({ length: total }, (_, i) => {
-      const boton = el('button', { type: 'button', class: `vaso ${i < llenos ? 'lleno' : ''}`, 'aria-label': `${i + 1} vasos`, 'aria-pressed': String(i < llenos) }, '💧');
+      const boton = el('button', { type: 'button', class: `vaso ${i < llenos ? 'lleno' : ''}`, 'aria-label': `${i + 1} vasos`, 'aria-pressed': String(i < llenos) }, icono('agua'));
       // Pulsar el vaso N fija N vasos; pulsar el último lleno quita uno.
       boton.addEventListener('click', () => guardarAgua(i + 1 === llenos ? i * VASO_ML : (i + 1) * VASO_ML));
       return boton;
@@ -48,7 +48,7 @@ function vasos(mlActuales, metaMl) {
 }
 
 function filaComida(c) {
-  const borrar = el('button', { type: 'button', class: 'comida-borrar', 'aria-label': `Quitar ${c.descripcion}` }, '✕');
+  const borrar = el('button', { type: 'button', class: 'comida-borrar', 'aria-label': `Quitar ${c.descripcion}` }, icono('cerrar'));
   borrar.addEventListener('click', () => quitarComida(c.id, borrar));
   return el('li', {}, el('span', { class: 'comida-desc' }, c.descripcion),
     el('span', { class: 'comida-kcal' }, `${c.kcal} kcal${c.proteina_g ? ` · ${decimal(c.proteina_g)} g prot.` : ''}`), borrar);
@@ -70,7 +70,7 @@ function pintarDiario() {
       medidor('Calorías', d.kcal, o.calorias_objetivo, 'kcal', 'kcal'),
       medidor('Proteína', d.proteina_g, o.proteina.gramos, 'g', 'proteina')),
     el('div', { class: 'agua' },
-      el('div', { class: 'agua-cabecera' }, el('b', {}, `💧 Agua: ${decimal(Math.round(d.agua_ml / 100) / 10)} L`), el('span', { class: 'suave' }, ` de ${decimal(o.agua_litros)} L`)),
+      el('div', { class: 'agua-cabecera' }, el('b', {}, `Agua: ${decimal(Math.round(d.agua_ml / 100) / 10)} L`), el('span', { class: 'suave' }, ` de ${decimal(o.agua_litros)} L`)),
       vasos(d.agua_ml, aguaMeta)),
     el('div', { class: 'comidas-dia' },
       grupos.length ? grupos.map((g) => el('section', {}, el('h4', {}, etiqueta(g.m)), el('ul', {}, g.items.map(filaComida))))

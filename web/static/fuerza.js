@@ -41,7 +41,7 @@ function minigrafico(valores) {
   return dibujo;
 }
 
-const ICONO_SUGERENCIA = { subir: '▲', mantener: '●', bajar: '▼', empezar: '★' };
+const ICONO_SUGERENCIA = { subir: 'subir', mantener: 'igual', bajar: 'bajar', empezar: 'bandera' };
 
 function filaFuerza(p) {
   const valores = p.sesiones.map((s) => s.carga_max ?? s.repeticiones_max);
@@ -58,10 +58,10 @@ function filaFuerza(p) {
       botonEjercicio(ejercicio, 'fuerza-nombre'),
       el('span', { class: 'fuerza-meta' }, `${plural(p.sesiones.length, 'sesión', 'sesiones')}${delta ? ` · ${delta}` : ''}`)),
     valores.length > 1 ? minigrafico(valores) : el('span', { class: 'minigrafico vacio-grafico' }, 'Falta 1 sesión más'),
-    el('div', { class: 'fuerza-record' }, el('span', {}, '🏆 Récord'), el('b', {}, textoRecord(p)),
+    el('div', { class: 'fuerza-record' }, el('span', {}, 'Récord'), el('b', {}, textoRecord(p)),
       p.records.e1rm ? el('small', {}, `1RM estimado ${kilos(p.records.e1rm.valor)} kg`) : null),
     el('p', { class: `sugerencia sug-${p.sugerencia.accion}` },
-      el('span', { 'aria-hidden': 'true' }, ICONO_SUGERENCIA[p.sugerencia.accion]), ` ${p.sugerencia.texto}`));
+      icono(ICONO_SUGERENCIA[p.sugerencia.accion]), ` ${p.sugerencia.texto}`));
 }
 
 async function pintarFuerza() {

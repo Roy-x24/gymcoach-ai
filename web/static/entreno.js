@@ -54,7 +54,7 @@ async function abrirFicha(ejercicio) {
   if (ejercicio.series) partes.push(el('p', { class: 'ficha-volumen' }, 'En tu rutina: ', el('b', {}, volumen(ejercicio))));
   const progresion = await progresionDe(ejercicio.nombre);
   if (progresion?.sesiones.length) {
-    partes.push(el('p', { class: 'ficha-volumen' }, '🏆 Tu récord: ', el('b', {}, textoRecord(progresion)),
+    partes.push(el('p', { class: 'ficha-volumen' }, 'Tu récord: ', el('b', {}, textoRecord(progresion)),
       el('span', { class: 'suave' }, ` · ${progresion.sugerencia.texto}`)));
   }
   if (!ficha) {
@@ -195,7 +195,7 @@ function bloqueSerie(ej, progresion) {
   const sugerencia = progresion?.sugerencia;
   const aviso = sugerencia
     ? el('p', { class: `sugerencia sug-${sugerencia.accion}` },
-      el('span', { 'aria-hidden': 'true' }, ICONO_SUGERENCIA[sugerencia.accion]), ` ${sugerencia.texto}`) : null;
+      icono(ICONO_SUGERENCIA[sugerencia.accion]), ` ${sugerencia.texto}`) : null;
   if (ej.medida === 'segundos') return aviso ? [aviso] : [];
   const campos = [];
   if (llevaCarga(ej.equipo)) {
@@ -239,9 +239,9 @@ function pintarTrabajo() {
 
   const acciones = porTiempo && !entreno.cuentaSerie
     ? [botonAccionEntreno(`Iniciar ${ej.repeticiones} s`, 'primario grande', () => iniciarSeriePorTiempo(ej.repeticiones))]
-    : [botonAccionEntreno('✓ Serie hecha', 'primario grande', serieHecha)];
+    : [botonAccionEntreno([icono('hecho'), 'Serie hecha'], 'primario grande', serieHecha)];
   if (serie === 1 && !entreno.cuentaSerie) {
-    acciones.push(botonAccionEntreno('⇄ Cambiar ejercicio', 'secundario', () => abrirCambio(entreno.dia.dia, ej, alCambiarEnEntreno)));
+    acciones.push(botonAccionEntreno([icono('cambiar'), 'Cambiar ejercicio'], 'secundario', () => abrirCambio(entreno.dia.dia, ej, alCambiarEnEntreno)));
   }
   acciones.push(botonAccionEntreno('Saltar ejercicio', 'secundario', saltarEjercicio));
 
@@ -378,7 +378,7 @@ function pintarFin() {
 
   $('#entreno-cuerpo').replaceChildren(
     el('div', { class: 'entreno-fin' },
-      el('span', { class: 'entreno-trofeo', 'aria-hidden': 'true' }, entreno.completadas === total ? '🏆' : '💪'),
+      el('span', { class: 'entreno-trofeo', 'aria-hidden': 'true' }, icono(entreno.completadas === total ? 'trofeo' : 'hecho')),
       el('h3', {}, entreno.completadas === total ? '¡Entreno completado!' : '¡Buen trabajo!'),
       el('div', { class: 'semana-datos entreno-resumen' },
         dato(`${entreno.completadas}/${total}`, 'series'), dato(String(ejercicios), 'ejercicios'), dato(`${minutos} min`, 'duración')),
@@ -407,7 +407,7 @@ async function guardarEntreno(boton) {
   invalidarCargas();
   $('#dialogo-entreno').close();
   const records = guardado.records_nuevos.map((r) => r.texto);
-  avisar(records.length ? `🏆 ¡Nuevo récord! ${records.join(' · ')}` : '¡Entreno guardado en tu progreso!');
+  avisar(records.length ? `¡Nuevo récord! ${records.join(' · ')}` : '¡Entreno guardado en tu progreso!');
   mostrarHoy();
   if (!$('#panel-progreso').hidden) cargarProgreso();
 }

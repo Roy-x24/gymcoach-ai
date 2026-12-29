@@ -31,16 +31,16 @@ function pintarExtras(tipo) {
   const items = entreno.extras?.[tipo] ?? [];
   const calentamiento = tipo === 'calentamiento';
   const filas = items.map((item) => {
-    const marca = el('span', { class: 'extra-marca', 'aria-hidden': 'true' }, '○');
+    const marca = el('span', { class: 'extra-marca', 'aria-hidden': 'true' }, icono('vacio'));
     const fila = el('button', { type: 'button', class: 'extra-fila', 'aria-pressed': 'false' }, marca,
       el('span', { class: 'extra-texto' }, el('b', {}, item.nombre), el('small', {}, item.detalle)),
       el('span', { class: 'extra-tiempo' }, `${item.segundos} s`));
-    const ver = el('button', { type: 'button', class: 'extra-ver', 'aria-label': `Ver cómo se hace: ${item.nombre}` }, '▶ Ver');
+    const ver = el('button', { type: 'button', class: 'extra-ver', 'aria-label': `Ver cómo se hace: ${item.nombre}` }, 'Ver');
     ver.addEventListener('click', () => abrirDemoExtra(item, calentamiento));
     fila.addEventListener('click', () => {
       const hecho = fila.getAttribute('aria-pressed') !== 'true';
       fila.setAttribute('aria-pressed', String(hecho));
-      marca.textContent = hecho ? '✓' : '○';
+      marca.replaceChildren(icono(hecho ? 'hecho' : 'vacio'));
     });
     return el('div', { class: 'extra-item' }, fila, ver);
   });
@@ -107,9 +107,9 @@ async function abrirCambio(dia, ejercicio, despues) {
   }));
 }
 
-/** Botón ⇄ junto a cada ejercicio de «Mi rutina». */
+/** Botón de cambio junto a cada ejercicio de «Mi rutina». */
 function botonCambiar(dia, ejercicio) {
-  const boton = el('button', { type: 'button', class: 'boton-cambiar', title: 'Cambiar por otro ejercicio', 'aria-label': `Cambiar ${ejercicio.nombre}` }, '⇄');
+  const boton = el('button', { type: 'button', class: 'boton-cambiar', title: 'Cambiar por otro ejercicio', 'aria-label': `Cambiar ${ejercicio.nombre}` }, icono('cambiar'));
   boton.addEventListener('click', () => abrirCambio(dia, ejercicio, () => { cargarRutina(); mostrarHoy(); }));
   return boton;
 }
@@ -157,7 +157,7 @@ async function pintarDescarga() {
     : botonAccion('Activar semana de descarga', 'primario', (b) => cambiarDescarga(b, 'POST'));
   caja.replaceChildren(
     el('div', {},
-      el('b', {}, datos.activa ? `🔄 Semana de descarga hasta el ${fechaLarga(datos.hasta)}` : `💤 Llevas ${datos.semanas_seguidas} semanas seguidas entrenando`),
+      el('b', {}, datos.activa ? `Semana de descarga hasta el ${fechaLarga(datos.hasta)}` : `Llevas ${datos.semanas_seguidas} semanas seguidas entrenando`),
       el('p', { class: 'suave' }, datos.activa
         ? 'Cargas −10 % y la mitad de las series: tu cuerpo se recupera para seguir progresando.'
         : 'Una semana de descarga (menos peso y menos series) ayuda a recuperar y a romper estancamientos.')),

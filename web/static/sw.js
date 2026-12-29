@@ -5,19 +5,19 @@
  *   Esa copia se borra al cerrar sesión (ver limpiarDatosLocales en pwa.js).
  * - Escrituras (POST/PUT), chat y recordatorios: nunca se interceptan ni se guardan. */
 
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE_ESTATICOS = `gc-estaticos-${VERSION}`;
 const CACHE_DATOS = 'gc-datos';
 const PRECARGA = [
   '/', '/app', '/manifest.webmanifest',
-  '/static/styles.css', '/static/landing.css', '/static/favicon.svg',
+  '/static/styles.css', '/static/iconos.svg', '/static/plan.js', '/static/demo.js', '/static/landing.css', '/static/favicon.svg',
   '/static/app.js', '/static/animaciones.js', '/static/entreno.js', '/static/logros.js',
   '/static/fuerza.js', '/static/nutricion.js', '/static/telegram.js', '/static/pwa.js', '/static/landing.js',
   '/static/inteligente.js', '/static/gimnasio.js', '/static/voz.js', '/static/reporte.js', '/static/medidas.js', '/static/diario.js', '/static/calentamiento.json', '/static/alimentos.json',
   '/static/fichas.json', '/static/icono-192.png', '/static/icono-512.png',
 ];
 // Solo lecturas sin parámetros sensibles; el resto de /api/ va siempre a la red.
-const API_OFFLINE = ['/api/yo', '/api/rutina', '/api/progreso', '/api/cargas', '/api/nutricion', '/api/opciones', '/api/descarga', '/api/medidas', '/api/diario'];
+const API_OFFLINE = ['/api/yo', '/api/rutina', '/api/progreso', '/api/cargas', '/api/nutricion', '/api/opciones', '/api/descarga', '/api/medidas', '/api/diario', '/api/metas', '/api/rutina/historial'];
 // Nunca se guardan: fotos, administración, Telegram ni nada que no esté en la lista de arriba.
 
 self.addEventListener('install', (evento) => {
@@ -40,7 +40,8 @@ async function redPrimero(peticion, nombreCache) {
   const cache = await caches.open(nombreCache);
   try {
     const respuesta = await fetch(peticion);
-    if (respuesta.ok) cache.put(peticion, respuesta.clone());
+    // La demostración nunca se guarda: se mezclaría con los datos reales de la cuenta.
+    if (respuesta.ok && !respuesta.headers.has('X-GymCoach-Demo')) cache.put(peticion, respuesta.clone());
     return respuesta;
   } catch {
     const guardada = await cache.match(peticion);

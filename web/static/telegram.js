@@ -63,7 +63,7 @@ async function pintarTelegram() {
 
   if (datos.vinculado) {
     caja.replaceChildren(
-      el('p', {}, '✅ Vinculado. Recibes tus recordatorios y puedes escribirle al bot: ',
+      el('p', {}, 'Vinculado. Recibes tus recordatorios y puedes escribirle al bot: ',
         el('code', {}, '/hoy'), ' ', el('code', {}, '/peso 72.5'), ' ', el('code', {}, '/racha'), ' ', el('code', {}, '/records')),
       botonTelegram('Desvincular', 'secundario', desvincular));
   } else if (datos.bot_activo) {

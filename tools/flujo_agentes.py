@@ -11,7 +11,6 @@ from __future__ import annotations
 import asyncio
 import subprocess
 import sys
-from pathlib import Path
 
 import httpx
 from mcp.shared.memory import create_connected_server_and_client_session
@@ -74,7 +73,7 @@ async def proponer() -> None:
 
 async def revisar() -> None:
     requisito = await leer_requisito()
-    pruebas = subprocess.run(  # comando fijo: nunca generado por el modelo
+    pruebas = subprocess.run(  # noqa: S603 - comando fijo: nunca generado por el modelo
         [sys.executable, "-m", "pytest", "-q", *PRUEBAS], capture_output=True, text=True, timeout=300, cwd=RAIZ_PROYECTO,
     )
     codigo = OBJETIVO.read_text(encoding="utf-8")

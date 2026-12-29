@@ -18,5 +18,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   for (const enlace of document.querySelectorAll('[data-cta]')) {
     enlace.href = '/app';
     enlace.textContent = 'Ir a mi panel';
+    enlace.hidden = Boolean(enlace.closest('.l-acciones')) && enlace.dataset.cta === 'entrar'; // basta un botón
   }
 });

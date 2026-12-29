@@ -27,12 +27,13 @@ from core.progresion import ProgresionEjercicio, calcular_progresion, records_nu
 from core.repositorio import Repositorio
 from core.validacion import validar_rutina
 from mcp_server.extras import ServiciosExtra
+from mcp_server.planes import ServiciosPlan
 
 Json = dict[str, Any]
 DECIMALES_PESO = 2
 
 
-class GymService(ServiciosExtra):
+class GymService(ServiciosExtra, ServiciosPlan):
     """Operaciones de negocio expuestas por el servidor MCP."""
 
     def __init__(self, repo: Repositorio, scope_socio_id: int | None = None) -> None:

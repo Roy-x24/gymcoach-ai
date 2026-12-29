@@ -22,6 +22,13 @@ function svg(etiqueta, atributos = {}, texto) {
   return nodo;
 }
 
+/** Ícono de `iconos.svg`. Siempre decorativo: el texto o el `aria-label` va aparte. */
+function icono(nombre) {
+  const dibujo = svg('svg', { class: 'icono', 'aria-hidden': 'true' });
+  dibujo.append(svg('use', { href: `/static/iconos.svg#${nombre}` }));
+  return dibujo;
+}
+
 const ETIQUETAS = { activo: 'Activo', en_riesgo: 'En riesgo', inactivo: 'Inactivo', nuevo: 'Sin entrenos', miercoles: 'Miércoles', sabado: 'Sábado',
   perder_grasa: 'Perder grasa', ganar_musculo: 'Ganar músculo' };
 const etiqueta = (v) => ETIQUETAS[v] ?? (String(v).charAt(0).toUpperCase() + String(v).slice(1).replace(/_/g, ' '));
@@ -39,7 +46,7 @@ function avisar(mensaje, error = false) {
 }
 
 async function api(ruta, { metodo = 'GET', cuerpo } = {}) {
-  const cabeceras = { 'X-Requested-With': 'gymcoach' };
+  const cabeceras = { 'X-Requested-With': 'gymcoach', ...cabeceraDemo() };
   if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
   const r = await fetch(`/api${ruta}`, { method: metodo, credentials: 'same-origin', headers: cabeceras, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
   let datos = null;
@@ -95,7 +102,7 @@ function pintarAtencion() {
     const boton = el('button', { type: 'button' }, el('b', {}, s.nombre), ` · ${s.dias_sin_entrenar} días sin entrenar`);
     boton.addEventListener('click', () => abrirDetalle(s.id));
     return el('li', {}, pastilla(s.estado), boton);
-  }) : [el('li', { class: 'suave' }, 'Nadie lleva más de una semana sin entrenar. 👏')]));
+  }) : [el('li', { class: 'suave' }, 'Nadie lleva más de una semana sin entrenar.')]));
 }
 
 const ORDENES = {
@@ -140,8 +147,8 @@ function pintarTabla() {
   $('#admin-vacio').hidden = filas.length > 0;
   $('#admin-tabla').hidden = filas.length === 0;
   $('#admin-tabla tbody').replaceChildren(...filas.map((s) => {
-    const fila = el('tr', { class: 'fila-socio', tabindex: '0' },
-      el('td', {}, el('b', {}, s.nombre), el('small', { class: 'sub' }, `#${s.id} · ${etiqueta(s.nivel)} · ${etiqueta(s.objetivo)}`)),
+    const fila = el('tr', { class: 'fila-socio' },
+      el('td', {}, el('button', { type: 'button', class: 'enlace-ficha' }, el('b', {}, s.nombre)), el('small', { class: 'sub' }, `#${s.id} · ${etiqueta(s.nivel)} · ${etiqueta(s.objetivo)}`)),
       el('td', {}, pastilla(s.estado)),
       el('td', {}, s.ultimo_entreno ? `${s.ultimo_entreno} (hace ${s.dias_sin_entrenar} d)` : '—'),
       el('td', {}, String(s.entrenos_7d)),
@@ -150,7 +157,6 @@ function pintarTabla() {
       el('td', {}, `${s.peso_kg.toFixed(1)} kg${s.variacion_peso_kg ? ` (${s.variacion_peso_kg > 0 ? '+' : ''}${s.variacion_peso_kg})` : ''}`));
     const abrir = () => abrirDetalle(s.id);
     fila.addEventListener('click', abrir);
-    fila.addEventListener('keydown', (e) => { if (e.key === 'Enter') abrir(); });
     return fila;
   }));
   $('#admin-filtros').replaceChildren(...['todos', 'activo', 'en_riesgo', 'inactivo', 'nuevo'].map((f) => {
@@ -184,7 +190,7 @@ async function abrirDetalle(id) {
     d.registros.length ? el('div', { class: 'tabla-envoltorio' }, el('table', {},
       el('thead', {}, el('tr', {}, el('th', {}, 'Fecha'), el('th', {}, 'Peso'), el('th', {}, 'Entreno'))),
       el('tbody', {}, d.registros.slice(0, 10).map((r) => el('tr', {}, el('td', {}, r.fecha), el('td', {}, `${r.peso_kg.toFixed(1)} kg`),
-        el('td', {}, r.entrenamiento_completado ? '✓' : '—')))))) : el('p', { class: 'suave' }, 'Sin registros.'));
+        el('td', {}, r.entrenamiento_completado ? 'Sí' : 'No')))))) : el('p', { class: 'suave' }, 'Sin registros.'));
   const acciones = el('div', { class: 'detalle-acciones' });
   if (puede('socios.editar')) {
     acciones.append(boton('Editar perfil', () => editarSocio(d.perfil)),
@@ -410,6 +416,7 @@ async function cargar() {
   try {
     estado.yo = await api('/admin/yo');
     $('#admin-quien').textContent = `${estado.yo.nombre} · rol ${etiqueta(estado.yo.rol)}`;
+    if ($('#abrir-demo')) $('#abrir-demo').hidden = estado.yo.rol !== 'admin';
     $('#admin-exportar').hidden = !puede('socios.exportar');
     const permitidas = SECCIONES.filter((s) => puede(s[2]));
     $('#admin-pestanas').replaceChildren(...permitidas.map(([id, texto]) => {

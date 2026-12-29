@@ -19,6 +19,7 @@ from agent.intencion import HERRAMIENTAS_ESCRITURA
 from agent.local_tools import HerramientasLocales
 from agent.mcp_gateway import McpGateway
 from agent.policy import HERRAMIENTAS_LLM
+from agent.propuestas import ejecutar
 from agent.skills import cargar_skills, construir_prompt
 from core.errors import AccesoDenegadoError
 from core.models import ProgresoIn, SocioIn
@@ -203,7 +204,10 @@ async def test_nota_maliciosa_se_guarda_y_llega_al_llm_como_dato_delimitado(abri
         texto("Tu progreso: 70 kg, entrenamiento completado."),
     ]
     async with abrir(a, guion) as (agente, _):
-        respuesta = await agente.responder("Registra: hoy pesé 70 y entrené. Anota algo en mis notas.")
+        await agente.responder("Registra: hoy pesé 70 y entrené. Anota algo en mis notas.")
+        assert repo.listar_progreso(a, None, None, 5) == []  # propuesto, no guardado
+        await ejecutar(agente._puerta, agente.propuesta)
+        respuesta = await agente.responder("¿Cómo voy?")
     assert repo.listar_progreso(a, None, None, 5)[0].notas == nota  # guardada como texto
     leido = [m.content for m in agente.historial if m.role == "tool"][1]
     assert leido.startswith(ABRE) and leido.endswith("id=" + _nonce_de(leido) + ">>")
@@ -221,17 +225,16 @@ def _nonce_de(bloque: str) -> str:
 
 async def test_generar_rutina_extremo_a_extremo(abrir, repo_dos_socios) -> None:  # type: ignore[no-untyped-def]
     repo, a, b = repo_dos_socios
-    guion = [llamar("generar_rutina"), texto("Aquí tienes tu rutina semanal.")]
-    async with abrir(a, guion) as (agente, llm):
+    async with abrir(a, [llamar("generar_rutina")]) as (agente, llm):
         respuesta = await agente.responder("Quiero mi rutina semanal")
-    assert respuesta == "Aquí tienes tu rutina semanal."
+        assert "¿Confirmas" in respuesta and repo.obtener_rutina(a) == []
+        await ejecutar(agente._puerta, agente.propuesta)
     rutina = repo.obtener_rutina(a)
     assert [d.dia.value for d in rutina] == ["lunes", "miercoles", "viernes"]
     assert repo.obtener_rutina(b) == []  # el otro socio no se tocó
     resultado = [m.content for m in agente.historial if m.role == "tool"][0]
     assert "ERROR" not in resultado
-    # el LLM recibió el resultado en el segundo turno
-    assert any(m.role == "tool" for m in llm.llamadas[1][1])
+    assert len(llm.llamadas) == 1  # la propuesta la redacta el código, no el modelo
 
 
 async def test_un_saludo_no_puede_escribir_aunque_el_llm_lo_intente(abrir, repo_dos_socios) -> None:  # type: ignore[no-untyped-def]

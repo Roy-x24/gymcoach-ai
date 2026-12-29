@@ -10,3 +10,13 @@ data/*.log
 
 # Fotos de progreso de los socios (datos personales): nunca al repositorio
 data/fotos/
+
+# Copias de seguridad, demostración y exportaciones: contienen datos personales
+data/copias/
+data/demo/
+socios-gymcoach*.csv
+
+# Skills de Claude Code: locales
+.claude/skills/
+.mypy_cache/
+.ruff_cache/

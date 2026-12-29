@@ -82,18 +82,18 @@ function calcularEstadisticas(registros, diasRutina, objetivo) {
 // --------------------------------------------------------------------- logros
 function definirLogros(objetivo) {
   const meta = {
-    perder_grasa: { icono: '🎯', titulo: 'Primer kilo menos', descripcion: 'Baja 1 kg desde tu primer registro.' },
-    ganar_musculo: { icono: '🎯', titulo: 'Primer kilo ganado', descripcion: 'Sube 1 kg desde tu primer registro.' },
-  }[objetivo] ?? { icono: '⚖️', titulo: 'Peso estable', descripcion: 'Mantén tu peso (±1 kg) durante 8 registros.' };
+    perder_grasa: { icono: 'meta', titulo: 'Primer kilo menos', descripcion: 'Baja 1 kg desde tu primer registro.' },
+    ganar_musculo: { icono: 'meta', titulo: 'Primer kilo ganado', descripcion: 'Sube 1 kg desde tu primer registro.' },
+  }[objetivo] ?? { icono: 'peso', titulo: 'Peso estable', descripcion: 'Mantén tu peso (±1 kg) durante 8 registros.' };
   return [
-    { icono: '🏁', titulo: 'Primer entreno', descripcion: 'Completa tu primer entrenamiento.', meta: 1, valor: (s) => s.entrenos },
-    { icono: '💪', titulo: 'En marcha', descripcion: 'Completa 5 entrenamientos.', meta: 5, valor: (s) => s.entrenos },
-    { icono: '🏋️', titulo: 'Constante', descripcion: 'Completa 10 entrenamientos.', meta: 10, valor: (s) => s.entrenos },
-    { icono: '🏆', titulo: 'Imparable', descripcion: 'Completa 25 entrenamientos.', meta: 25, valor: (s) => s.entrenos },
-    { icono: '🔥', titulo: 'Racha de 3', descripcion: 'Cumple 3 días de entreno seguidos.', meta: 3, valor: (s) => s.mejorRacha },
-    { icono: '⚡', titulo: 'Racha de 7', descripcion: 'Cumple 7 días de entreno seguidos.', meta: 7, valor: (s) => s.mejorRacha },
-    { icono: '📅', titulo: 'Semana perfecta', descripcion: 'Cumple todos los días de tu rutina en una semana.', meta: 1, valor: (s) => s.semanasPerfectas },
-    { icono: '📝', titulo: 'Diario al día', descripcion: 'Registra 7 días distintos.', meta: 7, valor: (s) => s.registros },
+    { icono: 'bandera', titulo: 'Primer entreno', descripcion: 'Completa tu primer entrenamiento.', meta: 1, valor: (s) => s.entrenos },
+    { icono: 'pesa', titulo: 'En marcha', descripcion: 'Completa 5 entrenamientos.', meta: 5, valor: (s) => s.entrenos },
+    { icono: 'pesa', titulo: 'Constante', descripcion: 'Completa 10 entrenamientos.', meta: 10, valor: (s) => s.entrenos },
+    { icono: 'trofeo', titulo: 'Imparable', descripcion: 'Completa 25 entrenamientos.', meta: 25, valor: (s) => s.entrenos },
+    { icono: 'racha', titulo: 'Racha de 3', descripcion: 'Cumple 3 días de entreno seguidos.', meta: 3, valor: (s) => s.mejorRacha },
+    { icono: 'rayo', titulo: 'Racha de 7', descripcion: 'Cumple 7 días de entreno seguidos.', meta: 7, valor: (s) => s.mejorRacha },
+    { icono: 'calendario', titulo: 'Semana perfecta', descripcion: 'Cumple todos los días de tu rutina en una semana.', meta: 1, valor: (s) => s.semanasPerfectas },
+    { icono: 'nota', titulo: 'Diario al día', descripcion: 'Registra 7 días distintos.', meta: 7, valor: (s) => s.registros },
     { ...meta, meta: 1, valor: (s) => s.avanceObjetivo, decimales: true },
   ];
 }
@@ -102,10 +102,10 @@ function tarjetaLogro(logro, stats) {
   const valor = logro.valor(stats);
   const hecho = valor >= logro.meta;
   const progreso = el('progress', { max: String(logro.meta), value: String(Math.min(valor, logro.meta)) });
-  const texto = hecho ? '✓ Conseguido'
+  const texto = hecho ? 'Conseguido'
     : `${logro.decimales ? Math.min(valor, logro.meta).toFixed(1) : Math.min(valor, logro.meta)} / ${logro.meta}`;
   return el('li', { class: `logro ${hecho ? 'conseguido' : 'bloqueado'}`, title: logro.descripcion },
-    el('span', { class: 'logro-icono', 'aria-hidden': 'true' }, logro.icono),
+    el('span', { class: 'logro-icono', 'aria-hidden': 'true' }, icono(logro.icono)),
     el('div', { class: 'logro-texto' },
       el('b', {}, logro.titulo), el('span', {}, logro.descripcion), progreso,
       el('small', {}, texto)));
@@ -143,7 +143,7 @@ function pintarRacha(stats) {
     ? (stats.entrenos ? 'Entrena hoy para empezar una nueva racha.' : 'Completa tu primer entreno para empezar.')
     : `¡Sigue así! Tu mejor racha es de ${plural(stats.mejorRacha, 'día', 'días')}.`;
   $('#racha').replaceChildren(
-    el('span', { class: `racha-fuego${stats.racha ? ' activa' : ''}`, 'aria-hidden': 'true' }, '🔥'),
+    el('span', { class: `racha-fuego${stats.racha ? ' activa' : ''}`, 'aria-hidden': 'true' }, icono('racha')),
     el('div', {},
       el('b', { class: 'racha-cifra' }, String(stats.racha)),
       el('span', { class: 'racha-rotulo' }, stats.racha === 1 ? 'día de entreno seguido' : 'días de entreno seguidos'),

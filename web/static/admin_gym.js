@@ -66,7 +66,7 @@ async function asignarRutina(id, nombre) {
 async function pintarClases() {
   const { clases } = await api('/admin/clases');
   $('#lista-clases').replaceChildren(...(clases.length ? clases.map((c) => el('li', {},
-    el('div', {}, el('b', {}, c.nombre), el('small', { class: 'sub' }, `${c.inicio.replace('T', ' ')} · ${c.ocupados}/${c.cupo} lugares`),
+    el('div', {}, el('b', {}, c.nombre), el('small', { class: 'sub' }, `${c.inicio.replace('T', ' ')} · ${c.ocupados}/${c.cupo} lugares${c.en_espera ? ` · ${c.en_espera} en espera` : ''}`),
       el('span', { class: 'suave' }, c.inscritos.join(', ') || 'Sin inscritos')),
     boton('Borrar', () => confirmar(`¿Borrar la clase «${c.nombre}»?`, async () => {
       await api(`/admin/clases/${c.id}`, { metodo: 'DELETE' });
@@ -77,7 +77,7 @@ async function pintarClases() {
 
 function nuevaClase() {
   formulario('Nueva clase', [
-    campo('Nombre', entrada('nombre', { minlength: 2, maxlength: 60, placeholder: 'Spinning' })),
+    campo('Nombre', entrada('nombre', { minlength: 2, maxlength: 60, placeholder: 'Por ejemplo, ciclismo' })),
     campo('Fecha y hora', entrada('inicio', { type: 'datetime-local' })),
     campo('Cupo', entrada('cupo', { type: 'number', min: 1, max: 100, value: 12 })),
   ], 'Crear clase', async (datos) => {
@@ -87,5 +87,65 @@ function nuevaClase() {
   });
 }
 
-SECCIONES.splice(2, 0, ['clases', 'Clases', 'clases.gestionar', pintarClases]);
+// ------------------------------------------------------------------ asistencia
+const TONO_MEMBRESIA = { sin: 'Sin membresía registrada.', al_dia: 'Membresía al día.', vencida: 'Membresía vencida.' };
+
+async function pintarAsistencia() {
+  const { entradas } = await api('/admin/asistencia');
+  $('#lista-entradas').replaceChildren(...(entradas.length
+    ? entradas.map((e) => el('li', {}, el('b', {}, e.nombre), el('span', { class: 'suave' }, `${e.hora} · registró ${e.registrada_por}`)))
+    : [el('li', { class: 'suave' }, 'Todavía no entró nadie hoy.')]));
+}
+
+async function registrarEntrada(codigo) {
+  const resultado = $('#asistencia-resultado');
+  try {
+    const r = await api('/admin/asistencia', { metodo: 'POST', cuerpo: { codigo } });
+    resultado.className = r.membresia === 'al_dia' ? 'si' : 'aviso-membresia';
+    resultado.textContent = `${r.nombre}: ${r.nueva ? 'entrada registrada' : 'ya había entrado hoy'} a las ${r.hora}. ${TONO_MEMBRESIA[r.membresia]}`;
+    await pintarAsistencia();
+  } catch (error) {
+    resultado.className = 'aviso-error';
+    resultado.textContent = error.message;
+  }
+  $('#asistencia-codigo').value = '';
+  $('#asistencia-codigo').focus();
+}
+
+/** Lector con la cámara: solo aparece en los navegadores que saben leer códigos QR. */
+function prepararCamara() {
+  const boton = $('#asistencia-camara');
+  const video = $('#asistencia-video');
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices) return;
+  boton.hidden = false;
+  let flujo = null;
+  const parar = () => {
+    flujo?.getTracks().forEach((t) => t.stop());
+    flujo = null;
+    video.hidden = true;
+    boton.textContent = 'Leer con la cámara';
+  };
+  boton.addEventListener('click', async () => {
+    if (flujo) { parar(); return; }
+    try {
+      const lector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = flujo;
+      video.hidden = false;
+      boton.textContent = 'Apagar la cámara';
+      await video.play();
+      while (flujo && !$('#sec-asistencia').hidden) {
+        const [leido] = await lector.detect(video);
+        if (leido) { parar(); await registrarEntrada(leido.rawValue); return; }
+        await new Promise((listo) => { setTimeout(listo, 250); });
+      }
+    } catch { avisar('No se pudo usar la cámara. Escribe el código.', true); }
+    parar();
+  });
+}
+
+$('#form-asistencia').addEventListener('submit', (e) => { e.preventDefault(); registrarEntrada($('#asistencia-codigo').value); });
+prepararCamara();
+SECCIONES.splice(2, 0, ['asistencia', 'Asistencia', 'asistencia.registrar', pintarAsistencia]);
+SECCIONES.splice(3, 0, ['clases', 'Clases', 'clases.gestionar', pintarClases]);
 $('#clase-nueva').addEventListener('click', nuevaClase);

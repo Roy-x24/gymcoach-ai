@@ -22,8 +22,10 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from core import panel
+from core.asistencia import Pases
 from core.cuentas import Clave, Correo, cifrar
 from core.errors import NoEncontradoError, ReglaDeNegocioError
+from core.gimnasio import Gimnasio
 from core.models import Socio, SocioIn
 from core.permisos import PERMISOS, ROLES_FIJOS, TODOS, NombreRol
 from core.planner import construir_rutina
@@ -89,7 +91,7 @@ def _celda(valor: Any) -> Any:
     return valor
 
 
-def montar_admin(router: APIRouter, repo: Repositorio, sesion_actual: Any, gestor: Any) -> None:
+def montar_admin(router: APIRouter, repo: Repositorio, sesion_actual: Any, gestor: Any, pases: Pases) -> None:
     """Registra `/api/admin/*`."""
 
     def actor_actual(sesion: Annotated[Any, Depends(sesion_actual)]) -> Actor:
@@ -205,6 +207,7 @@ def montar_admin(router: APIRouter, repo: Repositorio, sesion_actual: Any, gesto
         socio = objetivo(actor, socio_id)
         await gestor.cerrar_de(socio_id)
         repo.eliminar_socio(socio_id)
+        Gimnasio(repo.ruta).asignar_libres()  # sus reservas pasan a la lista de espera
         shutil.rmtree(Path(repo.ruta).parent / "fotos" / str(socio_id), ignore_errors=True)
         anotar(actor, f"Eliminó al socio #{socio_id} ({socio.nombre})")
         return {"ok": True}
@@ -228,7 +231,9 @@ def montar_admin(router: APIRouter, repo: Repositorio, sesion_actual: Any, gesto
         rol_asignable(actor, datos.rol)
         if repo.cuenta_por_correo(datos.correo):
             raise ReglaDeNegocioError("Ya existe una cuenta con ese correo.")
-        perfil = SocioIn(**{**datos.model_dump(exclude={"correo", "clave", "rol"}), "telegram_chat_id": None})
+        perfil = SocioIn.model_validate(
+            {**datos.model_dump(exclude={"correo", "clave", "rol"}), "telegram_chat_id": None}
+        )
         socio_id = GymService(repo).crear_socio(perfil)["id"]
         repo.crear_cuenta(socio_id, datos.correo, clave_hash=cifrar(datos.clave))
         repo.cambiar_rol(datos.correo, datos.rol)
@@ -307,7 +312,7 @@ def montar_admin(router: APIRouter, repo: Repositorio, sesion_actual: Any, gesto
         anotar(actor, f"Borró el rol {nombre}")
         return {"ok": True}
 
-    montar_panel(router, repo, con, objetivo, anotar)
+    montar_panel(router, repo, con, objetivo, anotar, pases)
 
     @router.get("/admin/actividad", dependencies=[con("roles.gestionar")])
     def actividad() -> dict[str, Any]:

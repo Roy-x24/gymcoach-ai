@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>GymCoach AI</title>
-  <meta name="theme-color" content="#090d14">
+  <meta name="theme-color" content="#16181b">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/static/icono-180.png">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
   <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
   <div id="sin-conexion" class="sin-conexion" role="status" hidden>Sin conexión: ves los últimos datos guardados. El chat y los registros vuelven al reconectar.</div>
 
@@ -24,20 +25,6 @@
       </div>
       <p class="titular">Entrena con un plan<br><span class="resaltado">hecho para ti.</span></p>
       <p class="lema">Tu rutina semanal, tu progreso y tu entrenador virtual en un solo lugar.</p>
-      <ul class="beneficios">
-        <li>
-          <span class="beneficio-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
-          <div><b>Rutina semanal a tu medida</b><span>Según tu nivel, objetivo, días y equipo.</span></div>
-        </li>
-        <li>
-          <span class="beneficio-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7.5 15l4-4.5 3 3L20 7"/></svg></span>
-          <div><b>Progreso a la vista</b><span>Registra tu peso y tus entrenos, y mira tu evolución.</span></div>
-        </li>
-        <li>
-          <span class="beneficio-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/></svg></span>
-          <div><b>Entrenador virtual</b><span>Pregúntale por tu rutina o tu avance cuando quieras.</span></div>
-        </li>
-      </ul>
     </section>
 
     <section class="tarjeta-acceso" aria-label="Acceso">
@@ -135,7 +122,7 @@
       </div>
     </header>
 
-    <main class="contenido">
+    <main id="contenido" class="contenido" tabindex="-1">
       <!-- Chat -->
       <section id="panel-chat" class="panel" role="tabpanel" aria-labelledby="tab-chat">
         <div class="chat-cabecera">
@@ -176,6 +163,10 @@
         <div id="banner-descarga" class="banner-descarga" hidden></div>
         <div id="rutina-semana" class="semana-resumen" hidden></div>
         <div id="rutina-contenido" class="rejilla-dias"></div>
+        <details id="historial-rutinas" class="tarjeta desplegable" hidden>
+          <summary>Rutinas anteriores</summary>
+          <ul id="lista-historial" class="gim-lista"></ul>
+        </details>
       </section>
 
       <!-- Progreso -->
@@ -188,6 +179,21 @@
           <button type="button" id="ver-reporte" class="boton secundario compacto">Reporte semanal</button>
         </div>
         <div id="prog-resumen" class="estadisticas"></div>
+        <section class="tarjeta" aria-labelledby="titulo-metas">
+          <h3 id="titulo-metas">Mis metas</h3>
+          <ul id="lista-metas" class="metas"></ul>
+          <details id="nueva-meta" class="desplegable">
+            <summary>Nueva meta</summary>
+            <form id="form-meta" class="formulario meta-form" novalidate>
+              <label class="campo"><span>Quiero mejorar</span><select id="meta-tipo">
+                <option value="peso">Mi peso</option><option value="constancia">Mi constancia</option><option value="carga">Mi carga en un ejercicio</option></select></label>
+              <label id="meta-ejercicio-campo" class="campo" hidden><span>Ejercicio</span><select id="meta-ejercicio"></select></label>
+              <label class="campo"><span id="meta-objetivo-rotulo">Peso objetivo (kg)</span><input id="meta-objetivo" type="number" min="1" max="500" step="0.5" required inputmode="decimal"></label>
+              <label class="campo"><span>Fecha límite</span><input id="meta-limite" type="date" required></label>
+              <button class="boton primario" type="submit">Guardar meta</button>
+            </form>
+          </details>
+        </section>
         <section id="prog-logros" class="tarjeta logros" aria-labelledby="titulo-logros">
           <div class="logros-cabecera">
             <div id="racha" class="racha"></div>
@@ -243,7 +249,7 @@
               <button id="boton-comparar" type="button" class="boton primario compacto" hidden>Comparar</button>
             </div>
           </div>
-          <p class="suave nota-fotos">Se guardan solo en este equipo, reducidas y sin datos de ubicación. Nadie más puede verlas.</p>
+          <p class="suave nota-fotos">Se guardan solo en este equipo, reducidas y sin datos de ubicación. Ningún otro socio puede verlas.</p>
           <div id="fotos-galeria" class="galeria"></div>
         </section>
         <div class="columnas">
@@ -278,6 +284,12 @@
       <!-- Nutrición -->
       <section id="panel-gimnasio" class="panel" role="tabpanel" aria-labelledby="tab-gimnasio" hidden>
         <div class="encabezado-panel"><div><h2 class="titulo-panel">Tu gimnasio</h2><p class="suave">Membresía, clases y mensajes de tu entrenador.</p></div></div>
+        <div class="tarjeta">
+          <h3>Entrada</h3>
+          <p class="suave">Muestra tu pase en la recepción. Vence en dos minutos y sirve una sola vez.</p>
+          <p><button id="abrir-pase" type="button" class="boton primario"><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#codigo"/></svg>Mostrar mi pase</button></p>
+          <p id="gim-entradas" class="suave"></p>
+        </div>
         <div class="tarjeta"><h3>Membresía</h3><div id="gim-membresia"></div></div>
         <div class="tarjeta"><h3>Clases</h3><ul id="gim-clases" class="gim-lista"></ul></div>
         <div class="tarjeta"><h3>Mensajes</h3><ul id="gim-mensajes" class="gim-lista"></ul></div>
@@ -291,9 +303,9 @@
         </div>
         <section id="diario" class="tarjeta diario" aria-labelledby="titulo-diario">
           <div class="diario-cabecera">
-            <button id="diario-anterior" type="button" class="boton secundario compacto" aria-label="Día anterior">◀</button>
+            <button id="diario-anterior" type="button" class="boton secundario compacto" aria-label="Día anterior"><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#anterior"/></svg></button>
             <h3 id="titulo-diario">Diario de hoy</h3>
-            <button id="diario-siguiente" type="button" class="boton secundario compacto" aria-label="Día siguiente" disabled>▶</button>
+            <button id="diario-siguiente" type="button" class="boton secundario compacto" aria-label="Día siguiente" disabled><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#siguiente"/></svg></button>
           </div>
           <div id="diario-contenido"></div>
         </section>
@@ -309,7 +321,7 @@
           <h2 id="entreno-titulo">Entreno guiado</h2>
         </div>
         <span id="entreno-reloj" class="entreno-reloj" title="Tiempo total">00:00</span>
-        <button type="button" class="boton-cerrar" data-cerrar aria-label="Salir del entreno">✕</button>
+        <button type="button" class="boton-cerrar" data-cerrar aria-label="Salir del entreno"><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#cerrar"/></svg></button>
       </div>
       <progress id="entreno-avance" class="entreno-avance" max="1" value="0"></progress>
       <div id="entreno-cuerpo" class="entreno-cuerpo"></div>
@@ -322,7 +334,7 @@
           <span id="ficha-grupo" class="grupo"></span>
           <h2 id="ficha-titulo"></h2>
         </div>
-        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#cerrar"/></svg></button>
       </div>
       <div id="ficha-cuerpo" class="ficha-cuerpo"></div>
     </dialog>
@@ -335,7 +347,7 @@
             <h2 id="comida-titulo">Añadir comida</h2>
             <p class="suave">Busca un alimento o escribe los datos a mano.</p>
           </div>
-          <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+          <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#cerrar"/></svg></button>
         </div>
         <label class="campo"><span>Momento</span>
           <select id="comida-momento">
@@ -359,6 +371,21 @@
       </form>
     </dialog>
 
+    <!-- ===================== Pase de entrada ===================== -->
+    <dialog id="dialogo-pase" class="dialogo" aria-labelledby="pase-titulo">
+      <div class="dialogo-cabecera">
+        <h2 id="pase-titulo">Tu pase de entrada</h2>
+        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#cerrar"/></svg></button>
+      </div>
+      <div class="pase">
+        <div id="pase-qr"></div>
+        <p class="suave">Si el lector falla, dicta este código:</p>
+        <b id="pase-codigo" class="pase-codigo"></b>
+        <p id="pase-tiempo" class="suave"></p>
+        <button id="pase-nuevo" type="button" class="boton secundario">Generar otro pase</button>
+      </div>
+    </dialog>
+
     <!-- ===================== Fotos ===================== -->
     <dialog id="dialogo-fotos" class="dialogo dialogo-fotos" aria-labelledby="fotos-titulo">
       <div class="dialogo-cabecera">
@@ -366,7 +393,7 @@
           <h2 id="fotos-titulo">Antes y después</h2>
           <p class="suave">Elige dos fechas para compararlas.</p>
         </div>
-        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#cerrar"/></svg></button>
       </div>
       <div class="fila dos">
         <label class="campo"><span>Antes</span><select id="fotos-a"></select></label>
@@ -382,7 +409,7 @@
           <h2 id="cambio-titulo">Cambiar ejercicio</h2>
           <p class="suave">Alternativas del mismo grupo muscular con tu equipo y nivel.</p>
         </div>
-        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#cerrar"/></svg></button>
       </div>
       <div id="cambio-lista" class="cambio-lista"></div>
     </dialog>
@@ -395,7 +422,7 @@
             <h2 id="perfil-titulo">Mi perfil</h2>
             <p class="suave">Si cambias nivel, objetivo, días o equipo, recalculamos tu rutina.</p>
           </div>
-          <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+          <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#cerrar"/></svg></button>
         </div>
         <label class="campo"><span>Nombre</span>
           <input id="perfil-nombre" name="nombre" type="text" maxlength="80" required autocomplete="name"></label>
@@ -429,7 +456,7 @@
 
   <dialog id="dialogo-recuperar" class="dialogo" aria-labelledby="rec-titulo">
     <div class="dialogo-cabecera"><h2 id="rec-titulo">Recuperar contraseña</h2>
-      <button type="button" id="rec-cerrar" class="boton-cerrar" aria-label="Cerrar">✕</button></div>
+      <button type="button" id="rec-cerrar" class="boton-cerrar" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#cerrar"/></svg></button></div>
     <form id="form-recuperar" class="formulario">
       <label class="campo"><span>Correo</span><input id="rec-correo" type="email" required maxlength="254" autocomplete="email"></label>
       <div id="rec-paso2" hidden>
@@ -453,6 +480,8 @@
   <script src="/static/voz.js" defer></script>
   <script src="/static/reporte.js" defer></script>
   <script src="/static/gimnasio.js" defer></script>
+  <script src="/static/plan.js" defer></script>
+  <script src="/static/demo.js" defer></script>
   <script src="/static/pwa.js" defer></script>
 </body>
 </html>

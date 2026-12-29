@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="hecho" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="reproducir" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.500z"/></symbol>
+  <symbol id="pausa" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+  <symbol id="anterior" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="siguiente" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="cambiar" viewBox="0 0 24 24"><path d="M4 9h14l-3.500-3.500M20 15H6l3.500 3.500"/></symbol>
+  <symbol id="agua" viewBox="0 0 24 24"><path d="M12 3.500c3.500 4 6 7 6 10.200a6 6 0 0 1-12 0C6 10.500 8.500 7.500 12 3.500Z"/></symbol>
+  <symbol id="trofeo" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.500H4.500c0 3 1.200 4.500 3.700 4.700M16 5.500h3.500c0 3-1.200 4.500-3.700 4.700M12 13v4M8.500 20h7M12 17v3"/></symbol>
+  <symbol id="racha" viewBox="0 0 24 24"><path d="M4 17l5-5 3.500 3.500L20 8M15 8h5v5"/></symbol>
+  <symbol id="calendario" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4"/></symbol>
+  <symbol id="nota" viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/></symbol>
+  <symbol id="meta" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Z"/></symbol>
+  <symbol id="peso" viewBox="0 0 24 24"><path d="M5 5h14v15H5zM8.500 8.500a4.500 4.500 0 0 1 7 0L13.500 11h-3z"/></symbol>
+  <symbol id="pesa" viewBox="0 0 24 24"><path d="M6.500 6.500v11M17.500 6.500v11M3.500 9v6M20.500 9v6M6.500 12h11"/></symbol>
+  <symbol id="bandera" viewBox="0 0 24 24"><path d="M6 20V4M6 5h11l-2.500 3.500L17 12H6"/></symbol>
+  <symbol id="rayo" viewBox="0 0 24 24"><path d="M13 3.500 6 13.500h5l-1 7 7-10h-5z"/></symbol>
+  <symbol id="subir" viewBox="0 0 24 24"><path d="M12 19V6M6.500 11.500 12 6l5.500 5.500"/></symbol>
+  <symbol id="bajar" viewBox="0 0 24 24"><path d="M12 5v13M6.500 12.500 12 18l5.500-5.500"/></symbol>
+  <symbol id="igual" viewBox="0 0 24 24"><path d="M6 9.500h12M6 14.500h12"/></symbol>
+  <symbol id="vacio" viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z"/></symbol>
+  <symbol id="ciclo" viewBox="0 0 24 24"><path d="M19 8a8 8 0 1 0 1 5M19 4v4h-4"/></symbol>
+  <symbol id="mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="codigo" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM20 14v6h-6"/></symbol>
+</svg>

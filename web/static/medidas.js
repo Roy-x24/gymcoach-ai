@@ -92,7 +92,7 @@ async function subirFoto(archivo) {
   const blob = await prepararFoto(archivo);
   const respuesta = await fetch(`/api/fotos?fecha=${hoyISO()}`, {
     method: 'POST', credentials: 'same-origin', body: blob,
-    headers: { 'X-Requested-With': 'gymcoach', 'Content-Type': 'image/jpeg' },
+    headers: { 'X-Requested-With': 'gymcoach', 'Content-Type': 'image/jpeg', ...cabeceraDemo() },
   });
   if (!respuesta.ok) {
     let detalle = 'No pude subir la foto.';

@@ -23,6 +23,7 @@ PERMISOS: dict[str, str] = {
     "mensajes.enviar": "Enviar mensajes a los socios",
     "pagos.gestionar": "Registrar pagos y membresías",
     "clases.gestionar": "Crear y borrar clases y ver inscritos",
+    "asistencia.registrar": "Registrar la entrada de los socios",
     "usuarios.gestionar": "Crear usuarios, asignar roles y cambiar contraseñas",
     "roles.gestionar": "Crear, editar y borrar roles, y ver la actividad",
 }
@@ -30,10 +31,10 @@ TODOS = frozenset(PERMISOS)
 ROL_ADMIN, ROL_SOCIO = "admin", "socio"
 ROLES_FIJOS = frozenset({ROL_ADMIN, ROL_SOCIO})
 # Roles que se crean con la base de datos; `entrenador` es un ejemplo editable y borrable.
-ROLES_SEMILLA = (
+ROLES_SEMILLA: tuple[tuple[str, str, list[str]], ...] = (
     (ROL_ADMIN, "Acceso total", sorted(TODOS)),
     (ROL_SOCIO, "Cliente del gimnasio, sin panel", []),
-    ("entrenador", "Sigue a los socios, les asigna rutinas y les escribe", ["panel.ver", "socios.ver", "rutinas.asignar", "mensajes.enviar"]),
+    ("entrenador", "Sigue a los socios, les asigna rutinas y les escribe", ["panel.ver", "socios.ver", "rutinas.asignar", "mensajes.enviar", "asistencia.registrar"]),
 )
 
 NombreRol = Annotated[

@@ -92,7 +92,8 @@ class CoachConSesiones:
             token = await self._gestor.crear(socio_id)
             self._tokens[chat_id] = (socio_id, token)
             sesion = await self._gestor.obtener(token)
-        assert sesion is not None
+        if sesion is None:  # pragma: no cover - se acaba de crear
+            raise RuntimeError("No se pudo abrir la sesión del chat")
         return await self._gestor.responder(sesion, texto)
 
     async def olvidar(self, chat_id: str) -> None:

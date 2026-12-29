@@ -15,12 +15,14 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import date
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
 
 from agent.llm.base import LLMClient
 from agent.llm.factory import crear_llm
+from core import copias
 from core.config import get_settings
 from core.recordatorios import Recordatorio, recordatorios_del_dia
 from core.repositorio import Repositorio
@@ -29,11 +31,23 @@ from telegram_bot.api import TelegramAPI
 from telegram_bot.bot import BotTelegram, CoachConSesiones
 from telegram_bot.vinculos import CodigosVinculo
 from web.acceso import ConfigGoogle
+from web.demo import Demo
 from web.recuperar import Enviar, enviador_smtp
 from web.rutas import EstadoTelegram, montar_web
 from web.sesiones import GestorSesiones
 
 LOG = logging.getLogger("gymcoach.api")
+REVISAR_COPIA_SEGUNDOS = 3600
+
+
+async def _copiar_cada_dia(ruta: Path | str) -> None:
+    """Tarea de fondo: una copia diaria. Un fallo se registra y se reintenta, pero no tumba la app."""
+    while True:
+        try:
+            await asyncio.to_thread(copias.diaria, ruta, date.today())
+        except Exception:  # noqa: BLE001
+            LOG.exception("No se pudo hacer la copia de seguridad diaria")
+        await asyncio.sleep(REVISAR_COPIA_SEGUNDOS)
 
 
 def _registrar_recordatorios(app: FastAPI, repositorio: Repositorio, esperada: str) -> None:
@@ -72,6 +86,7 @@ def create_app(
     bot: bool | None = None,
     google: ConfigGoogle | None = None,
     enviar_correo: Enviar | None = None,
+    con_demo: bool = True,
 ) -> FastAPI:
     """Construye la aplicación FastAPI.
 
@@ -88,6 +103,10 @@ def create_app(
         settings.api_key.get_secret_value() if settings.api_key else ""
     )
     gestor = GestorSesiones(repositorio.ruta, llm_factory or (lambda: crear_llm(get_settings())))
+    demo = Demo(
+        Path(repositorio.ruta).parent / "demo",
+        lambda r: create_app(r, "", llm_factory, bot=False, google=ConfigGoogle(), con_demo=False),
+    ) if con_demo else None
     telegram = EstadoTelegram(CodigosVinculo())
     token = settings.telegram_bot_token.get_secret_value() if settings.telegram_bot_token else ""
     arrancar_bot = (repo is None and settings.telegram_bot_activo) if bot is None else bot
@@ -95,6 +114,8 @@ def create_app(
     @asynccontextmanager
     async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
         tareas = [asyncio.create_task(gestor.purgar_periodicamente())]
+        if repo is None:  # las pruebas no hacen copias
+            tareas.append(asyncio.create_task(_copiar_cada_dia(repositorio.ruta), name="copias"))
         cliente = None
         if arrancar_bot and token:
             cliente = TelegramAPI(token)
@@ -109,11 +130,14 @@ def create_app(
                 tarea.cancel()
             if cliente is not None:
                 await cliente.cerrar()
+            if demo is not None:
+                await demo.cerrar()
             await gestor.cerrar_todo()  # cierra los servidores MCP de los chats abiertos
 
     # Sin documentación pública: la API expone datos personales.
     app = FastAPI(title="GymCoach AI", docs_url=None, redoc_url=None, openapi_url=None, lifespan=ciclo_de_vida)
     _registrar_recordatorios(app, repositorio, esperada)
+    app.state.gestor = gestor  # lo usa el modo demostración
     app.state.telegram = telegram  # lo usan las pruebas para simular el bot
     if google is None:
         secreto = settings.google_client_secret.get_secret_value() if settings.google_client_secret else ""
@@ -123,5 +147,5 @@ def create_app(
         enviar_correo = enviador_smtp(
             settings.smtp_host, settings.smtp_port, settings.smtp_user, smtp_clave, settings.smtp_from
         )
-    montar_web(app, repositorio, gestor, telegram, google, enviar_correo)
+    montar_web(app, repositorio, gestor, telegram, google, enviar_correo, demo)
     return app

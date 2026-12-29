@@ -7,7 +7,9 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from core import copias
 from core.catalogo import CATALOGO_SEMILLA
+from core.migraciones import VERSION_ACTUAL, migrar, version
 from core.permisos import ROLES_SEMILLA
 
 ESQUEMA = """
@@ -162,10 +164,23 @@ def transaccion(ruta: Path | str) -> Iterator[sqlite3.Connection]:
         conexion.close()
 
 
+def _copiar_antes_de_migrar(ruta: Path) -> None:
+    """Guarda una copia si la base tiene socios y su esquema es antiguo."""
+    if not ruta.is_file():
+        return
+    with transaccion(ruta) as conexion:
+        existe = conexion.execute("SELECT 1 FROM sqlite_master WHERE name = 'socios'").fetchone()
+        pendiente = bool(existe) and version(conexion) < VERSION_ACTUAL
+        con_datos = pendiente and conexion.execute("SELECT 1 FROM socios LIMIT 1").fetchone()
+    if con_datos:
+        copias.crear(ruta, "antes-de-migrar")
+
+
 def init_db(ruta: Path | str) -> None:
-    """Crea el esquema y carga el catálogo semilla (idempotente)."""
+    """Crea el esquema, aplica las migraciones y carga el catálogo semilla (idempotente)."""
     if str(ruta) != ":memory:":
         Path(ruta).parent.mkdir(parents=True, exist_ok=True)
+        _copiar_antes_de_migrar(Path(ruta))
     with transaccion(ruta) as conexion:
         conexion.executescript(ESQUEMA)
         # Bases creadas antes de guardar el sexo en el perfil.
@@ -174,6 +189,7 @@ def init_db(ruta: Path | str) -> None:
         # Bases creadas antes de que las cuentas tuvieran rol.
         if "rol" not in {f["name"] for f in conexion.execute("PRAGMA table_info(cuentas)")}:
             conexion.execute("ALTER TABLE cuentas ADD COLUMN rol TEXT NOT NULL DEFAULT 'socio'")
+        migrar(conexion)
         # Los roles de ejemplo solo se crean la primera vez: lo que se borre no reaparece.
         if not conexion.execute("SELECT 1 FROM roles LIMIT 1").fetchone():
             conexion.executemany(

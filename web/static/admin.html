@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/static/admin.css">
 </head>
 <body class="admin">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
   <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
 
   <main id="admin-acceso" class="admin-acceso" hidden>
@@ -28,12 +29,13 @@
         <span>GymCoach AI · Panel</span>
       </a>
       <div class="usuario">
+        <button id="abrir-demo" type="button" class="boton secundario compacto" hidden>Ver demostración</button>
         <a class="boton secundario compacto" href="/app">Mi entrenamiento</a>
         <button id="admin-recargar" type="button" class="boton secundario compacto">Actualizar</button>
         <button id="admin-salir" type="button" class="boton secundario compacto">Salir</button>
       </div>
     </header>
-    <main class="contenido">
+    <main id="contenido" class="contenido" tabindex="-1">
       <div class="encabezado-panel">
         <div>
           <h2 class="titulo-panel">Tu gimnasio</h2>
@@ -77,6 +79,20 @@
       </div>
       </section>
 
+      <section id="sec-asistencia" class="admin-seccion" hidden>
+        <div class="tarjeta">
+          <h3>Registrar entrada</h3>
+          <form id="form-asistencia" class="asistencia-form">
+            <label class="campo"><span>Código del pase</span><input id="asistencia-codigo" type="text" minlength="8" maxlength="12" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            <button class="boton primario" type="submit">Registrar entrada</button>
+            <button id="asistencia-camara" class="boton secundario" type="button" hidden>Leer con la cámara</button>
+          </form>
+          <video id="asistencia-video" class="asistencia-video" muted playsinline hidden></video>
+          <p id="asistencia-resultado" role="status"></p>
+        </div>
+        <div class="tarjeta"><h3>Entradas de hoy</h3><ul id="lista-entradas" class="lista-roles"></ul></div>
+      </section>
+
       <section id="sec-clases" class="admin-seccion" hidden>
         <div class="tarjeta">
           <div class="admin-tabla-cabecera"><h3>Clases programadas</h3><button id="clase-nueva" type="button" class="boton primario compacto">Nueva clase</button></div>
@@ -113,7 +129,7 @@
     <dialog id="admin-detalle" class="dialogo" aria-labelledby="detalle-titulo">
       <div class="dialogo-cabecera">
         <div><h2 id="detalle-titulo">Socio</h2><p id="detalle-sub" class="suave"></p></div>
-        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+        <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#cerrar"/></svg></button>
       </div>
       <div id="detalle-cuerpo" class="detalle-cuerpo"></div>
     </dialog>
@@ -122,12 +138,13 @@
   <dialog id="admin-formulario" class="dialogo" aria-labelledby="formulario-titulo">
     <div class="dialogo-cabecera">
       <h2 id="formulario-titulo">Formulario</h2>
-      <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      <button type="button" class="boton-cerrar" data-cerrar aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="/static/iconos.svg#cerrar"/></svg></button>
     </div>
     <form id="formulario-cuerpo" class="formulario"></form>
   </dialog>
 
   <script src="/static/admin.js" defer></script>
   <script src="/static/admin_gym.js" defer></script>
+  <script src="/static/demo.js" defer></script>
 </body>
 </html>

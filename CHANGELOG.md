@@ -35,3 +35,13 @@
 - Panel de entrenador: buscador, orden, «necesitan atención», reparto por objetivo y nivel, evolución del peso y exportar CSV.
 - Roles y permisos: crear roles, asignarlos, gestionar usuarios y socios, y registro de actividad.
 - Rutina asignada por el entrenador, mensajes al socio, membresías y pagos, clases con cupo y recuperación de contraseña por correo.
+
+## 1.9 – sin publicar
+- El agente pide confirmación antes de guardar y muestra el antes y el después. El chat enseña cada paso en vivo.
+- Historial de rutinas con restauración, y metas de peso, carga o constancia.
+- Lista de espera para clases llenas y entrada con QR de un solo uso.
+- Demostración para el dueño, con datos inventados y base aparte.
+- Rediseño sobrio de la portada, la app y el panel; navegación con teclado y ajustes para celular.
+- Copias diarias, restauración y migraciones versionadas.
+- Evaluación automática del agente, lint, tipos y `scripts.verificar`.
+- Corrección: preguntar «¿cómo voy?» ya no responde que no hay registros cuando el modelo pide solo los de hoy.

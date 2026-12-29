@@ -7,15 +7,19 @@ from collections.abc import Callable
 from datetime import date, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from core.errors import NoEncontradoError
+from core.asistencia import VIGENCIA_SEGUNDOS, Asistencias, Pases, matriz_qr
+from core.errors import NoEncontradoError, ReglaDeNegocioError
 from core.gimnasio import Gimnasio
 from core.models import DiaRutina
 from core.repositorio import Repositorio
 from mcp_server.services import GymService
+from web.limitador import LimitadorVentana
 from web.seguridad import exigir_csrf
+
+CANJES_POR_MINUTO = 30
 
 Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 Corto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)]
@@ -43,13 +47,19 @@ class ClaseIn(BaseModel):
     cupo: int = Field(ge=1, le=100)
 
 
+class PaseIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    codigo: Annotated[str, StringConstraints(strip_whitespace=True, min_length=8, max_length=12)]
+
+
 class RutinaIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     dias: list[DiaRutina] = Field(min_length=1, max_length=7)
 
 
-def montar_socio(router: APIRouter, repo: Repositorio, sesion_actual: Any) -> None:
+def montar_socio(router: APIRouter, repo: Repositorio, sesion_actual: Any, pases: Pases) -> None:
     """`/api/gimnasio/*`: siempre limitado al socio de la sesión."""
     gimnasio = Gimnasio(repo.ruta)
     Sesion = Annotated[Any, Depends(sesion_actual)]
@@ -63,7 +73,24 @@ def montar_socio(router: APIRouter, repo: Repositorio, sesion_actual: Any) -> No
             "sin_leer": sum(not m["leido"] for m in mensajes),
             "membresia": gimnasio.membresia(sesion.socio_id, date.today()),
             "clases": gimnasio.clases(sesion.socio_id),
+            "entradas": Asistencias(repo.ruta).ultimas(sesion.socio_id),
         }
+
+    @router.post("/gimnasio/pase", dependencies=csrf)
+    def pase(sesion: Sesion) -> dict[str, Any]:
+        """Pase de entrada de un solo uso: el código y su QR."""
+        codigo = pases.emitir(sesion.socio_id)
+        return {"codigo": codigo, "qr": matriz_qr(codigo), "segundos": VIGENCIA_SEGUNDOS}
+
+    @router.post("/gimnasio/clases/{clase_id}/espera", dependencies=csrf)
+    def esperar(clase_id: int, sesion: Sesion) -> dict[str, bool]:
+        gimnasio.entrar_en_espera(clase_id, sesion.socio_id)
+        return {"ok": True}
+
+    @router.delete("/gimnasio/clases/{clase_id}/espera", dependencies=csrf)
+    def dejar_espera(clase_id: int, sesion: Sesion) -> dict[str, bool]:
+        gimnasio.salir_de_espera(clase_id, sesion.socio_id)
+        return {"ok": True}
 
     @router.post("/gimnasio/mensajes/leidos", dependencies=csrf)
     def leidos(sesion: Sesion) -> dict[str, bool]:
@@ -83,7 +110,7 @@ def montar_socio(router: APIRouter, repo: Repositorio, sesion_actual: Any) -> No
 
 def montar_panel(
     router: APIRouter, repo: Repositorio, con: Callable[..., Any],
-    objetivo: Callable[..., Any], anotar: Callable[[Any, str], None],
+    objetivo: Callable[..., Any], anotar: Callable[[Any, str], None], pases: Pases,
 ) -> None:
     """Rutas `/api/admin/*` del gimnasio. Los ayudantes de permisos vienen de `web.admin`."""
     gimnasio = Gimnasio(repo.ruta)
@@ -143,6 +170,29 @@ def montar_panel(
         hasta = gimnasio.registrar_pago(socio_id, datos.plan, datos.monto, datos.meses, actor.nombre, date.today())
         anotar(actor, f"Registró un pago del socio #{socio_id}: {datos.plan}, {datos.monto:.2f}, hasta {hasta}")
         return {"hasta": hasta}
+
+    # -------------------------------------------------------------- asistencia
+
+    canjes = LimitadorVentana(CANJES_POR_MINUTO, 60)
+
+    @router.get("/admin/asistencia", dependencies=[con("asistencia.registrar")])
+    def entradas() -> dict[str, Any]:
+        return {"entradas": Asistencias(repo.ruta).del_dia(date.today())}
+
+    @router.post("/admin/asistencia", dependencies=csrf)
+    def entrada(datos: PaseIn, actor: Any = con("asistencia.registrar")) -> dict[str, Any]:
+        """Canjea un pase. La membresía vencida se avisa; decide quien está en la recepción."""
+        if not canjes.permitir(str(actor.socio_id)):
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Demasiados intentos. Espera un minuto.")
+        socio_id = pases.canjear(datos.codigo)
+        socio = repo.obtener_socio(socio_id) if socio_id is not None else None
+        if socio is None:
+            raise ReglaDeNegocioError("El pase no es válido o ya venció. Pide al socio que genere otro.")
+        nueva, hora = Asistencias(repo.ruta).registrar(socio.id, datetime.now(), actor.nombre)
+        return {
+            "nombre": socio.nombre, "nueva": nueva, "hora": hora,
+            "membresia": gimnasio.membresia(socio.id, date.today())["estado"],
+        }
 
     # ------------------------------------------------------------------ clases
 

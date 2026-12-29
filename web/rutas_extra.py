@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
 
 from core.errors import NoEncontradoError, ReglaDeNegocioError
+from core.metas import MetaIn
 from core.models import (
     FOTOS_MAX,
     AguaIn,
@@ -76,6 +77,28 @@ def montar_extra(router: APIRouter, ctx: Any, actual: Any) -> None:
     @router.post("/rutina/cambiar", dependencies=anti_csrf)
     def cambiar(datos: CambioEjercicioIn, sesion: Sesion) -> dict[str, Any]:
         return ctx.servicio(sesion).cambiar_ejercicio(sesion.socio_id, datos)
+
+    # --------------------------------------------------------- historial y metas (v1.9)
+
+    @router.get("/rutina/historial")
+    def historial(sesion: Sesion) -> dict[str, Any]:
+        return ctx.servicio(sesion).historial_rutinas(sesion.socio_id)
+
+    @router.post("/rutina/historial/{historial_id}/restaurar", dependencies=anti_csrf)
+    def restaurar(historial_id: int, sesion: Sesion) -> dict[str, Any]:
+        return ctx.servicio(sesion).restaurar_rutina(sesion.socio_id, historial_id)
+
+    @router.get("/metas")
+    def metas(sesion: Sesion) -> dict[str, Any]:
+        return ctx.servicio(sesion).listar_metas(sesion.socio_id)
+
+    @router.post("/metas", dependencies=anti_csrf, status_code=201)
+    def crear_meta(datos: MetaIn, sesion: Sesion) -> dict[str, Any]:
+        return ctx.servicio(sesion).crear_meta(sesion.socio_id, datos)
+
+    @router.delete("/metas/{meta_id}", dependencies=anti_csrf)
+    def borrar_meta(meta_id: int, sesion: Sesion) -> dict[str, Any]:
+        return ctx.servicio(sesion).borrar_meta(sesion.socio_id, meta_id)
 
     # ------------------------------------------------------------------- descarga
 

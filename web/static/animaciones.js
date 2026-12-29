@@ -758,7 +758,7 @@ function crearDemo(nombre, ayuda = 'Sigue el ritmo: baja controlando y sube con 
   const quieto = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const estadoDemo = { reproduciendo: !quieto, velocidad: 1, tiempo: 0, ultimo: null };
   const contador = el('span', { class: 'demo-contador' }, 'Rep 1');
-  const pausa = el('button', { type: 'button', class: 'demo-boton', 'aria-label': 'Pausar' }, '❚❚');
+  const pausa = el('button', { type: 'button', class: 'demo-boton', 'aria-label': 'Pausar' }, icono('pausa'));
   const lento = el('button', { type: 'button', class: 'demo-boton', 'aria-label': 'Cambiar velocidad' }, '1×');
 
   const pintar = () => {
@@ -779,14 +779,14 @@ function crearDemo(nombre, ayuda = 'Sigue el ritmo: baja controlando y sube con 
   };
   pausa.addEventListener('click', () => {
     estadoDemo.reproduciendo = !estadoDemo.reproduciendo;
-    pausa.textContent = estadoDemo.reproduciendo ? '❚❚' : '▶';
+    pausa.replaceChildren(icono(estadoDemo.reproduciendo ? 'pausa' : 'reproducir'));
     pausa.setAttribute('aria-label', estadoDemo.reproduciendo ? 'Pausar' : 'Reproducir');
   });
   lento.addEventListener('click', () => {
     estadoDemo.velocidad = estadoDemo.velocidad === 1 ? 0.5 : 1;
     lento.textContent = estadoDemo.velocidad === 1 ? '1×' : '0.5×';
   });
-  if (quieto) { pausa.textContent = '▶'; pausa.setAttribute('aria-label', 'Reproducir'); estadoDemo.tiempo = periodo * 0.5; }
+  if (quieto) { pausa.replaceChildren(icono('reproducir')); pausa.setAttribute('aria-label', 'Reproducir'); estadoDemo.tiempo = periodo * 0.5; }
 
   detenerDemo();
   pintar();
