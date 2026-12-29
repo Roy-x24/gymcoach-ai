@@ -1,4 +1,4 @@
-"""v1.9: historial de rutinas, metas, lista de espera y pase de entrada."""
+"""v1.9: historial de rutinas, metas y lista de espera."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from datetime import date, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from core.asistencia import VIGENCIA_SEGUNDOS, Pases, matriz_qr
 from core.db import transaccion
 from core.errors import AccesoDenegadoError, NoEncontradoError, ReglaDeNegocioError
 from core.gimnasio import Gimnasio
@@ -165,36 +164,3 @@ def test_reservas_y_cancelaciones_a_la_vez_no_superan_el_cupo(repo: Repositorio)
         assert c.execute(
             "SELECT COUNT(*) FROM reservas r JOIN lista_espera e USING (clase_id, socio_id)"
         ).fetchone()[0] == 0
-
-
-# ------------------------------------------------------------- pase de entrada
-
-
-def test_el_pase_es_de_un_solo_uso_y_caduca() -> None:
-    ahora = [0.0]
-    pases = Pases(lambda: ahora[0])
-    viejo, nuevo = pases.emitir(1), pases.emitir(1)
-    assert pases.canjear(viejo) is None  # pedir otro invalida el anterior
-    assert pases.canjear(f"{nuevo[:4].lower()}-{nuevo[4:]}") == 1 and pases.canjear(nuevo) is None
-    tarde = pases.emitir(2)
-    ahora[0] = VIGENCIA_SEGUNDOS + 1
-    assert pases.canjear(tarde) is None
-    filas = matriz_qr(nuevo)
-    assert len(filas) == len(filas[0]) and set("".join(filas)) == {"0", "1"}
-
-
-def test_registrar_la_entrada_exige_permiso_y_un_pase_valido(web: TestClient, repo: Repositorio) -> None:  # noqa: F811
-    usuario(web, repo, "jefa@example.test", "admin")
-    usuario(web, repo, "ana@example.test")
-    entrar(web, "ana@example.test")
-    pase = web.post("/api/gimnasio/pase", headers=CSRF).json()
-    assert web.post("/api/admin/asistencia", json={"codigo": pase["codigo"]}, headers=CSRF).status_code == 403
-    entrar(web, "jefa@example.test")
-    enviar = lambda codigo: web.post("/api/admin/asistencia", json={"codigo": codigo}, headers=CSRF)  # noqa: E731
-    r = enviar(pase["codigo"])
-    assert r.status_code == 200 and r.json()["nueva"] and r.json()["membresia"] == "sin"
-    assert enviar(pase["codigo"]).status_code == 422
-    assert [e["nombre"] for e in web.get("/api/admin/asistencia").json()["entradas"]] == ["Persona"]
-    entrar(web, "ana@example.test")
-    assert len(web.get("/api/gimnasio").json()["entradas"]) == 1
-    assert web.get("/api/admin/asistencia").status_code == 403

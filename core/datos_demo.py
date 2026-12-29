@@ -97,6 +97,9 @@ def _gimnasio(repo: Repositorio, ids: list[int], hoy: date) -> None:
     gimnasio.reservar(yoga, ids[2])
     gimnasio.reservar(yoga, ids[7])
     gimnasio.enviar_mensaje(ids[2], "Entrenador de ejemplo", "Buen ritmo esta semana. El jueves revisamos tu técnica de remo.")
+    gimnasio.responder(ids[3], "Marta Ejemplo", "Hola, ¿el viernes puedo entrenar por la tarde?")
+    for socio_id in ids[3:5]:
+        Asistencias(repo.ruta).registrar(socio_id, datetime.now(), "Dueña de ejemplo")
 
 
 def _socia(repo: Repositorio, socio_id: int, hoy: date) -> None:

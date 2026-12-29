@@ -1,64 +1,18 @@
-"""Entrada al gimnasio con un pase temporal de un solo uso.
-
-El pase vive en memoria y solo se guarda su hash. El QR contiene únicamente el código: ni nombre ni
-número de socio.
-"""
+"""Entradas al gimnasio: las registra la recepción, una por socio y día."""
 
 from __future__ import annotations
 
-import hashlib
-import secrets
-import time
-from collections.abc import Callable
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import segno
-
 from core.db import transaccion
 
-ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sin 0/O, 1/I/L
-LARGO = 8
-VIGENCIA_SEGUNDOS = 120
-
-
-def _limpiar(codigo: str) -> str:
-    return "".join(c for c in codigo.upper() if c in ALFABETO)
-
-
-def _hash(codigo: str) -> str:
-    return hashlib.sha256(codigo.encode()).hexdigest()
-
-
-class Pases:
-    """Emite y canjea pases. Pedir uno nuevo invalida el anterior del mismo socio."""
-
-    def __init__(self, reloj: Callable[[], float] = time.monotonic) -> None:
-        self._reloj = reloj
-        self._pases: dict[str, tuple[int, float]] = {}
-
-    def emitir(self, socio_id: int) -> str:
-        """Código nuevo para el socio."""
-        ahora = self._reloj()
-        self._pases = {h: p for h, p in self._pases.items() if p[0] != socio_id and p[1] > ahora}
-        codigo = "".join(secrets.choice(ALFABETO) for _ in range(LARGO))
-        self._pases[_hash(codigo)] = (socio_id, ahora + VIGENCIA_SEGUNDOS)
-        return codigo
-
-    def canjear(self, codigo: str) -> int | None:
-        """Socio del pase, o `None` si no existe, venció o ya se usó."""
-        pase = self._pases.pop(_hash(_limpiar(codigo)), None)
-        return pase[0] if pase and pase[1] > self._reloj() else None
-
-
-def matriz_qr(codigo: str) -> list[str]:
-    """Filas del QR como texto de `0` y `1`; el navegador lo dibuja."""
-    return ["".join("1" if celda else "0" for celda in fila) for fila in segno.make_qr(codigo, error="m").matrix]
+SEMANAS_AFLUENCIA = 4
 
 
 class Asistencias:
-    """Entradas registradas, una por socio y día."""
+    """Consultas sobre `asistencias`."""
 
     def __init__(self, ruta: Path | str) -> None:
         self._ruta = ruta
@@ -76,6 +30,13 @@ class Asistencias:
             ).fetchone()["hora"]
         return bool(nueva), hora
 
+    def anular(self, socio_id: int, dia: date) -> bool:
+        """Quita la entrada de ese día. Devuelve si había una."""
+        with transaccion(self._ruta) as c:
+            return bool(c.execute(
+                "DELETE FROM asistencias WHERE socio_id = ? AND fecha = ?", (socio_id, dia.isoformat())
+            ).rowcount)
+
     def del_dia(self, dia: date) -> list[dict[str, Any]]:
         """Entradas de un día, la última primero."""
         with transaccion(self._ruta) as c:
@@ -91,3 +52,36 @@ class Asistencias:
             return [dict(f) for f in c.execute(
                 "SELECT fecha, hora FROM asistencias WHERE socio_id = ? ORDER BY fecha DESC LIMIT ?", (socio_id, limite)
             )]
+
+    def visitas(self, socio_id: int, hoy: date) -> dict[str, int]:
+        """Visitas del socio en este mes y en el anterior completo."""
+        este = hoy.replace(day=1)
+        anterior = (este - timedelta(days=1)).replace(day=1)
+        with transaccion(self._ruta) as c:
+            fila = c.execute(
+                "SELECT COALESCE(SUM(fecha >= ?), 0) AS este_mes, COALESCE(SUM(fecha < ?), 0) AS mes_anterior "
+                "FROM asistencias WHERE socio_id = ? AND fecha BETWEEN ? AND ?",
+                (este.isoformat(), este.isoformat(), socio_id, anterior.isoformat(), hoy.isoformat()),
+            ).fetchone()
+        return dict(fila)
+
+    def afluencia(self, hoy: date) -> list[dict[str, Any]]:
+        """Media de entradas por hora en este día de la semana, según las últimas semanas. Sin nombres."""
+        # %w es el día de la semana; hoy no cuenta porque el día aún no termina.
+        rango = ((hoy - timedelta(weeks=SEMANAS_AFLUENCIA)).isoformat(), hoy.isoformat(), f"{hoy:%w}")
+        with transaccion(self._ruta) as c:
+            filas = c.execute(
+                "SELECT CAST(substr(hora, 1, 2) AS INTEGER) AS hora, COUNT(*) AS entradas FROM asistencias "
+                "WHERE fecha >= ? AND fecha < ? AND strftime('%w', fecha) = ? GROUP BY 1", rango,
+            ).fetchall()
+            abiertos = c.execute(
+                "SELECT COUNT(DISTINCT fecha) FROM asistencias WHERE fecha >= ? AND fecha < ? AND strftime('%w', fecha) = ?",
+                rango,
+            ).fetchone()[0]
+        por_hora = {f["hora"]: f["entradas"] for f in filas}
+        if not por_hora:
+            return []
+        return [
+            {"hora": h, "media": round(por_hora.get(h, 0) / abiertos, 1)}
+            for h in range(min(por_hora), max(por_hora) + 1)
+        ]

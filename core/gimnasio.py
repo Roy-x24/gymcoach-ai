@@ -12,6 +12,7 @@ from core.errors import NoEncontradoError, ReglaDeNegocioError
 
 DIAS_POR_MES = 30
 MENSAJES_VISIBLES = 20
+DIAS_POR_VENCER = 7
 
 
 class Gimnasio:
@@ -38,12 +39,43 @@ class Gimnasio:
 
     def mensajes(self, socio_id: int) -> list[dict[str, Any]]:
         return self._filas(
-            "SELECT autor, texto, fecha, leido FROM mensajes WHERE socio_id = ? ORDER BY id DESC LIMIT ?",
+            "SELECT autor, texto, fecha, leido, del_socio FROM mensajes WHERE socio_id = ? ORDER BY id DESC LIMIT ?",
             socio_id, MENSAJES_VISIBLES,
         )
 
-    def marcar_leidos(self, socio_id: int) -> None:
-        self._ejecutar("UPDATE mensajes SET leido = 1 WHERE socio_id = ?", socio_id)
+    def sin_leer(self, socio_id: int) -> int:
+        """Mensajes del gimnasio que el socio no ha leído."""
+        return int(self._filas(
+            "SELECT COUNT(*) AS n FROM mensajes WHERE socio_id = ? AND leido = 0 AND del_socio = 0", socio_id
+        )[0]["n"])
+
+    def marcar_leidos(self, socio_id: int, *, del_socio: bool = False) -> None:
+        """Marca lo que recibió el socio o, con `del_socio`, lo que él escribió al gimnasio."""
+        self._ejecutar("UPDATE mensajes SET leido = 1 WHERE socio_id = ? AND del_socio = ?", socio_id, del_socio)
+
+    def responder(self, socio_id: int, nombre: str, texto: str) -> None:
+        """Guarda un mensaje del socio para el personal del gimnasio."""
+        self._ejecutar(
+            "INSERT INTO mensajes (socio_id, autor, texto, fecha, del_socio) VALUES (?, ?, ?, ?, 1)",
+            socio_id, nombre, texto, datetime.now().isoformat(timespec="minutes"),
+        )
+
+    def conversaciones(self) -> list[dict[str, Any]]:
+        """Socios que han escrito, con su último mensaje: primero los que esperan respuesta."""
+        return self._filas(
+            "SELECT s.id AS socio_id, s.nombre, m.texto, m.fecha, "
+            "(SELECT COUNT(*) FROM mensajes n WHERE n.socio_id = s.id AND n.del_socio = 1 AND n.leido = 0) AS sin_leer "
+            "FROM mensajes m JOIN socios s ON s.id = m.socio_id "
+            "WHERE m.id = (SELECT MAX(id) FROM mensajes u WHERE u.socio_id = s.id AND u.del_socio = 1) "
+            "ORDER BY sin_leer > 0 DESC, m.id DESC"
+        )
+
+    def enviar_a_todos(self, autor: str, texto: str) -> int:
+        """Envía el mismo mensaje a cada socio y devuelve a cuántos llegó."""
+        return self._ejecutar(
+            "INSERT INTO mensajes (socio_id, autor, texto, fecha) SELECT id, ?, ?, ? FROM socios",
+            autor, texto, datetime.now().isoformat(timespec="minutes"),
+        )
 
     # ------------------------------ membresías ---------------------------- #
 
@@ -55,12 +87,53 @@ class Gimnasio:
         )
 
     def membresia(self, socio_id: int, hoy: date) -> dict[str, Any]:
-        """Estado actual: `sin`, `al_dia` o `vencida`."""
+        """Estado actual (`sin`, `al_dia` o `vencida`) y días que quedan, negativos si ya venció."""
         ultimo = next(iter(self.pagos(socio_id)), None)
         if ultimo is None:
-            return {"estado": "sin", "plan": None, "hasta": None}
-        estado = "al_dia" if date.fromisoformat(ultimo["hasta"]) >= hoy else "vencida"
-        return {"estado": estado, "plan": ultimo["plan"], "hasta": ultimo["hasta"]}
+            return {"estado": "sin", "plan": None, "hasta": None, "dias": None}
+        dias = (date.fromisoformat(ultimo["hasta"]) - hoy).days
+        return {"estado": _estado(dias), "plan": ultimo["plan"], "hasta": ultimo["hasta"], "dias": dias}
+
+    def estados(self, hoy: date) -> list[dict[str, Any]]:
+        """Id, nombre y estado de la membresía de todos los socios, por nombre."""
+        filas = self._filas(
+            "SELECT s.id, s.nombre, MAX(p.hasta) AS hasta FROM socios s LEFT JOIN pagos p ON p.socio_id = s.id "
+            "GROUP BY s.id ORDER BY s.nombre COLLATE NOCASE"
+        )
+        return [
+            {"id": f["id"], "nombre": f["nombre"],
+             "membresia": _estado((date.fromisoformat(f["hasta"]) - hoy).days) if f["hasta"] else "sin"}
+            for f in filas
+        ]
+
+    def vencimientos(self, hoy: date) -> list[dict[str, Any]]:
+        """Membresías vencidas o que vencen en los próximos días, de la fecha más cercana a la más lejana."""
+        filas = self._filas(
+            "SELECT s.id AS socio_id, s.nombre, MAX(p.hasta) AS hasta FROM pagos p JOIN socios s ON s.id = p.socio_id "
+            "GROUP BY s.id HAVING MAX(p.hasta) <= ?",
+            (hoy + timedelta(days=DIAS_POR_VENCER)).isoformat(),
+        )
+        lista = []
+        for f in filas:
+            hasta = date.fromisoformat(f["hasta"])
+            avisado = self._ya_avisado(f["socio_id"], _texto_vencimiento(hasta, hoy))
+            lista.append({**f, "dias": (hasta - hoy).days, "avisado": avisado})
+        return sorted(lista, key=lambda f: (abs(f["dias"]), f["nombre"]))
+
+    def avisar_vencimiento(self, socio_id: int, autor: str, hoy: date) -> None:
+        """Avisa al socio de que su membresía vence o ya venció. El mismo aviso no se repite."""
+        dias = (actual := self.membresia(socio_id, hoy))["dias"]
+        if dias is None or dias > DIAS_POR_VENCER:
+            raise ReglaDeNegocioError("Esa membresía no está por vencer.")
+        texto = _texto_vencimiento(date.fromisoformat(actual["hasta"]), hoy)
+        if self._ya_avisado(socio_id, texto):
+            raise ReglaDeNegocioError("Ese socio ya recibió este aviso.")
+        self.enviar_mensaje(socio_id, autor, texto)
+
+    def _ya_avisado(self, socio_id: int, texto: str) -> bool:
+        return bool(self._filas(
+            "SELECT 1 FROM mensajes WHERE socio_id = ? AND texto = ? AND del_socio = 0 LIMIT 1", socio_id, texto
+        ))
 
     def registrar_pago(self, socio_id: int, plan: str, monto: float, meses: int, autor: str, hoy: date) -> str:
         """Suma `meses` a continuación de lo ya pagado (o desde hoy) y devuelve la nueva fecha final."""
@@ -77,13 +150,15 @@ class Gimnasio:
 
     # -------------------------------- clases ------------------------------ #
 
-    def crear_clase(self, nombre: str, inicio: datetime, cupo: int) -> None:
+    def crear_clase(self, nombre: str, inicio: datetime, cupo: int, semanas: int = 1) -> None:
+        """Programa la clase y la repite el mismo día y hora durante `semanas` semanas."""
         if inicio <= datetime.now():
             raise ReglaDeNegocioError("La clase debe empezar en el futuro.")
-        self._ejecutar(
-            "INSERT INTO clases (nombre, inicio, cupo) VALUES (?, ?, ?)",
-            nombre, inicio.isoformat(timespec="minutes"), cupo,
-        )
+        with transaccion(self._ruta) as c:
+            c.executemany(
+                "INSERT INTO clases (nombre, inicio, cupo) VALUES (?, ?, ?)",
+                [(nombre, (inicio + timedelta(weeks=n)).isoformat(timespec="minutes"), cupo) for n in range(semanas)],
+            )
 
     def borrar_clase(self, clase_id: int) -> None:
         if not self._ejecutar("DELETE FROM clases WHERE id = ?", clase_id):
@@ -157,6 +232,15 @@ class Gimnasio:
         """Reparte los lugares que quedaron libres por otra vía (p. ej. al eliminar un socio)."""
         with transaccion(self._ruta) as c:
             _promover(c)
+
+
+def _estado(dias: int) -> str:
+    return "al_dia" if dias >= 0 else "vencida"
+
+
+def _texto_vencimiento(hasta: date, hoy: date) -> str:
+    verbo = "venció" if hasta < hoy else "vence"
+    return f"Tu membresía {verbo} el {hasta:%d/%m/%Y}. Pasa por la recepción para renovarla."
 
 
 def _promover(c: sqlite3.Connection) -> None:

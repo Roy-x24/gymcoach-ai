@@ -22,7 +22,6 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from core import panel
-from core.asistencia import Pases
 from core.cuentas import Clave, Correo, cifrar
 from core.errors import NoEncontradoError, ReglaDeNegocioError
 from core.gimnasio import Gimnasio
@@ -91,7 +90,7 @@ def _celda(valor: Any) -> Any:
     return valor
 
 
-def montar_admin(router: APIRouter, repo: Repositorio, sesion_actual: Any, gestor: Any, pases: Pases) -> None:
+def montar_admin(router: APIRouter, repo: Repositorio, sesion_actual: Any, gestor: Any) -> None:
     """Registra `/api/admin/*`."""
 
     def actor_actual(sesion: Annotated[Any, Depends(sesion_actual)]) -> Actor:
@@ -183,7 +182,7 @@ def montar_admin(router: APIRouter, repo: Repositorio, sesion_actual: Any, gesto
             "rutina": servicio.obtener_rutina(socio_id)["dias"],
             "registros": [r.model_dump(mode="json") for r in repo.listar_progreso(socio_id, None, None, REGISTROS_DETALLE)],
             "records": [
-                {"nombre": e["nombre"], "record": e["records"]["carga"] or e["records"]["repeticiones"]}
+                {"nombre": e["nombre"], "medida": e["medida"], "records": e["records"]}
                 for e in servicio.consultar_cargas(socio_id)["ejercicios"] if e["sesiones"]
             ][:8],
         }
@@ -312,7 +311,7 @@ def montar_admin(router: APIRouter, repo: Repositorio, sesion_actual: Any, gesto
         anotar(actor, f"Borró el rol {nombre}")
         return {"ok": True}
 
-    montar_panel(router, repo, con, objetivo, anotar, pases)
+    montar_panel(router, repo, con, objetivo, anotar)
 
     @router.get("/admin/actividad", dependencies=[con("roles.gestionar")])
     def actividad() -> dict[str, Any]:

@@ -24,7 +24,6 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from agent.llm.base import LLMError
 from agent.policy import MAX_ENTRADA
-from core.asistencia import Pases
 from core.errors import (
     AccesoDenegadoError,
     ConfiguracionError,
@@ -377,9 +376,8 @@ def montar_web(
     _rutas_cargas_y_nutricion(router, ctx)
     _rutas_telegram(router, ctx)
     montar_extra(router, ctx, _dependencia_sesion(ctx))
-    pases = Pases()
-    montar_admin(router, repo, _dependencia_sesion(ctx), gestor, pases)
-    montar_socio(router, repo, _dependencia_sesion(ctx), pases)
+    montar_admin(router, repo, _dependencia_sesion(ctx), gestor)
+    montar_socio(router, repo, _dependencia_sesion(ctx))
     montar_recuperar(router, ctx, enviar_correo, _limitar_acceso(ctx))
     _rutas_chat(router, ctx)
     if demo is not None:

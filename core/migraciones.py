@@ -47,6 +47,8 @@ MIGRACIONES: tuple[tuple[int, tuple[str, ...]], ...] = (
         )""",
         "CREATE INDEX idx_asistencias_fecha ON asistencias (fecha)",
     )),
+    # El socio puede responder: `del_socio` dice quién escribió y `leido`, si lo leyó la otra parte.
+    (4, ("ALTER TABLE mensajes ADD COLUMN del_socio INTEGER NOT NULL DEFAULT 0",)),
 )
 VERSION_ACTUAL = MIGRACIONES[-1][0]
 
