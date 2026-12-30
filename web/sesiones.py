@@ -15,6 +15,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from agent.multiagente import Orquestador
 from agent.fabrica import crear_agente
@@ -33,17 +34,28 @@ TOKEN_BYTES = 32
 MENSAJE_SESION_CERRADA = "El chat se cerró. Vuelve a enviar tu mensaje."
 MENSAJE_LLENO = "Hay demasiadas sesiones activas. Inténtalo en unos minutos."
 
-Item = tuple[str, "asyncio.Future[str]"]
+Avance = Callable[[str], None]
+Item = tuple[str, "asyncio.Future[Respuesta]", Avance | None]
 
 
-def _resolver(futuro: asyncio.Future[str], texto: str | None, error: BaseException | None) -> None:
+@dataclass(frozen=True)
+class Respuesta:
+    """Resultado de un turno del chat."""
+
+    texto: str
+    agentes: list[str]
+    pasos: list[str]
+    propuesta: dict[str, Any] | None = None
+
+
+def _resolver(futuro: asyncio.Future[Respuesta], respuesta: Respuesta | None, error: BaseException | None) -> None:
     """Completa un futuro si el cliente no lo canceló (p. ej. por desconexión)."""
     if futuro.done():
         return
     if error is not None:
         futuro.set_exception(error)
-    else:
-        futuro.set_result(texto or "")
+    elif respuesta is not None:
+        futuro.set_result(respuesta)
 
 
 class SesionAgente:
@@ -54,8 +66,6 @@ class SesionAgente:
         self._socio_id = socio_id
         self._db_path = Path(db_path)
         self._llm = llm
-        self.traza: list[str] = []  # agentes que intervinieron en la última respuesta
-        self.pasos: list[str] = []  # qué hizo cada agente en esa respuesta
         self._cola: asyncio.Queue[Item | None] = asyncio.Queue()
         self._listo = asyncio.Event()
         self._error: BaseException | None = None
@@ -91,14 +101,14 @@ class SesionAgente:
     async def _atender(self, agente: Orquestador) -> None:
         """Procesa los mensajes de uno en uno."""
         while (item := await self._cola.get()) is not None:
-            texto, futuro = item
+            texto, futuro, al_avanzar = item
             if futuro.cancelled():
                 continue
             try:
-                respuesta = await agente.responder(texto)
-                self.traza = list(agente.traza)
-                self.pasos = list(agente.pasos)
-                _resolver(futuro, respuesta, None)
+                agente.al_avanzar = al_avanzar
+                final = await agente.responder(texto)
+                propuesta = agente.propuesta.vista() if agente.propuesta else None
+                _resolver(futuro, Respuesta(final, list(agente.traza), list(agente.pasos), propuesta), None)
             except Exception as error:  # noqa: BLE001 - el llamante decide cómo mostrarlo
                 _resolver(futuro, None, error)
 
@@ -109,12 +119,12 @@ class SesionAgente:
             if item is not None:
                 _resolver(item[1], None, GymCoachError(MENSAJE_SESION_CERRADA))
 
-    async def responder(self, texto: str) -> str:
+    async def responder(self, texto: str, al_avanzar: Avance | None = None) -> Respuesta:
         """Encola un mensaje y espera la respuesta del agente."""
         if not self.activa:
             raise GymCoachError(MENSAJE_SESION_CERRADA)
-        futuro: asyncio.Future[str] = asyncio.get_running_loop().create_future()
-        self._cola.put_nowait((texto, futuro))
+        futuro: asyncio.Future[Respuesta] = asyncio.get_running_loop().create_future()
+        self._cola.put_nowait((texto, futuro, al_avanzar))
         return await futuro
 
     async def cerrar(self) -> None:
@@ -215,13 +225,17 @@ class GestorSesiones:
             await self.cerrar(token)
 
     async def responder(self, sesion: SesionWeb, texto: str) -> str:
+        """Texto de la respuesta (lo que usa el bot de Telegram)."""
+        return (await self.conversar(sesion, texto)).texto
+
+    async def conversar(self, sesion: SesionWeb, texto: str, al_avanzar: Avance | None = None) -> Respuesta:
         """Envía un mensaje al agente del socio, abriendo su chat si hace falta."""
         async with sesion.bloqueo:
             if sesion.chat is None or not sesion.chat.activa:
                 chat = SesionAgente(sesion.socio_id, self._db_path, self._crear_llm())
                 await chat.abrir()
                 sesion.chat = chat
-        return await sesion.chat.responder(texto)
+        return await sesion.chat.responder(texto, al_avanzar)
 
     @property
     def total(self) -> int:

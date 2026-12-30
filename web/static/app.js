@@ -1,27 +1,8 @@
 'use strict';
 /* GymCoach AI – interfaz web.
- * Seguridad: todo texto externo (mensajes, notas, nombres) se inserta con
- * textContent / nodos de texto; nunca se inserta HTML (ver CSP en el servidor). */
+ * Todo texto externo se inserta como nodo de texto; nunca se inserta HTML (ver base.js). */
 
 // ------------------------------------------------------------------ utilidades
-const $ = (selector, raiz = document) => raiz.querySelector(selector);
-const $$ = (selector, raiz = document) => [...raiz.querySelectorAll(selector)];
-
-/** Crea un elemento; los hijos de tipo texto se insertan como nodos de texto. */
-function el(etiqueta, atributos = {}, ...hijos) {
-  const nodo = document.createElement(etiqueta);
-  for (const [clave, valor] of Object.entries(atributos)) {
-    if (valor === false || valor == null) continue;
-    if (clave === 'class') nodo.className = valor;
-    else nodo.setAttribute(clave, valor === true ? '' : valor);
-  }
-  for (const hijo of hijos.flat()) {
-    if (hijo == null || hijo === false) continue; // permite `condicion ? nodo : null`
-    nodo.append(hijo instanceof Node ? hijo : String(hijo));
-  }
-  return nodo;
-}
-
 const ETIQUETAS = {
   miercoles: 'Miércoles', sabado: 'Sábado', maquina: 'Máquina', biceps: 'Bíceps', triceps: 'Tríceps',
   gluteos: 'Glúteos', ganar_musculo: 'Ganar músculo', perder_grasa: 'Perder grasa',
@@ -32,7 +13,6 @@ const DIAS_SEMANA = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabad
 const LETRAS_DIA = { lunes: 'L', martes: 'M', miercoles: 'X', jueves: 'J', viernes: 'V', sabado: 'S', domingo: 'D' };
 
 const diaDeHoy = () => DIAS_JS[new Date().getDay()];
-const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const totalSeries = (dia) => dia.ejercicios.reduce((suma, e) => suma + e.series, 0);
 
 /** Próximo día de entrenamiento después de `hoy` (cíclico), o null. */
@@ -72,7 +52,7 @@ function avisar(mensaje, esError = false) {
 
 /** Llamada a la API con la cabecera anti-CSRF; lanza Error con el detalle del servidor. */
 async function api(ruta, { metodo = 'GET', cuerpo } = {}) {
-  const cabeceras = { 'X-Requested-With': 'gymcoach' };
+  const cabeceras = { 'X-Requested-With': 'gymcoach', ...cabeceraDemo() };
   if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
   const respuesta = await fetch(`/api${ruta}`, {
     method: metodo, credentials: 'same-origin', headers: cabeceras,
@@ -81,6 +61,7 @@ async function api(ruta, { metodo = 'GET', cuerpo } = {}) {
   let datos = null;
   try { datos = await respuesta.json(); } catch { /* sin cuerpo JSON */ }
   if (!respuesta.ok) {
+    revisarDemo(respuesta.status);
     const error = new Error(typeof datos?.detail === 'string' ? datos.detail : `Error ${respuesta.status}`);
     error.estado = respuesta.status;
     throw error;
@@ -164,83 +145,19 @@ function mostrarApp(socio) {
   $('#mensajes').replaceChildren();
   agregarMensaje('coach', `¡Hola, ${socio.nombre}! Soy tu entrenador virtual. Puedo generar tu rutina semanal, ` +
     'registrar tu progreso y resumir tu avance. ¿Por dónde empezamos?');
-  cambiarPanel('chat');
-  mostrarHoy();
-  avisoGimnasio();
+  cambiarPanel('hoy');
 }
 
-// ------------------------------------------------------------ tarjeta «Hoy»
-function botonAccion(texto, tipo, accion) {
-  const boton = el('button', { type: 'button', class: `boton ${tipo} compacto` }, texto);
-  boton.addEventListener('click', () => accion(boton));
-  return boton;
-}
-
-/** Resumen del día bajo el saludo del chat: entreno de hoy, descanso o rutina pendiente. */
-function tarjetaHoy(dias, hechoHoy = false) {
-  const hoy = diaDeHoy();
-  const sesion = dias.find((d) => d.dia === hoy);
-  const cabecera = (titulo, detalle) => el('div', { class: 'hoy-cabecera' },
-    el('span', { class: 'hoy-etiqueta' }, `Hoy · ${etiqueta(hoy)}`),
-    el('h3', {}, titulo), el('p', { class: 'suave' }, detalle));
-
-  let cuerpo;
-  let acciones;
-  if (!dias.length) {
-    cuerpo = cabecera('Aún no tienes rutina', 'Créala en un clic según tu nivel, objetivo, días y equipo.');
-    acciones = [botonAccion('Generar mi rutina', 'primario', async (boton) => {
-      const nueva = await conBoton(boton, () => api('/rutina/generar', { metodo: 'POST' }));
-      if (nueva) { avisar('Rutina generada y guardada.'); mostrarHoy(); }
-    })];
-  } else if (!sesion) {
-    const proximo = proximoEntreno(dias, hoy);
-    cuerpo = cabecera('Día de descanso', proximo
-      ? `Recupera energía: tu próximo entreno es el ${etiqueta(proximo).toLowerCase()}.`
-      : 'Recupera energía para tu próximo entreno.');
-    acciones = [botonAccion('Ver mi rutina', 'secundario', () => cambiarPanel('rutina'))];
-  } else {
-    const resumen = `${plural(sesion.ejercicios.length, 'ejercicio', 'ejercicios')} · ` +
-      `${plural(totalSeries(sesion), 'serie', 'series')}`;
-    cuerpo = [
-      hechoHoy ? cabecera('¡Entreno de hoy completado! ✅', `${resumen}. Buen trabajo: mira tu racha en Mi progreso.`)
-        : cabecera('Toca entrenar', `${resumen}. Toca un ejercicio para ver cómo se hace.`),
-      el('ul', { class: 'hoy-lista' }, sesion.ejercicios.map((e) => el('li', { class: `g-${e.grupo_muscular}` },
-        botonEjercicio(e, 'hoy-ejercicio'), el('span', { class: 'ejercicio-volumen' }, volumen(e))))),
-    ];
-    acciones = hechoHoy
-      ? [botonAccion('Ver mi progreso', 'primario', () => cambiarPanel('progreso')),
-        botonAccion('Repetir entreno', 'secundario', () => iniciarEntreno(sesion))]
-      : [botonAccion('▶ Empezar entreno', 'primario', () => iniciarEntreno(sesion)),
-        botonAccion('Ver rutina completa', 'secundario', () => cambiarPanel('rutina'))];
-  }
-  return el('section', { class: 'resumen-hoy', id: 'tarjeta-hoy', 'aria-label': 'Tu día de hoy' },
-    cuerpo, el('div', { class: 'hoy-acciones' }, acciones));
-}
-
-async function mostrarHoy() {
-  let dias;
-  let hechoHoy = false;
-  try { ({ dias } = await api('/rutina')); } catch { return; } // es un extra: el chat funciona sin ella
-  try {
-    const { registros } = await api('/progreso?limite=1');
-    hechoHoy = registros[0]?.fecha === hoyISO() && registros[0].entrenamiento_completado;
-  } catch { /* sin progreso: se muestra como pendiente */ }
-  const tarjeta = tarjetaHoy(dias, hechoHoy);
-  const anterior = $('#tarjeta-hoy');
-  if (anterior) { anterior.replaceWith(tarjeta); return; }
-  const saludo = $('#mensajes').firstElementChild;
-  if (saludo) saludo.after(tarjeta);
-}
-
-function cambiarPanel(nombre) {
+/** Abre una sección y, si se indica, baja hasta uno de sus elementos cuando ya tiene datos. */
+async function cambiarPanel(nombre, destino) {
   for (const boton of $$('.pestanas button')) {
     boton.setAttribute('aria-selected', String(boton.dataset.panel === nombre));
+    boton.tabIndex = boton.dataset.panel === nombre ? 0 : -1;
   }
   for (const panel of $$('.panel')) panel.hidden = panel.id !== `panel-${nombre}`;
-  if (nombre === 'rutina') cargarRutina();
-  if (nombre === 'progreso') cargarProgreso();
-  if (nombre === 'nutricion') cargarNutricion();
-  if (nombre === 'gimnasio') cargarGimnasio();
+  window.scrollTo(0, 0);
+  await { hoy: mostrarHoy, rutina: cargarRutina, progreso: cargarProgreso, nutricion: cargarNutricion, gimnasio: cargarGimnasio }[nombre]?.();
+  if (destino) $(destino)?.closest('.dia, .tarjeta')?.scrollIntoView({ block: 'start' });
 }
 
 // -------------------------------------------------------------------------- chat
@@ -299,12 +216,58 @@ function indicadorEscribiendo() {
     el('span', { class: 'puntos' }, el('i'), el('i'), el('i')));
   const fila = agregarFila('coach', burbuja);
   // Con un modelo local la respuesta puede tardar: avisamos para que no parezca colgado.
-  setTimeout(() => {
-    if (!fila.isConnected) return;
-    burbuja.append(el('span', { class: 'espera-texto' }, 'Pensando… el modelo puede tardar un poco.'));
-    $('#mensajes').scrollTop = $('#mensajes').scrollHeight;
-  }, ESPERA_LARGA_MS);
-  return fila;
+  const texto = el('span', { class: 'espera-texto' }, 'Enviando tu mensaje');
+  burbuja.append(texto);
+  let ultimo = '';
+  setTimeout(() => { if (fila.isConnected && ultimo) texto.textContent = `${ultimo}. Puede tardar un poco.`; }, ESPERA_LARGA_MS);
+  return { quitar: () => fila.remove(), paso: (p) => { ultimo = p; texto.textContent = p; } };
+}
+
+/** Pide la respuesta y avisa de cada paso. El texto llega entero al final, ya revisado por el servidor. */
+async function conversar(mensaje, alPaso) {
+  const r = await fetch('/api/chat/flujo', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'X-Requested-With': 'gymcoach', 'Content-Type': 'application/json', ...cabeceraDemo() }, body: JSON.stringify({ mensaje }),
+  });
+  if (!r.ok) {
+    revisarDemo(r.status);
+    const datos = await r.json().catch(() => null);
+    const error = new Error(typeof datos?.detail === 'string' ? datos.detail : 'No se pudo enviar el mensaje.');
+    error.estado = r.status;
+    throw error;
+  }
+  const lector = r.body.pipeThrough(new TextDecoderStream()).getReader();
+  let resto = '';
+  let final = null;
+  for (;;) {
+    const { value, done } = await lector.read();
+    if (done) break;
+    const lineas = (resto + value).split('\n');
+    resto = lineas.pop();
+    for (const linea of lineas.filter(Boolean)) {
+      const evento = JSON.parse(linea);
+      if (evento.paso) alPaso(evento.paso); else final = evento;
+    }
+  }
+  if (!final) throw new Error('Se cortó la conexión antes de terminar. Revisa tus datos y vuelve a intentarlo.');
+  if (final.error) throw new Error(final.error);
+  return final;
+}
+
+/** Cambio que propone el agente: antes y después de cada dato, con confirmar o cancelar. */
+function burbujaPropuesta(p) {
+  const responder = (texto, rotulo, tipo) => {
+    const b = el('button', { type: 'button', class: `boton ${tipo} compacto` }, rotulo);
+    b.addEventListener('click', () => enviarMensaje(texto));
+    return b;
+  };
+  const burbuja = el('div', { class: 'burbuja coach propuesta' }, el('p', {}, `${p.titulo}:`),
+    el('dl', {}, p.cambios.map((c) => el('div', {}, el('dt', {}, c.campo),
+      el('dd', {}, el('span', {}, 'Antes'), el('span', { class: 'antes' }, c.antes)),
+      el('dd', {}, el('span', {}, 'Después'), el('span', {}, c.despues))))),
+    el('div', { class: 'propuesta-acciones' }, responder('Sí', 'Guardar cambio', 'primario'), responder('No', 'No cambiar', 'secundario')));
+  agregarFila('coach', burbuja);
+  return burbuja;
 }
 
 async function enviarMensaje(texto) {
@@ -312,21 +275,23 @@ async function enviarMensaje(texto) {
   if (!mensaje || estado.enviando) return;
   estado.enviando = true;
   $('#enviar-chat').disabled = true;
+  for (const b of $$('.propuesta-acciones')) b.remove(); // la propuesta solo vale para este mensaje
   agregarMensaje('socio', mensaje);
   $('#entrada-chat').value = '';
   ajustarAltura();
   const espera = indicadorEscribiendo();
   try {
-    const { respuesta, agentes, pasos } = await api('/chat', { metodo: 'POST', cuerpo: { mensaje } });
-    espera.remove();
-    const burbuja = agregarMensaje('coach', respuesta);
+    const { respuesta, agentes, pasos, propuesta } = await conversar(mensaje, espera.paso);
+    espera.quitar();
+    const burbuja = propuesta ? burbujaPropuesta(propuesta) : agregarMensaje('coach', respuesta);
+    if (!propuesta) mostrarHoy();
     if (agentes?.length) {
       burbuja.append(el('details', { class: 'agentes' },
-        el('summary', {}, agentes.map(etiqueta).join(' → ')),
+        el('summary', {}, agentes.map(etiqueta).join(', ')),
         el('ol', {}, (pasos || []).map((paso) => el('li', {}, paso)))));
     }
   } catch (error) {
-    espera.remove();
+    espera.quitar();
     if (error.estado === 401) { mostrarAcceso(); avisar('Tu sesión expiró. Entra de nuevo.', true); }
     else agregarMensaje('error', error.message);
   } finally {
@@ -348,75 +313,46 @@ function volumen(ejercicio) {
 }
 
 function tarjetaDia(dia, hoy) {
-  const lista = el('ul', { class: 'ejercicios' }, dia.ejercicios.map((e) => el('li', { class: `g-${e.grupo_muscular}` },
-    botonEjercicio(e),
+  const esHoy = dia.dia === hoy;
+  const lista = el('ol', { class: 'ejercicios' }, dia.ejercicios.map((e) => el('li', {},
+    el('div', {}, botonEjercicio(e), el('small', {}, etiqueta(e.grupo_muscular))),
     el('span', { class: 'ejercicio-volumen' }, volumen(e)),
-    el('span', { class: 'ejercicio-grupo' }, etiqueta(e.grupo_muscular)),
     botonCambiar(dia.dia, e))));
-  const grupos = [...new Set(dia.ejercicios.map((e) => e.grupo_muscular))];
-  const entrenar = el('button', { type: 'button', class: `boton ${dia.dia === hoy ? 'primario' : 'secundario'} compacto ancho dia-entrenar` },
-    '▶ Entrenar este día');
+  const entrenar = el('button', { type: 'button', class: `boton ${esHoy ? 'primario' : 'secundario'} ancho`, 'aria-label': `Entrenar el ${etiqueta(dia.dia).toLowerCase()}` },
+    icono('reproducir'), 'Entrenar este día');
   entrenar.addEventListener('click', () => iniciarEntreno(dia));
-  return el('article', { class: dia.dia === hoy ? 'dia hoy' : 'dia', id: `dia-${dia.dia}` },
-    el('div', { class: 'dia-titulo' },
-      el('div', {},
-        el('h3', {}, etiqueta(dia.dia)),
-        el('span', { class: 'dia-meta' }, `${plural(dia.ejercicios.length, 'ejercicio', 'ejercicios')} · ` +
-          `${plural(totalSeries(dia), 'serie', 'series')}`),
-        el('div', { class: 'dia-grupos' }, grupos.map((g) => el('span', { class: `grupo g-${g}` }, etiqueta(g))))),
-      dia.dia === hoy ? el('span', { class: 'insignia' }, 'Hoy') : ''), lista, entrenar);
+  return el('article', { class: esHoy ? 'dia hoy' : 'dia', id: `dia-${dia.dia}` },
+    el('div', { class: 'dia-titulo' }, el('h3', {}, esHoy ? `${etiqueta(dia.dia)}, hoy` : etiqueta(dia.dia)),
+      el('span', { class: 'suave' }, `${plural(dia.ejercicios.length, 'ejercicio', 'ejercicios')}, ${plural(totalSeries(dia), 'serie', 'series')}`)),
+    lista, entrenar);
 }
 
-/** Franja L–D (entreno / descanso / hoy) y totales de la semana. */
-function resumenSemana(dias, hoy) {
-  const porDia = new Map(dias.map((d) => [d.dia, d]));
-  const tira = el('div', { class: 'semana', role: 'group', 'aria-label': 'Tu semana' }, DIAS_SEMANA.map((dia) => {
-    const sesion = porDia.get(dia);
-    const clase = ['dia-chip', sesion ? 'entrena' : 'descanso', dia === hoy ? 'hoy' : ''].join(' ').trim();
-    const descripcion = `${etiqueta(dia)}: ${sesion ? plural(sesion.ejercicios.length, 'ejercicio', 'ejercicios') : 'descanso'}`;
-    const contenido = [el('span', { class: 'dia-letra' }, LETRAS_DIA[dia]),
-      el('span', { class: 'dia-estado' }, sesion ? String(sesion.ejercicios.length) : '·')];
-    if (!sesion) return el('span', { class: clase, title: descripcion, 'aria-label': descripcion }, contenido);
-    const boton = el('button', { type: 'button', class: clase, title: descripcion, 'aria-label': descripcion }, contenido);
-    boton.addEventListener('click', () => $(`#dia-${dia}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-    return boton;
-  }));
-  const dato = (valor, rotulo) => el('div', {}, el('b', {}, String(valor)), el('span', {}, rotulo));
-  const ejercicios = dias.reduce((suma, d) => suma + d.ejercicios.length, 0);
-  const series = dias.reduce((suma, d) => suma + totalSeries(d), 0);
-  return [tira, el('div', { class: 'semana-datos' },
-    dato(dias.length, dias.length === 1 ? 'día de entreno' : 'días de entreno'),
-    dato(ejercicios, 'ejercicios'), dato(series, 'series totales'))];
-}
-
-function iconoCalendario() {
-  const icono = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
-  icono.append(svg('rect', { x: '3.5', y: '5', width: '17', height: '15', rx: '2.5' }),
-    svg('path', { d: 'M3.5 10h17M8 3v4M16 3v4' }));
-  return icono;
+/** Días entrenados, para la tira de la semana. Sin conexión la rutina se ve igual, sin marcas. */
+async function estadisticasSemana(dias) {
+  const { registros } = await api(`/progreso?limite=${REGISTROS_SEMANA}`).catch(() => ({ registros: [] }));
+  return calcularEstadisticas(registros, new Set(dias.map((d) => d.dia)), estado.socio.objetivo);
 }
 
 async function cargarRutina() {
   const socio = estado.socio;
-  const dias = socio.dias_disponibles.length;
-  $('#rutina-perfil').replaceChildren(
-    el('span', { class: 'pastilla' }, etiqueta(socio.nivel)),
-    el('span', { class: 'pastilla' }, etiqueta(socio.objetivo)),
-    el('span', { class: 'pastilla' }, `${dias} ${dias === 1 ? 'día' : 'días'} por semana`));
+  $('#rutina-perfil').textContent = `Nivel ${etiqueta(socio.nivel).toLowerCase()}, objetivo ${etiqueta(socio.objetivo).toLowerCase()}, ${plural(socio.dias_disponibles.length, 'día', 'días')} por semana.`;
   try {
     const { dias } = await api('/rutina');
     const hoy = diaDeHoy();
     const contenido = $('#rutina-contenido');
     $('#boton-generar').textContent = dias.length ? 'Regenerar mi rutina' : 'Generar mi rutina';
+    $('#boton-generar').className = `boton ${dias.length ? 'secundario' : 'primario'}`;
     $('#rutina-semana').hidden = !dias.length;
-    $('#rutina-semana').replaceChildren(...(dias.length ? resumenSemana(dias, hoy) : []));
     if (!dias.length) {
-      contenido.replaceChildren(el('div', { class: 'vacio' }, iconoCalendario(),
+      contenido.replaceChildren(el('div', { class: 'vacio' }, icono('calendario'),
         el('p', {}, 'Aún no tienes una rutina. Pulsa «Generar mi rutina» para crear una con tu nivel, objetivo, días y equipo.')));
       return;
     }
     contenido.replaceChildren(...dias.map((d) => tarjetaDia(d, hoy)));
     pintarDescarga();
+    pintarHistorial();
+    $('#rutina-semana').replaceChildren(...tiraSemana(dias, await estadisticasSemana(dias),
+      (dia) => $(`#dia-${dia}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
   } catch (error) { manejarError(error); }
 }
 
@@ -426,13 +362,6 @@ async function generarRutina() {
 }
 
 // ---------------------------------------------------------------------- progreso
-const ICONOS_ESTADISTICA = {
-  registros: 'M8 4h8M8 4a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6a2 2 0 0 0-2-2M9 10h6M9 14h4',
-  entrenos: 'M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11',
-  peso: 'M4 19V5M4 19h16M7.5 15l4-4.5 3 3L20 7',
-  bascula: 'M5 20h14a1 1 0 0 0 1-1.1l-1.4-9.2A2 2 0 0 0 16.6 8H7.4a2 2 0 0 0-2 1.7L4 18.9A1 1 0 0 0 5 20ZM12 12l2-2M9.5 8a2.5 2.5 0 0 1 5 0',
-};
-
 /** ¿La variación de peso va a favor del objetivo del socio? → 'bien' / 'alerta' / ''. */
 function tonoVariacion(variacion, objetivo) {
   if (variacion == null || variacion === 0 || objetivo === 'mantenimiento') return '';
@@ -440,12 +369,8 @@ function tonoVariacion(variacion, objetivo) {
   return aFavor ? 'bien' : 'alerta';
 }
 
-function estadistica(valor, rotulo, icono, clase = '') {
-  const dibujo = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
-  dibujo.append(svg('path', { d: ICONOS_ESTADISTICA[icono] }));
-  return el('div', { class: `estadistica ${clase}`.trim() },
-    el('span', { class: 'estadistica-icono' }, dibujo),
-    el('div', {}, el('b', {}, valor), el('span', {}, rotulo)));
+function estadistica(valor, rotulo, clase = '') {
+  return el('div', { class: `estadistica ${clase}`.trim() }, el('b', {}, valor), el('span', {}, rotulo));
 }
 
 function resumenProgreso(r) {
@@ -453,27 +378,17 @@ function resumenProgreso(r) {
   const variacion = v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)} kg`;
   const actual = r.registros[0]?.peso_kg ?? estado.socio.peso_kg;
   $('#prog-resumen').replaceChildren(
-    estadistica(`${actual.toFixed(1)} kg`, r.registros.length ? 'Peso actual' : 'Peso del perfil', 'bascula'),
-    estadistica(variacion, 'Variación de peso', 'peso', tonoVariacion(v, estado.socio.objetivo)),
-    estadistica(r.entrenamientos_completados, 'Entrenos completados', 'entrenos'),
-    estadistica(r.total_registros, 'Días registrados', 'registros'));
-}
-
-const SVG = 'http://www.w3.org/2000/svg';
-function svg(etiquetaSvg, atributos = {}, texto) {
-  const nodo = document.createElementNS(SVG, etiquetaSvg);
-  for (const [k, v] of Object.entries(atributos)) nodo.setAttribute(k, v);
-  if (texto !== undefined) nodo.textContent = texto;
-  return nodo;
+    estadistica(`${actual.toFixed(1)} kg`, r.registros.length ? 'Peso actual' : 'Peso del perfil'),
+    estadistica(variacion, 'Variación de peso', tonoVariacion(v, estado.socio.objetivo)),
+    estadistica(r.entrenamientos_completados, 'Entrenos completados'),
+    estadistica(r.total_registros, 'Días registrados'));
 }
 
 function graficoPeso(registros) {
   const contenedor = $('#prog-grafico');
   const puntos = [...registros].reverse();
   if (puntos.length < 2) {
-    const dibujo = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
-    dibujo.append(svg('path', { d: ICONOS_ESTADISTICA.peso }));
-    contenedor.replaceChildren(el('div', { class: 'vacio compacto' }, dibujo,
+    contenedor.replaceChildren(el('div', { class: 'vacio compacto' }, icono('racha'),
       el('p', {}, puntos.length
         ? 'Registra un día más y aquí verás la curva de tu peso.'
         : 'Registra tu peso y aquí verás cómo evoluciona semana a semana.')));
@@ -485,11 +400,6 @@ function graficoPeso(registros) {
   const x = (i) => margen.x + (i * (ancho - margen.x - 10)) / (puntos.length - 1);
   const y = (peso) => margen.arriba + ((maximo - peso) * (alto - margen.arriba - margen.abajo)) / (maximo - minimo);
   const grafico = svg('svg', { viewBox: `0 0 ${ancho} ${alto}`, 'aria-hidden': 'true' });
-  const degradado = svg('linearGradient', { id: 'degradado-peso', x1: '0', y1: '0', x2: '0', y2: '1' });
-  degradado.append(svg('stop', { class: 'tope', offset: '0' }), svg('stop', { class: 'base', offset: '1' }));
-  const defs = svg('defs');
-  defs.append(degradado);
-  grafico.append(defs);
   for (const peso of [maximo, (maximo + minimo) / 2, minimo]) {
     grafico.append(svg('line', { class: 'rejilla', x1: margen.x, x2: ancho - 10, y1: y(peso), y2: y(peso) }),
       svg('text', { x: 2, y: y(peso) + 4 }, peso.toFixed(1)));
@@ -500,18 +410,18 @@ function graficoPeso(registros) {
     points: [`${x(0)},${suelo}`, ...coordenadas, `${x(puntos.length - 1)},${suelo}`].join(' ') }));
   grafico.append(svg('polyline', { class: 'linea', points: coordenadas.join(' ') }));
   puntos.forEach((p, i) => grafico.append(svg('circle', { class: 'punto', cx: x(i), cy: y(p.peso_kg), r: 3.5 })));
-  grafico.append(svg('text', { x: margen.x, y: alto - 4 }, puntos[0].fecha),
-    svg('text', { x: ancho - 10, y: alto - 4, 'text-anchor': 'end' }, puntos[puntos.length - 1].fecha));
+  grafico.append(svg('text', { x: margen.x, y: alto - 4 }, fechaCorta(puntos[0].fecha)),
+    svg('text', { x: ancho - 10, y: alto - 4, 'text-anchor': 'end' }, fechaCorta(puntos[puntos.length - 1].fecha)));
   contenedor.replaceChildren(grafico);
 }
 
 function tablaProgreso(registros) {
   $('#prog-vacio').hidden = registros.length > 0;
   $('#prog-tabla').hidden = registros.length === 0;
-  $('#prog-tabla tbody').replaceChildren(...registros.map((r) => el('tr', {},
-    el('td', {}, r.fecha), el('td', {}, `${r.peso_kg.toFixed(1)} kg`),
-    el('td', { class: r.entrenamiento_completado ? 'si' : 'no' }, r.entrenamiento_completado ? '✓ Sí' : '—'),
-    el('td', { class: 'notas' }, r.notas ?? ''))));
+  pintarPorPartes($('#prog-tabla tbody'), registros.map((r) => el('tr', {},
+    el('td', {}, fechaCorta(r.fecha)), el('td', {}, `${r.peso_kg.toFixed(1)} kg`),
+    el('td', { class: r.entrenamiento_completado ? 'si' : 'no' }, r.entrenamiento_completado ? [icono('hecho'), ' Sí'] : 'No'),
+    el('td', { class: 'notas' }, r.notas ?? ''))), 'todo el historial', $('#prog-tabla').parentElement);
 }
 
 const DIAS_HISTORIAL = 120; // suficiente para el calendario de 12 semanas y las rachas
@@ -526,6 +436,7 @@ async function cargarProgreso() {
     tablaProgreso(recientes);
     pintarLogros(datos.registros);
     pintarFuerza();
+    pintarMetas();
     pintarMedidasYFotos();
     const ultimo = datos.registros[0]?.peso_kg ?? estado.socio.peso_kg;
     if (!$('#prog-peso').value) $('#prog-peso').value = ultimo;
@@ -594,9 +505,8 @@ async function guardarPerfil() {
   $('#usuario-avatar').textContent = iniciales(r.socio.nombre);
   $('#dialogo-perfil').close();
   avisar(r.rutina_regenerada ? 'Perfil guardado. Recalculamos tu rutina con tus nuevos datos.' : 'Perfil guardado.');
-  const activo = $('.pestanas button[aria-selected="true"]')?.dataset.panel ?? 'chat';
-  if (activo !== 'chat') cambiarPanel(activo);
-  mostrarHoy();
+  const activo = $('.pestanas button[aria-selected="true"]')?.dataset.panel ?? 'hoy';
+  cambiarPanel(activo);
 }
 
 function manejarError(error) {
@@ -608,6 +518,14 @@ function manejarError(error) {
 function conectarEventos() {
   for (const boton of $$('.segmento button')) boton.addEventListener('click', () => cambiarModo(boton.dataset.modo));
   for (const boton of $$('.pestanas button')) boton.addEventListener('click', () => cambiarPanel(boton.dataset.panel));
+  $('.pestanas').addEventListener('keydown', (e) => {
+    const paso = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!paso) return;
+    const botones = $$('.pestanas button');
+    const siguiente = botones[(botones.indexOf(document.activeElement) + paso + botones.length) % botones.length];
+    cambiarPanel(siguiente.dataset.panel);
+    siguiente.focus();
+  });
   $('#form-entrar').addEventListener('submit', (e) => {
     e.preventDefault();
     conBoton($('#form-entrar button'), async () => {

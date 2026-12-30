@@ -18,12 +18,17 @@ import logging
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import date
 
 from agent.agent import MENSAJE_LARGO, MENSAJE_VACIO, GymCoachAgent, Locales, Puerta
+from agent.delimitadores import envolver_dato
 from agent.guardrails import RESPUESTAS, Veredicto, normalizar, revisar_entrada, revisar_salida
 from agent.llm.base import LLMClient, LLMError, Message
 from agent.policy import MAX_ENTRADA
+from agent.propuestas import CANCELADA, Propuesta, ejecutar, es_no, es_si
 from agent.rag import contexto_para, indice_fichas
+from core.errors import GymCoachError
+from core.models import Dia
 
 LOG = logging.getLogger("gymcoach.agentes")
 
@@ -64,11 +69,22 @@ ACCIONES = {
     "obtener_socio": "leyó tu perfil",
     "listar_ejercicios": "consultó el catálogo de ejercicios",
     "obtener_rutina": "leyó tu rutina",
-    "generar_rutina": "generó una rutina",
-    "guardar_rutina": "guardó la rutina",
+    "generar_rutina": "preparó una rutina para que la confirmes",
+    "guardar_rutina": "preparó un cambio de rutina para que lo confirmes",
     "consultar_progreso": "consultó tu progreso",
-    "registrar_progreso": "registró tu progreso",
+    "registrar_progreso": "preparó tu registro para que lo confirmes",
     "consultar_cargas": "consultó tus cargas y récords",
+}
+
+EN_CURSO = {
+    "obtener_socio": "leyendo tu perfil",
+    "listar_ejercicios": "consultando el catálogo",
+    "obtener_rutina": "leyendo tu rutina",
+    "generar_rutina": "preparando una rutina",
+    "guardar_rutina": "preparando el cambio de rutina",
+    "consultar_progreso": "consultando tu progreso",
+    "registrar_progreso": "preparando tu registro",
+    "consultar_cargas": "consultando tus cargas",
 }
 
 
@@ -111,6 +127,22 @@ _LLAMADA_SUELTA = re.compile(r'\{\s*"name"\s*:')
 NO_ENTENDI = "No entendí bien tu mensaje. ¿Puedes escribirlo de otra forma? Por ejemplo: «muéstrame mi rutina»."
 
 
+# «¿Cuál es mi rutina de hoy?» se contesta con los datos: un modelo pequeño devuelve toda la semana.
+_PIDE_HOY = re.compile(r"^(?=.*\bhoy\b)(?=.*(\brutina\b|\btoca\b|\bque (entreno|ejercicios)\b))")
+_CAMBIA = re.compile(r"\b(genera|crea|haz|arma|cambia|modifica|nueva|otra|quita|agrega)\w*")
+
+
+def texto_de_hoy(dias: Sequence[dict], hoy: Dia) -> str:
+    """La sesión de `hoy` en texto, a partir de la rutina guardada."""
+    if not dias:
+        return "Aún no tienes una rutina. Pídeme: «genera mi rutina»."
+    sesion = next((d for d in dias if d["dia"] == hoy.value), None)
+    if sesion is None:
+        return f"Hoy ({hoy.value}) no tienes entrenamiento: es tu día de descanso."
+    lineas = [f"- {e['nombre']}: {e['series']} series de {e['repeticiones']} {e['medida']}" for e in sesion["ejercicios"]]
+    return "\n".join([f"Tu rutina de hoy ({hoy.value}):", "", *lineas])
+
+
 PROMPT_ORQUESTADOR = (
     "Eres el orquestador de un gimnasio. Decide qué agente atiende el mensaje del socio. "
     "Responde UNA sola palabra: entrenador (rutina), analista (progreso) o tecnico (cómo se hace "
@@ -146,6 +178,7 @@ class Orquestador:
     ) -> None:
         """Crea un especialista por rol; todos comparten la conversación."""
         self._llm = llm
+        self._puerta = puerta
         self._nonce = nonce
         self._canario = canario
         self._revisor = revisor
@@ -161,11 +194,37 @@ class Orquestador:
         self._largo_tecnico = 0  # mensajes de la charla de técnica en curso
         self.traza: list[str] = []  # agentes que intervinieron en el último turno
         self.pasos: list[str] = []  # qué hizo cada uno, para mostrarlo en el chat
+        self.propuesta: Propuesta | None = None  # cambio a la espera de un «sí»
+        self.al_avanzar: Callable[[str], None] | None = None  # recibe cada paso en cuanto ocurre
 
     @property
     def historial(self) -> Sequence[Message]:
         """Historial compartido de la conversación."""
         return tuple(self._mensajes)
+
+    def _avisar(self, paso: str) -> None:
+        """Cuenta en vivo qué está pasando. Solo frases fijas: nunca texto del modelo sin revisar."""
+        if self.al_avanzar:
+            self.al_avanzar(paso)
+
+    async def _resolver_propuesta(self, propuesta: Propuesta, texto: str) -> str | None:
+        """Ejecuta o descarta el cambio pendiente. `None` si el mensaje habla de otra cosa."""
+        confirma = es_si(texto)
+        if not confirma and not es_no(texto):
+            return None
+        self._avisar("Guardando el cambio" if confirma else "Descartando el cambio")
+        respuesta = CANCELADA
+        if confirma:
+            try:
+                respuesta = await ejecutar(self._puerta, propuesta)
+            except GymCoachError as error:
+                respuesta = f"No pude guardar el cambio: {error}"
+        self.traza = ["orquestador"]
+        self.pasos = ["Orquestador: guardó el cambio que confirmaste" if respuesta == propuesta.hecho
+                      else "Orquestador: no cambió ningún dato"]
+        self._mensajes += [Message("user", envolver_dato(texto, self._nonce, "mensaje_socio")),
+                           Message("assistant", respuesta)]
+        return revisar_salida(respuesta, self._canario, PROMPT_REVISOR)
 
     async def _elegir(self, texto: str) -> tuple[str, str]:
         """Reglas primero (rápido y predecible); si no bastan, seguir con el agente anterior o
@@ -188,6 +247,7 @@ class Orquestador:
         if not (self._revisor and datos and borrador):
             return borrador
         self.traza.append("revisor")
+        self._avisar("Revisor: comparando la respuesta con tus datos")
         self.pasos.append("Revisor: comparó la respuesta con los datos")
         try:
             veredicto = await self._llm.chat(
@@ -200,10 +260,19 @@ class Orquestador:
         except LLMError:
             return borrador
 
+    async def _rutina_de_hoy(self) -> str | None:
+        """`None` si no se pudo leer: entonces contesta el agente como siempre."""
+        try:
+            datos = await self._puerta.invocar("obtener_rutina", {})
+        except GymCoachError:
+            return None
+        return texto_de_hoy(datos["dias"], Dia.de_fecha(date.today()))
+
     async def responder(self, texto: str) -> str:
         """Filtra, enruta, delega en el especialista y revisa."""
         texto = texto.strip()
         self.traza, self.pasos = [], []
+        pendiente, self.propuesta = self.propuesta, None  # solo vale para el mensaje siguiente
         if not texto:
             return MENSAJE_VACIO
         if len(texto) > MAX_ENTRADA:
@@ -214,7 +283,20 @@ class Orquestador:
             self.traza = ["guardrail"]
             self.pasos = ["Guardrail: detuvo el mensaje antes de que llegara al modelo"]
             return RESPUESTAS[veredicto]
+        if pendiente and (resuelta := await self._resolver_propuesta(pendiente, texto)) is not None:
+            return resuelta
+        self._avisar("Decidiendo qué agente te atiende")
         nombre, motivo = await self._elegir(texto)
+        self._avisar(f"{NOMBRES[nombre]}: preparando tu respuesta")
+        limpio = normalizar(texto)
+        if nombre == ENTRENADOR.nombre and _PIDE_HOY.search(limpio) and not _CAMBIA.search(limpio):
+            if (de_hoy := await self._rutina_de_hoy()) is not None:
+                self.ultimo_agente, self.traza = nombre, ["orquestador", nombre]
+                self.pasos = [f"Orquestador: envió tu mensaje al {NOMBRES[nombre]} ({motivo})",
+                              f"{NOMBRES[nombre]}: leyó tu rutina"]
+                self._mensajes += [Message("user", envolver_dato(texto, self._nonce, "mensaje_socio")),
+                                   Message("assistant", de_hoy)]
+                return revisar_salida(de_hoy, self._canario, PROMPT_REVISOR)
         agente = self._especialistas[nombre]
         previo = self._mensajes
         contexto = previo
@@ -225,11 +307,14 @@ class Orquestador:
             contexto = previo[-self._largo_tecnico:] if seguida else []
         agente.cargar_historial(contexto)
         antes = len(contexto)
+        agente.al_usar = lambda tool: self._avisar(f"{NOMBRES[nombre]}: {EN_CURSO.get(tool, 'usando una herramienta')}")
         final = await agente.responder(texto)
+        self.propuesta = agente.propuesta
         self.ultimo_agente, self.traza = nombre, ["orquestador", nombre]
         nuevos = list(agente.historial)[antes:]
         self.pasos = [f"Orquestador: envió tu mensaje al {NOMBRES[nombre]} ({motivo})", *describir_pasos(nombre, nuevos)]
-        final = await self._revisar(agente, final, nuevos)
+        if self.propuesta is None:  # una propuesta la escribe el código: no hay nada que contrastar
+            final = await self._revisar(agente, final, nuevos)
         if nombre == TECNICO.nombre and (ficha := ficha_si_se_desvia(texto, final)):
             agente.cargar_historial([*agente.historial[:-1], Message("assistant", ficha)])
             self.pasos.append("Técnico: la respuesta se desvió; se muestra la ficha del ejercicio")

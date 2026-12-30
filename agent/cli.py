@@ -11,12 +11,12 @@ from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
-from agent.agent import GymCoachAgent
 from agent.fabrica import crear_agente
 from agent.guardrails import normalizar
 from agent.llm.base import LLMError
 from agent.llm.factory import crear_llm
 from agent.mcp_gateway import McpGateway
+from agent.multiagente import Orquestador
 from agent.policy import HERRAMIENTAS_LLM, HERRAMIENTAS_ONBOARDING
 from agent.skills import cargar_skills
 from core.config import RAIZ_PROYECTO, Settings, get_settings
@@ -149,7 +149,7 @@ async def elegir_socio(db_path: Path) -> dict[str, Any] | None:
                 return None
 
 
-async def conversar(agente: GymCoachAgent, nombre: str) -> None:
+async def conversar(agente: Orquestador, nombre: str) -> None:
     """Bucle de conversación hasta que el socio escribe `salir`."""
     print(f"\nHola, {nombre}. Escribe 'salir' para terminar. Prueba: 'quiero mi rutina'.\n")
     while True:

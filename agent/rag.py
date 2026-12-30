@@ -98,7 +98,7 @@ Embeber = Callable[[Sequence[str]], list[list[float]]]
 
 def _coseno(a: Sequence[float], b: Sequence[float]) -> float:
     norma = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
-    return sum(x * y for x, y in zip(a, b)) / norma if norma else 0.0
+    return sum(x * y for x, y in zip(a, b, strict=True)) / norma if norma else 0.0
 
 
 class IndiceVectorial:
@@ -111,7 +111,7 @@ class IndiceVectorial:
 
     def buscar(self, consulta: str, k: int = 3) -> list[Documento]:
         vector = self._embeber([f"search_query: {consulta}"])[0]
-        puntuados = sorted(((_coseno(vector, v), d.titulo, d) for v, d in zip(self._vectores, self._documentos)),
+        puntuados = sorted(((_coseno(vector, v), d.titulo, d) for v, d in zip(self._vectores, self._documentos, strict=True)),
                            key=lambda p: (-p[0], p[1]))
         return [d for s, _, d in puntuados[:k] if s >= SIMILITUD_MINIMA]
 

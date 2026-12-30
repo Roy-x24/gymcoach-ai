@@ -1,0 +1,19 @@
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+extend-exclude = [".claude"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E402", "E501", "F811", "B017"]
+"agent/*" = ["E501"]  # patrones y textos largos: partirlos los hace menos legibles
+"core/permisos.py" = ["E501"]
+"web/*" = ["B008"]  # dependencias de FastAPI en valores por defecto
+
+[tool.mypy]
+python_version = "3.11"
+files = ["core", "web", "api", "agent", "mcp_server", "telegram_bot", "scripts"]
+ignore_missing_imports = true
+check_untyped_defs = true

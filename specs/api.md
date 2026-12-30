@@ -23,6 +23,9 @@ Los `POST/PUT/DELETE` de la web exigen la cabecera `X-Requested-With: gymcoach`.
 
 | Rutas | Acceso | Uso |
 |---|---|---|
-| GET `/api/gimnasio`; POST `/api/gimnasio/mensajes/leidos`; POST/DELETE `/api/gimnasio/clases/{id}/reserva` | socio | Mensajes, membresía y clases |
-| GET `/api/admin/socios/{id}/gimnasio`, `/ejercicios`; PUT `/rutina`; POST `/mensajes`, `/pagos`; GET/POST/DELETE `/api/admin/clases` | permiso de cada acción | Gestión del gimnasio |
+| GET `/api/gimnasio`; POST `/api/gimnasio/mensajes` (10 por hora), `/mensajes/leidos`; POST/DELETE `/api/gimnasio/clases/{id}/reserva`, `/espera` | socio | Membresía, clases, visitas, afluencia y mensajes |
+| GET `/api/admin/socios/{id}/gimnasio`, `/ejercicios`; PUT `/rutina`; POST `/mensajes`, `/pagos`; GET/POST/DELETE `/api/admin/clases` (`semanas`, de 1 a 12) | permiso de cada acción | Gestión del gimnasio |
+| GET/POST `/api/admin/asistencia`; DELETE `/api/admin/asistencia/{socio_id}` | `asistencia.registrar` | Entradas de hoy |
+| GET `/api/admin/vencimientos`; POST `/api/admin/socios/{id}/vencimiento` | `pagos.gestionar` | Membresías por vencer y su aviso |
+| GET/POST `/api/admin/mensajes`; GET `/api/admin/socios/{id}/mensajes`; POST `/mensajes/leidos` | `mensajes.enviar` | Conversaciones y aviso a todos |
 | POST `/api/recuperar`, `/api/restablecer` | público con límite de intentos | Recuperar contraseña |

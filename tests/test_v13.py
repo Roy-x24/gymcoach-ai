@@ -35,7 +35,7 @@ from core.planner import construir_rutina
 from core.progresion import Accion, calcular_progresion
 from core.repositorio import Repositorio
 from mcp_server.services import GymService
-from tests.conftest import acceso, datos_socio
+from tests.conftest import datos_socio
 from tests.test_web import CSRF, Entorno, entorno  # noqa: F401  (fixture)
 
 RAIZ_WEB = Path(__file__).resolve().parent.parent / "web" / "static"

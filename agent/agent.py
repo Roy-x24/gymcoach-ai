@@ -9,12 +9,16 @@ from collections.abc import Callable, Sequence
 from datetime import date, timedelta
 from typing import Any, Protocol
 
+from pydantic import TypeAdapter, ValidationError
+
 from agent.delimitadores import envolver_dato
 from agent.guardrails import RESPUESTAS, Veredicto, revisar_entrada, revisar_salida
 from agent.intencion import HERRAMIENTAS_ESCRITURA, escrituras_permitidas
 from agent.llm.base import LLMClient, Message, ToolCall, ToolSpec
 from agent.policy import HERRAMIENTAS_LLM, HERRAMIENTAS_LOCALES, MAX_ENTRADA, MAX_HISTORIAL, MAX_PASOS
-from core.errors import AccesoDenegadoError, GymCoachError
+from agent.propuestas import Propuesta, preparar
+from core.errors import AccesoDenegadoError, GymCoachError, ReglaDeNegocioError
+from core.models import LimiteRegistros
 
 SEGURIDAD = logging.getLogger("gymcoach.seguridad")
 MENSAJE_VACIO = "Escribe tu mensaje y con gusto te ayudo."
@@ -23,22 +27,35 @@ MENSAJE_SIN_RESPUESTA = "No pude completar tu solicitud. ¿Puedes intentarlo de 
 MENSAJE_ERROR_INESPERADO = "Hubo un problema al ejecutar la acción. Inténtalo de nuevo."
 MAX_RESULTADO = 8000
 CAMPOS_FECHA = ("fecha", "desde", "hasta")
+LIMITE: TypeAdapter[int] = TypeAdapter(LimiteRegistros)
 _ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def _es_limite(valor: Any) -> bool:
+    try:
+        LIMITE.validate_python(valor)
+    except ValidationError:
+        return False
+    return True
 
 
 def limpiar_argumentos(argumentos: dict[str, Any]) -> dict[str, Any]:
     """Arregla vicios de los modelos pequeños antes de validar: opcionales enviados como null
-    (o el texto "null"), y fechas como "hoy"/"ayer". Un `desde`/`hasta` ilegible se omite."""
+    (o el texto "null"), y fechas como "hoy"/"ayer". Un `desde`/`hasta`/`limite` ilegible se omite."""
     relativas = {"hoy": date.today(), "ayer": date.today() - timedelta(days=1)}
     limpios: dict[str, Any] = {}
     for clave, valor in argumentos.items():
         if valor is None or (isinstance(valor, str) and valor.strip().lower() in {"", "null", "none"}):
             continue
+        if clave == "limite" and not _es_limite(valor):
+            continue  # se usa el valor por defecto de la herramienta
         if clave in CAMPOS_FECHA and isinstance(valor, str):
             fecha = relativas.get(valor.strip().lower())
             if fecha:
                 valor = fecha.isoformat()
-            elif clave != "fecha" and not _ISO.fullmatch(valor.strip()):
+            if clave == "desde" and valor.strip() == date.today().isoformat():
+                continue  # «desde hoy» esconde el historial; sin él, el resultado también incluye hoy
+            if not fecha and clave != "fecha" and not _ISO.fullmatch(valor.strip()):
                 continue
         limpios[clave] = valor
     return limpios
@@ -104,6 +121,8 @@ class GymCoachAgent:
         self._nonce = nonce
         self._canario = canario
         self._mensajes: list[Message] = []
+        self.propuesta: Propuesta | None = None  # escritura del turno, a la espera de un «sí»
+        self.al_usar: Callable[[str], None] | None = None  # aviso en vivo de cada herramienta
         self._escrituras: frozenset[str] = frozenset()  # autorizadas por el mensaje en curso
 
     def _herramientas(self) -> list[ToolSpec]:
@@ -127,7 +146,14 @@ class GymCoachAgent:
                     "El socio no pidió esa acción en este mensaje; respóndele sin modificar sus datos."
                 )
             argumentos = limpiar_argumentos(llamada.arguments)
-            if llamada.name in HERRAMIENTAS_LOCALES:
+            if self.al_usar:
+                self.al_usar(llamada.name)
+            if llamada.name in HERRAMIENTAS_ESCRITURA:
+                if self.propuesta is not None:
+                    raise ReglaDeNegocioError("Ya hay un cambio esperando la confirmación del socio.")
+                self.propuesta = await preparar(self._puerta, llamada.name, argumentos)
+                resultado: dict[str, Any] = {"estado": "pendiente de que el socio lo confirme; no se guardó nada"}
+            elif llamada.name in HERRAMIENTAS_LOCALES:
                 resultado = await self._locales.ejecutar(llamada.name, argumentos)
             elif llamada.name in HERRAMIENTAS_LLM:
                 resultado = await self._puerta.invocar(llamada.name, argumentos)
@@ -169,6 +195,10 @@ class GymCoachAgent:
                 self._mensajes.append(
                     Message("tool", contenido, tool_call_id=llamada.id, tool_name=llamada.name)
                 )
+            if self.propuesta is not None:
+                # El texto lo escribe el código con los datos validados, no el modelo.
+                self._mensajes.append(Message("assistant", self.propuesta.texto))
+                return self.propuesta.texto
         return await self._respuesta_final()
 
     async def _respuesta_final(self) -> str:
@@ -192,6 +222,7 @@ class GymCoachAgent:
             SEGURIDAD.warning("Entrada bloqueada por guardrail: %s", veredicto.value)
             return RESPUESTAS[veredicto]
         respaldo = list(self._mensajes)
+        self.propuesta = None
         self._escrituras = escrituras_permitidas(texto)
         contenido = envolver_dato(texto, self._nonce, "mensaje_socio")
         fichas = self._recuperar(texto) if self._recuperar else None

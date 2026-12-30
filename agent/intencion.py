@@ -23,7 +23,7 @@ _GENERAR = [
     rf"\b(quiero|necesito|dame|quisiera)\b.{{0,20}}\b(una|mi|la)?\s*{_RUTINA}",
 ]
 _MODIFICAR = [
-    rf"\b(cambia|cambiar|cambiame|modifica|modificar|ajusta|ajustar|actualiza|actualizar|reemplaza|sustituye|quita|quitar|agrega|agregar|anade|anadir)\w*\b.{{0,60}}\b(rutina|ejercicio\w*|dia\w*|series|repeticiones)\b",
+    r"\b(cambia|cambiar|cambiame|modifica|modificar|ajusta|ajustar|actualiza|actualizar|reemplaza|sustituye|quita|quitar|agrega|agregar|anade|anadir)\w*\b.{0,60}\b(rutina|ejercicio\w*|dia\w*|series|repeticiones)\b",
 ]
 _REGISTRAR = [
     r"\d",  # un peso o una fecha ("80", "hoy pesé 71.5 kg")

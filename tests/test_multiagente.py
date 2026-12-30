@@ -190,3 +190,10 @@ async def test_una_llamada_escrita_como_texto_no_se_muestra(db_path: Path) -> No
     async with sistema(db_path, [texto('{"name":"generar_rutina","parameters":{}}')], revisor=False) as (orq, _):
         respuesta = await orq.responder("hola")
     assert "generar_rutina" not in respuesta and orq.historial[-1].content == respuesta
+
+
+async def test_la_rutina_de_hoy_sale_de_los_datos_sin_llamar_al_modelo(db_path: Path) -> None:
+    async with sistema(db_path, []) as (orq, llm):
+        respuesta = await orq.responder("¿Cuál es mi rutina de hoy?")
+    assert "rutina" in respuesta and not llm.llamadas
+    assert orq.traza == ["orquestador", "entrenador"]

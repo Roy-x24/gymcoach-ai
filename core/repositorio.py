@@ -44,6 +44,9 @@ class Cuenta:
     rol: str = "socio"
 
 
+HISTORIAL_MAX = 20  # rutinas anteriores que se conservan por socio
+
+
 def _a_socio(fila: sqlite3.Row) -> Socio:
     """Convierte una fila de `socios` en un modelo `Socio`."""
     return Socio(
@@ -80,6 +83,14 @@ def _a_registro(fila: sqlite3.Row) -> RegistroProgreso:
         peso_kg=fila["peso_kg"],
         entrenamiento_completado=bool(fila["entrenamiento_completado"]),
         notas=fila["notas"],
+    )
+
+
+def _esencia(dias: list[dict]) -> list[tuple]:
+    """Lo que distingue una rutina de otra, sin importar el orden de los días."""
+    return sorted(
+        (d["dia"], i, e["ejercicio_id"], e["series"], e["repeticiones"])
+        for d in dias for i, e in enumerate(d["ejercicios"])
     )
 
 
@@ -123,6 +134,8 @@ class Repositorio:
                 ),
             )
             nuevo_id = cursor.lastrowid
+        if nuevo_id is None:  # pragma: no cover - un INSERT correcto siempre lo devuelve
+            raise RuntimeError("SQLite no devolvió el id del socio")
         return Socio(id=nuevo_id, **datos.model_dump())
 
     def obtener_socio(self, socio_id: int) -> Socio | None:
@@ -183,7 +196,7 @@ class Repositorio:
                 parametros.append(valor.value)
         where = f"WHERE {' AND '.join(condiciones)}" if condiciones else ""
         with transaccion(self._ruta) as c:
-            filas = c.execute(f"SELECT * FROM ejercicios {where} ORDER BY id", parametros)
+            filas = c.execute(f"SELECT * FROM ejercicios {where} ORDER BY id", parametros)  # noqa: S608
             return [_a_ejercicio(f) for f in filas.fetchall()]
 
     # ------------------------------ rutina ------------------------------ #
@@ -195,9 +208,28 @@ class Repositorio:
             for d in dias
             for orden, item in enumerate(d.ejercicios, start=1)
         ]
+        anterior = [d.model_dump(mode="json") for d in self.obtener_rutina(socio_id)]
         with transaccion(self._ruta) as c:
             c.execute("DELETE FROM rutina_ejercicios WHERE socio_id = ?", (socio_id,))
             c.executemany("INSERT INTO rutina_ejercicios VALUES (?, ?, ?, ?, ?, ?)", filas)
+            if anterior and _esencia(anterior) != _esencia([d.model_dump(mode="json") for d in dias]):
+                c.execute(
+                    "INSERT INTO rutinas_historial (socio_id, archivada, dias) VALUES (?, ?, ?)",
+                    (socio_id, datetime.now().isoformat(timespec="minutes"), json.dumps(anterior, ensure_ascii=False)),
+                )
+                c.execute(
+                    "DELETE FROM rutinas_historial WHERE socio_id = ? AND id NOT IN "
+                    "(SELECT id FROM rutinas_historial WHERE socio_id = ? ORDER BY id DESC LIMIT ?)",
+                    (socio_id, socio_id, HISTORIAL_MAX),
+                )
+
+    def historial_rutinas(self, socio_id: int) -> list[dict]:
+        """Rutinas anteriores del socio, de la más reciente a la más antigua."""
+        with transaccion(self._ruta) as c:
+            filas = c.execute(
+                "SELECT id, archivada, dias FROM rutinas_historial WHERE socio_id = ? ORDER BY id DESC", (socio_id,)
+            ).fetchall()
+        return [{"id": f["id"], "archivada": f["archivada"], "dias": json.loads(f["dias"])} for f in filas]
 
     def obtener_rutina(self, socio_id: int) -> list[DiaRutinaOut]:
         """Devuelve la rutina del socio ordenada por día de la semana y orden."""
@@ -466,9 +498,9 @@ class Repositorio:
 
     # ------------------------------- cuentas ------------------------------- #
 
-    def _cuenta(self, columna: str, valor: str) -> Cuenta | None:
+    def _cuenta(self, columna: str, valor: str | int) -> Cuenta | None:
         with transaccion(self._ruta) as c:  # `columna` es siempre una constante
-            fila = c.execute(f"SELECT * FROM cuentas WHERE {columna} = ?", (valor,)).fetchone()
+            fila = c.execute(f"SELECT * FROM cuentas WHERE {columna} = ?", (valor,)).fetchone()  # noqa: S608
         return Cuenta(**dict(fila)) if fila else None
 
     def cuenta_por_correo(self, correo: str) -> Cuenta | None:

@@ -58,6 +58,7 @@ erDiagram
     TEXT texto
     TEXT fecha
     INTEGER leido
+    INTEGER del_socio
   }
   pagos {
     INTEGER id
@@ -149,4 +150,6 @@ erDiagram
 - `cuentas.rol`: nombre del rol de la cuenta (`socio` por defecto).
 - `roles(nombre, descripcion, permisos)`: `admin` y `socio` son fijos; el resto se gestiona desde el panel.
 - `auditoria(id, fecha, actor, accion)`: cambios hechos desde el panel.
-- `mensajes`, `pagos`, `clases` y `reservas`: ligados al socio; se borran en cascada con él.
+- `mensajes`, `pagos` y `reservas`: ligados al socio; se borran en cascada con él. `clases` no depende de un socio.
+- `mensajes.del_socio` (migración 4): 1 si lo escribió el socio y 0 si lo escribió el gimnasio. `leido` se refiere a quien lo recibe.
+- `asistencias`: una entrada por socio y día, con la hora y quién la registró.

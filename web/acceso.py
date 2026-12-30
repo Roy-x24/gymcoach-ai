@@ -34,7 +34,7 @@ from mcp_server.services import GymService
 from web.seguridad import exigir_csrf
 
 URL_AUTORIZAR = "https://accounts.google.com/o/oauth2/v2/auth"
-URL_TOKEN = "https://oauth2.googleapis.com/token"
+URL_TOKEN = "https://oauth2.googleapis.com/token"  # noqa: S105 - es una dirección, no un secreto
 EMISORES = {"https://accounts.google.com", "accounts.google.com"}
 COOKIE_ESTADO = "gc_google"
 COOKIE_PENDIENTE = "gc_google_nuevo"
@@ -139,7 +139,7 @@ def montar_acceso(router: APIRouter, ctx: Any, config: ConfigGoogle, poner_cooki
 
     def crear_socio(datos: dict[str, Any]) -> dict[str, Any]:
         # El chat de Telegram solo se vincula con un código del bot, nunca desde un formulario.
-        perfil = SocioIn(**{**datos, "telegram_chat_id": None})
+        perfil = SocioIn.model_validate({**datos, "telegram_chat_id": None})
         return GymService(ctx.repo).crear_socio(perfil)
 
     @router.post("/registro", dependencies=protegido, status_code=201)

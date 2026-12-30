@@ -19,7 +19,7 @@ from core.models import (
     SerieRegistrada,
     SocioIn,
 )
-from core.progresion import Accion, calcular_progresion, e1rm, records_nuevos, sugerir
+from core.progresion import Accion, calcular_progresion, e1rm, records_nuevos
 from core.repositorio import Repositorio
 from mcp_server.services import GymService
 from tests.conftest import datos_socio

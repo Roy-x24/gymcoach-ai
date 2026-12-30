@@ -8,13 +8,17 @@ Este módulo NO usa `from __future__ import annotations`: las rutas se definen
 dentro de funciones (closures) y FastAPI necesita las anotaciones ya evaluadas.
 """
 
+import asyncio
+import json
+import logging
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
@@ -35,7 +39,6 @@ from core.models import (
     Objetivo,
     ProgresoIn,
     Socio,
-    SocioId,
     SocioIn,
 )
 from core.planner import construir_rutina
@@ -44,13 +47,15 @@ from mcp_server.services import GymService
 from telegram_bot.vinculos import VIGENCIA_SEGUNDOS, CodigosVinculo
 from web.acceso import ConfigGoogle, montar_acceso
 from web.admin import montar_admin
+from web.demo import Demo, PuertaDemo, montar_demo
 from web.limitador import LimitadorVentana
 from web.rutas_extra import montar_extra
 from web.gimnasio import montar_socio
 from web.recuperar import Enviar, montar_recuperar
 from web.seguridad import aplicar_cabeceras, exigir_csrf
-from web.sesiones import TTL_SEGUNDOS, GestorSesiones, SesionWeb
+from web.sesiones import TTL_SEGUNDOS, GestorSesiones, Respuesta, SesionWeb
 
+LOG = logging.getLogger("gymcoach.web")
 COOKIE = "gc_sesion"
 DIRECTORIO_ESTATICO = Path(__file__).resolve().parent / "static"
 INTENTOS_ACCESO, MENSAJES_CHAT, VENTANA_SEGUNDOS = 10, 20, 60
@@ -58,6 +63,7 @@ LIMITE_PROGRESO_WEB = 365
 CODIGO_422 = 422  # contenido no procesable (la constante de starlette cambió de nombre)
 MENSAJE_ACCESO = "Demasiados intentos. Espera un minuto e inténtalo de nuevo."
 MENSAJE_CHAT = "Estás escribiendo muy rápido. Espera unos segundos."
+MENSAJE_FALLO_CHAT = "El chat tuvo un problema. Inténtalo de nuevo."
 MENSAJE_SIN_SESION = "Sesión no iniciada o expirada."
 MENSAJE_SIN_BOT = (
     "El bot de Telegram no está activo. Pon TELEGRAM_BOT_ACTIVO=true y TELEGRAM_BOT_TOKEN en .env "
@@ -160,10 +166,10 @@ def _limitar_acceso(ctx: Contexto) -> Any:
     return limitar
 
 
-def _poner_cookie(response: Response, request: Request, token: str) -> None:
+def _poner_cookie(response: Response, request: Request, token: str, nombre: str = COOKIE) -> None:
     """Cookie de sesión: HttpOnly, SameSite=Strict y Secure si la petición es HTTPS."""
     response.set_cookie(
-        COOKIE, token, max_age=TTL_SEGUNDOS, httponly=True, samesite="strict",
+        nombre, token, max_age=TTL_SEGUNDOS, httponly=True, samesite="strict",
         secure=request.url.scheme == "https", path="/",
     )
 
@@ -312,14 +318,48 @@ def _rutas_chat(router: APIRouter, ctx: Contexto) -> None:
     async def chat(datos: ChatIn, sesion: Annotated[SesionWeb, Depends(actual)]) -> dict[str, Any]:
         if not ctx.chat.permitir(sesion.token):
             raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, MENSAJE_CHAT)
-        respuesta = await ctx.gestor.responder(sesion, datos.mensaje)
-        chat_ = sesion.chat
-        return {"respuesta": respuesta, "agentes": chat_.traza if chat_ else [], "pasos": chat_.pasos if chat_ else []}
+        return _vista_chat(await ctx.gestor.conversar(sesion, datos.mensaje))
+
+    @router.post("/chat/flujo", dependencies=[Depends(exigir_csrf)])
+    async def chat_en_vivo(datos: ChatIn, sesion: Annotated[SesionWeb, Depends(actual)]) -> StreamingResponse:
+        """Igual que `/chat`, pero avisa de cada paso: una línea JSON por evento.
+
+        El texto llega completo al final, ya revisado por el control de salida.
+        """
+        if not ctx.chat.permitir(sesion.token):
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, MENSAJE_CHAT)
+        return StreamingResponse(_eventos(ctx, sesion, datos.mensaje), media_type="application/x-ndjson")
+
+
+def _vista_chat(r: Respuesta) -> dict[str, Any]:
+    return {"respuesta": r.texto, "agentes": r.agentes, "pasos": r.pasos, "propuesta": r.propuesta}
+
+
+async def _eventos(ctx: Contexto, sesion: SesionWeb, mensaje: str) -> AsyncIterator[str]:
+    """Pasos en vivo y, al final, la respuesta o un error apto para el usuario."""
+    cola: asyncio.Queue[str | None] = asyncio.Queue()
+    turno = asyncio.create_task(ctx.gestor.conversar(sesion, mensaje, cola.put_nowait))
+    turno.add_done_callback(lambda _: cola.put_nowait(None))
+    try:
+        while (paso := await cola.get()) is not None:
+            yield json.dumps({"paso": paso}, ensure_ascii=False) + "\n"
+        try:
+            final = _vista_chat(turno.result())
+        except GymCoachError as error:
+            final = {"error": str(error)}
+        except Exception:  # noqa: BLE001 - sin detalles internos
+            LOG.exception("Falló un turno del chat")
+            final = {"error": MENSAJE_FALLO_CHAT}
+        yield json.dumps(final, ensure_ascii=False) + "\n"
+    finally:
+        # Si el navegador se fue, el turno termina igual: cancelarlo podría dejar suelto el servidor MCP.
+        turno.add_done_callback(lambda t: t.cancelled() or t.exception())
 
 
 def montar_web(
     app: FastAPI, repo: Repositorio, gestor: GestorSesiones, telegram: EstadoTelegram | None = None,
     google: ConfigGoogle | None = None, enviar_correo: Enviar | None = None,
+    demo: Demo | None = None,
 ) -> None:
     """Añade a `app` la interfaz web: página, archivos estáticos, `/api/*` y cabeceras."""
     ctx = Contexto(
@@ -340,9 +380,13 @@ def montar_web(
     montar_socio(router, repo, _dependencia_sesion(ctx))
     montar_recuperar(router, ctx, enviar_correo, _limitar_acceso(ctx))
     _rutas_chat(router, ctx)
+    if demo is not None:
+        montar_demo(router, repo, gestor, demo, _poner_cookie)
     app.include_router(router)
     registrar_manejadores(app)
     aplicar_cabeceras(app)
+    if demo is not None:
+        app.add_middleware(PuertaDemo, demo=demo)  # la última: se ejecuta antes que todo lo demás
     app.mount("/static", StaticFiles(directory=DIRECTORIO_ESTATICO), name="static")
 
     @app.get("/", include_in_schema=False)

@@ -56,7 +56,7 @@ El chat web reutiliza **sin cambios** las defensas del agente (A1–A6, A8): gua
 
 ## 4. Riesgos residuales (aceptados y documentados)
 
-1. **Autenticación débil (consola y web).** El "login" es el ID de socio (números pequeños y consecutivos); cualquiera que conozca o adivine un ID entra a esa cuenta. La web añade límite de intentos y cookie de sesión, pero **no contraseña**. Es aceptable para uso local en `127.0.0.1`; **no debe exponerse a internet** sin añadir contraseñas/OAuth y HTTPS.
+1. **La consola entra por ID de socio, sin contraseña.** Es una herramienta local del administrador: quien puede usarla ya tiene acceso al archivo de la base. La web sí exige contraseña o Google. El servicio **no debe exponerse a internet** sin HTTPS.
 2. **Guardrails heurísticos.** Las expresiones regulares pueden tener falsos negativos (una paráfrasis inesperada) y falsos positivos (p. ej. bloquear una frase legítima que mencione "doctor"). Por eso son *una capa más*: lo que realmente protege los datos (A4, A6, A7) es código determinista independiente del LLM.
 3. **Un LLM puede obedecer una inyección sutil** y responder algo fuera de tono. El impacto está acotado: solo puede usar 6 tools sobre los datos del propio socio y la rutina la valida el código.
 4. **Transporte sin TLS.** El servicio se ejecuta en local (`127.0.0.1`); para exponerlo habría que ponerlo detrás de HTTPS (despliegue fuera del alcance). Sin HTTPS la cookie no lleva `Secure`.
@@ -107,3 +107,58 @@ Limitaciones: el registro con contraseña no verifica que el correo sea de quien
 
 ## Recuperar contraseña
 Código de 8 dígitos por correo (SMTP con STARTTLS): 15 minutos, 5 intentos, un solo uso y solo su hash en memoria. La respuesta no revela si el correo tiene cuenta. Los pagos son un registro: la app no cobra ni guarda datos de tarjetas.
+
+## Ampliaciones v1.9
+| Riesgo | Defensa | Prueba |
+|---|---|---|
+| El agente cambia datos por error o por una inyección | Las herramientas de escritura no guardan: crean una propuesta validada. Solo un «sí» sin condiciones en el mensaje siguiente la ejecuta, y se vuelve a comprobar que los datos no cambiaron | `test_propuestas.py` |
+| El avance en vivo adelanta texto sin revisar | Los pasos son frases fijas del código; el texto del modelo llega entero después del control de salida | `test_propuestas.py` |
+| Dos personas toman el último lugar | Cupo y turno se comprueban dentro de la misma instrucción SQL | `test_v19_gimnasio.py` |
+| La demostración muestra o toca datos reales | Otra aplicación con otra base; se sustituye la cookie de sesión; si vence responde 401, también cuando la página sigue abierta y su cookie ya se borró; solo entra el rol admin; el modo sin conexión no la guarda | `test_demo.py` |
+| Meta de peso peligrosa | Se rechaza por debajo de IMC 18,5, a más de 1 % del peso por semana o para que un menor baje de peso | `test_v19_gimnasio.py` |
+| Perder la base | Copia diaria con la app encendida (se guardan 14) y antes de cada migración; se comprueba la integridad al restaurar | `test_copias.py` |
+
+## Ampliaciones v1.10
+| Riesgo | Defensa | Prueba |
+|---|---|---|
+| La recepción ve de más | Con `asistencia.registrar` solo recibe nombre y estado de la membresía de cada socio | `test_v110_gimnasio.py` |
+| Alguien del personal lee mensajes que no le tocan | Los mensajes exigen `mensajes.enviar`, también dentro de la ficha del socio | `test_v110_gimnasio.py` |
+| Un socio inunda de mensajes al gimnasio | 10 por hora y socio; el siguiente recibe 429 | `test_v110_gimnasio.py` |
+| La afluencia revela quién va y cuándo | Solo se envía una media por hora, sin nombres | `test_v110_gimnasio.py` |
+
+La recepción busca al socio por su nombre, así que debe comprobar que es quien dice ser: la app no lo verifica. La app ya no usa la cámara: `Permissions-Policy` la bloquea (`camera=()`).
+
+## OWASP Top 10 (2021)
+| Riesgo | Estado |
+|---|---|
+| A01 Control de acceso | Permisos por rol en el servidor en cada petición; el `socio_id` sale de la sesión |
+| A02 Criptografía | Contraseñas con scrypt y sal. **Falta** HTTPS y cifrado del disco o de la base |
+| A03 Inyección | SQL parametrizado, pydantic en la frontera, CSP sin código en línea, datos delimitados para el modelo |
+| A04 Diseño inseguro | Este documento, límites de frecuencia y confirmación de cambios |
+| A05 Configuración | Cabeceras seguras y escucha solo en `127.0.0.1`. **Falta** una guía de despliegue si algún día se publica |
+| A06 Componentes vulnerables | Versiones acotadas en `requirements.txt`. **Falta** una revisión automática de vulnerabilidades |
+| A07 Autenticación | Límite de intentos, sesiones que vencen, recuperación con código. **Falta** segundo factor para el dueño y verificar el correo |
+| A08 Integridad | Pruebas en cada cambio; skills instaladas desde un commit fijo |
+| A09 Registro y monitoreo | Actividad del panel y registro de seguridad sin contenido personal. **Falta** alertar |
+| A10 SSRF | El servidor no descarga direcciones que escriba el usuario |
+
+## Alineación con ISO/IEC 27001
+Sirve de guía; **no es una certificación ni una auditoría**.
+
+| Tema | Qué hay | Qué falta |
+|---|---|---|
+| Control de acceso | Roles, permisos y registro de actividad | Revisar los accesos cada cierto tiempo |
+| Copias de seguridad | Diarias, con restauración probada | Guardar una copia **fuera de este equipo** |
+| Desarrollo seguro | Reglas, pruebas de ataque, lint y tipos | Revisión por otra persona |
+| Gestión de incidentes | Procedimiento de abajo | Nombrar a la persona responsable |
+| Privacidad | Datos mínimos y borrado de socios | Aviso de privacidad y revisión legal (Ley 81 de 2019, Panamá) |
+| Proveedores | Modo local sin terceros | Acuerdo de tratamiento de datos si se usa un modelo en la nube |
+
+## Qué hacer ante un incidente
+1. **Contener.** Apaga la app. Si entró alguien ajeno, desconecta el equipo de la red. No borres nada.
+2. **Conservar.** Copia la carpeta `data/` completa a un disco externo: base, fotos, registros y copias.
+3. **Cortar accesos.** Reiniciar la app cierra todas las sesiones. Cambia la contraseña del dueño y las claves de `.env` (`API_KEY`, Telegram, Google, correo y modelo) en cada proveedor.
+4. **Entender.** Revisa *Panel → Actividad* y `data/gymcoach.log`: qué cuenta, qué datos y desde cuándo.
+5. **Recuperar.** `python -m scripts.copias listar` y `python -m scripts.copias restaurar <copia>`, con la app apagada. Antes de restaurar se guarda el estado actual.
+6. **Avisar.** Si se expusieron datos de socios, consulta a un abogado sobre el aviso a los afectados y a la autoridad.
+7. **Aprender.** Anota causa y arreglo aquí, y añade una prueba que falle si vuelve a pasar.

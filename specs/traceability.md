@@ -1,6 +1,6 @@
 # Trazabilidad
 
-Requisito → criterio → prueba. CA-31…CA-39 están en `acceptance-criteria.md` con su prueba.
+Requisito → criterio → prueba. CA-31…CA-46 están en `acceptance-criteria.md` con su prueba; los RF-29…RF-35 (v1.10) corresponden a CA-40…CA-46.
 
 | Criterio | Descripción | Pruebas que lo citan |
 |---|---|---|

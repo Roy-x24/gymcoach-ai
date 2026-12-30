@@ -10,7 +10,7 @@ def test_pasos_describen_herramientas_sin_filtrar_datos() -> None:
     ]
     assert describir_pasos("analista", nuevos) == [
         "Analista: consultó tu progreso",
-        "Analista: guardó la rutina (no se permitió o falló)",
+        "Analista: preparó un cambio de rutina para que lo confirmes (no se permitió o falló)",
     ]
 
 

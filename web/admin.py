@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from core import panel
 from core.cuentas import Clave, Correo, cifrar
 from core.errors import NoEncontradoError, ReglaDeNegocioError
+from core.gimnasio import Gimnasio
 from core.models import Socio, SocioIn
 from core.permisos import PERMISOS, ROLES_FIJOS, TODOS, NombreRol
 from core.planner import construir_rutina
@@ -181,7 +182,7 @@ def montar_admin(router: APIRouter, repo: Repositorio, sesion_actual: Any, gesto
             "rutina": servicio.obtener_rutina(socio_id)["dias"],
             "registros": [r.model_dump(mode="json") for r in repo.listar_progreso(socio_id, None, None, REGISTROS_DETALLE)],
             "records": [
-                {"nombre": e["nombre"], "record": e["records"]["carga"] or e["records"]["repeticiones"]}
+                {"nombre": e["nombre"], "medida": e["medida"], "records": e["records"]}
                 for e in servicio.consultar_cargas(socio_id)["ejercicios"] if e["sesiones"]
             ][:8],
         }
@@ -205,6 +206,7 @@ def montar_admin(router: APIRouter, repo: Repositorio, sesion_actual: Any, gesto
         socio = objetivo(actor, socio_id)
         await gestor.cerrar_de(socio_id)
         repo.eliminar_socio(socio_id)
+        Gimnasio(repo.ruta).asignar_libres()  # sus reservas pasan a la lista de espera
         shutil.rmtree(Path(repo.ruta).parent / "fotos" / str(socio_id), ignore_errors=True)
         anotar(actor, f"Eliminó al socio #{socio_id} ({socio.nombre})")
         return {"ok": True}
@@ -228,7 +230,9 @@ def montar_admin(router: APIRouter, repo: Repositorio, sesion_actual: Any, gesto
         rol_asignable(actor, datos.rol)
         if repo.cuenta_por_correo(datos.correo):
             raise ReglaDeNegocioError("Ya existe una cuenta con ese correo.")
-        perfil = SocioIn(**{**datos.model_dump(exclude={"correo", "clave", "rol"}), "telegram_chat_id": None})
+        perfil = SocioIn.model_validate(
+            {**datos.model_dump(exclude={"correo", "clave", "rol"}), "telegram_chat_id": None}
+        )
         socio_id = GymService(repo).crear_socio(perfil)["id"]
         repo.crear_cuenta(socio_id, datos.correo, clave_hash=cifrar(datos.clave))
         repo.cambiar_rol(datos.correo, datos.rol)
